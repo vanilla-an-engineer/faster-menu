@@ -7,7 +7,7 @@ import { gymToday } from './views-gym.js';
 /* ---------- shared lookups (your edits win over the built-in plan) ---------- */
 const meal = (d, i) => ({ ...MENU[d][i], ...(state.mealEdits[`${d}-${i}`] || {}) });
 const task = (s, t) => ({ ...t, ...(state.cook.edits[`${s}.${t.id}`] || {}) });
-const cookKey = (s, date) => `${s}:${L.sessionDate(COOK[s].day, date)}`;
+const cookKey = (s, date) => `${s}:${L.sessionDate(COOK[s].day, date, state.start, COOK[s].fresh)}`;
 function cookCount(s, date) {
   const ticks = state.cook.ticks[cookKey(s, date)] || {};
   let n = 0, total = 0;
@@ -23,7 +23,7 @@ function shopItems(trip, key) {
   const ticks = state.shop.ticks[key] || {};
   return [...base, ...mine, ...cup].map((x) => ({ ...x, on: x.stock ? !!bought[x.id] : !!ticks[x.id] }));
 }
-const shopCount = (trip, date) => { const l = shopItems(trip, `${trip}:${L.tripDate(trip, date)}`); return { n: l.filter((x) => x.on).length, total: l.length }; };
+const shopCount = (trip, date) => { const l = shopItems(trip, `${trip}:${L.tripDate(trip, date, state.start)}`); return { n: l.filter((x) => x.on).length, total: l.length }; };
 
 /* ---------- today ---------- */
 export function viewToday(arg) {
@@ -96,7 +96,7 @@ changes.weigh = (el) => {
 
 /* ---------- shopping ---------- */
 export function viewShop(arg) {
-  const tab = ['sun', 'wed', 'home'].includes(arg) ? arg : L.defaultTrip(today());
+  const tab = ['sun', 'wed', 'home'].includes(arg) ? arg : L.defaultTrip(today(), state.start);
   const segs = seg([['#/shop/sun', 'Sunday'], ['#/shop/wed', 'Wednesday'], ['#/shop/home', 'At home']], `#/shop/${tab}`);
   if (tab === 'home') {
     const list = [...STOCK, ...state.stock.custom];
@@ -106,7 +106,7 @@ export function viewShop(arg) {
       <button class="pill ${state.stock.low[x.id] ? 'warn' : ''}" aria-pressed="${!!state.stock.low[x.id]}" data-a="stock" data-id="${x.id}">${state.stock.low[x.id] ? 'Low' : 'Enough'}</button></div>`).join('')}</section>
       <button class="btn ghost wide" data-a="stock-add">${icon('plus')} Add something you keep at home</button>`;
   }
-  const date = L.tripDate(tab, today()), key = `${tab}:${date}`, items = shopItems(tab, key), n = items.filter((x) => x.on).length;
+  const date = L.tripDate(tab, today(), state.start), key = `${tab}:${date}`, items = shopItems(tab, key), n = items.filter((x) => x.on).length;
   const shown = state.shop.hideDone ? items.filter((x) => !x.on) : items;
   const secs = [...SECTIONS, 'From your cupboard'];
   return head(`${TRIPS[tab].name} shop`, { sub: `${fmtShort(date)}, for ${TRIPS[tab].covers}`, right: `<button class="ib" data-a="item-add" data-trip="${tab}" aria-label="Add item">${icon('plus')}</button>` }) + segs + `
@@ -133,7 +133,7 @@ const secOpts = SECTIONS.map((s) => [s, s]);
 actions['item-add'] = (d) => sheet(`<h2>Add to ${TRIPS[d.trip].name}</h2>${field('What', 'name', '', 'required autocomplete="off"')}${field('How much', 'qty', '', 'autocomplete="off"')}${select('Shop section', 'sec', secOpts, 'Other')}
   ${select('How often', 'often', [['once', 'Only this time'], ['weekly', 'Every week']], 'once')}<button class="btn">Add item</button>`, (f) => {
   if (!f.name.trim()) return false;
-  state.shop.custom.push({ id: 'c' + uid(), trip: d.trip, name: f.name.trim(), qty: f.qty.trim(), sec: f.sec, use: '', once: f.often === 'once' ? `${d.trip}:${L.tripDate(d.trip, today())}` : null });
+  state.shop.custom.push({ id: 'c' + uid(), trip: d.trip, name: f.name.trim(), qty: f.qty.trim(), sec: f.sec, use: '', once: f.often === 'once' ? `${d.trip}:${L.tripDate(d.trip, today(), state.start)}` : null });
 });
 actions['item-edit'] = (d) => {
   const own = state.shop.custom.find((x) => x.id === d.id), base = TRIPS[d.trip].items.find((x) => x.id === d.id);
@@ -181,7 +181,7 @@ actions.portions = () => sheet(`<h2>Portions</h2><p>${PORTIONS.intro}</p>${PORTI
 /* ---------- cooking ---------- */
 export function viewCook(arg) {
   if (COOK[arg]) return viewSession(arg);
-  const t = today(), order = Object.keys(COOK).map((k) => ({ k, date: L.sessionDate(COOK[k].day, t), ...cookCount(k, t) }));
+  const t = today(), order = Object.keys(COOK).map((k) => ({ k, date: L.sessionDate(COOK[k].day, t, state.start, COOK[k].fresh), ...cookCount(k, t) }));
   const row = ({ k, date, n, total }) => linkRow({ href: `#/cook/${k}`, title: COOK[k].name, sub: `${date === t ? 'Today' : fmtShort(date)}, ${COOK[k].time.toLowerCase()}${n ? `. ${n === total ? 'Done' : `${n} of ${total} steps done`}` : ''}`, left: `<span class="disc ${date === t ? 'amb' : ''}">${icon('cook')}</span>` });
   const big = order.filter((x) => !COOK[x.k].fresh).sort((a, b) => (a.date < b.date ? -1 : 1)), fresh = order.filter((x) => COOK[x.k].fresh).sort((a, b) => (a.date < b.date ? -1 : 1));
   return head('Cook', { sub: 'Two big sessions a week' }) + `<section class="card list"><h2>Batch cooking</h2>${big.map(row).join('')}</section>
@@ -189,7 +189,7 @@ export function viewCook(arg) {
     <section class="card"><h2>Food safety</h2><ul class="need">${SAFETY.map((x) => `<li>${x}</li>`).join('')}</ul></section>`;
 }
 function viewSession(k) {
-  const c = COOK[k], date = L.sessionDate(c.day, today()), key = cookKey(k, today()), ticks = state.cook.ticks[key] || {}, { n, total } = cookCount(k, today());
+  const c = COOK[k], date = L.sessionDate(c.day, today(), state.start, c.fresh), key = cookKey(k, today()), ticks = state.cook.ticks[key] || {}, { n, total } = cookCount(k, today());
   const tasks = c.tasks.map((t) => task(k, t)), need = tasks.flatMap((t) => t.need || []);
   return head(c.name, { back: '#/cook', sub: `${fmtShort(date)}, for ${c.for}` }) + `<div class="prog"><p><b>${n}</b> of ${total} steps done</p>${bar(n, total)}</div>
     <details class="card"><summary>Get these out first</summary><ul class="need">${need.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` +

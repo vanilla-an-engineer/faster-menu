@@ -21,7 +21,19 @@ test('a shopping list stays open around its own day, then starts fresh', () => {
   assert.equal(L.tripDate('sun', '2027-01-07'), '2027-01-10');
   for (const d of ['2027-01-03', '2027-01-06', '2027-01-09']) assert.equal(L.tripDate('wed', d), '2027-01-06');
   assert.equal(L.tripDate('wed', '2027-01-10'), '2027-01-13');
-  assert.deepEqual(['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-10'].map(L.defaultTrip), ['wed', 'wed', 'sun', 'sun']);
+  assert.deepEqual(['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-10'].map((d) => L.defaultTrip(d)), ['wed', 'wed', 'sun', 'sun']);
+});
+test('before week 1, lists and cooking belong to the first week, not an earlier one', () => {
+  const start = '2027-01-04';
+  for (const d of ['2026-12-20', '2026-12-28', '2026-12-31', '2027-01-03', '2027-01-06']) {
+    assert.equal(L.tripDate('sun', d, start), '2027-01-03');
+    assert.equal(L.sessionDate(6, d, start), '2027-01-03');
+  }
+  for (const d of ['2026-12-28', '2026-12-30', '2027-01-03', '2027-01-09']) assert.equal(L.tripDate('wed', d, start), '2027-01-06');
+  assert.equal(L.sessionDate(6, '2026-12-28', start, true), '2027-01-10'); // first Sunday dinner
+  assert.equal(L.sessionDate(5, '2027-01-04', start, true), '2027-01-09');
+  assert.equal(L.tripDate('sun', '2027-01-07', start), '2027-01-10');
+  assert.deepEqual(['2026-12-28', '2026-12-30', '2027-01-03', '2027-01-04'].map((d) => L.defaultTrip(d, start)), ['sun', 'sun', 'sun', 'wed']);
 });
 test('programs rotate workouts and count weeks', () => {
   assert.equal(L.totalSessions(prog('b1')), 9);

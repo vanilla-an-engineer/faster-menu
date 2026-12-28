@@ -15,24 +15,23 @@ export function planWeek(start, date) {
   return d < 0 ? 0 : Math.floor(d / 7) + 1;
 }
 
-/** Date of the shopping trip a list belongs to: the nearest one, 3 days either side.
- *  Sunday's list is open Thu-Wed, Wednesday's list Sun-Sat, then ticks start fresh. */
-export function tripDate(trip, date) {
-  const target = trip === 'sun' ? 6 : 2;
-  let diff = target - dow(date);
-  if (diff > 3) diff -= 7;
-  if (diff < -3) diff += 7;
-  return addDays(date, diff);
-}
-export const defaultTrip = (date) => (dow(date) <= 2 ? 'wed' : 'sun');
-
-/** Which cooking session matters on a date: today's, else the next one. */
-export function sessionDate(day, date) {
+/** The nearest given weekday, 3 days either side, but never before `min`. The plan's first
+ *  shop and cook is the Sunday before week 1, so nothing may land on an earlier week. */
+function near(day, date, min) {
   let diff = day - dow(date);
   if (diff > 3) diff -= 7;
   if (diff < -3) diff += 7;
-  return addDays(date, diff);
+  let r = addDays(date, diff);
+  while (min && r < min) r = addDays(r, 7);
+  return r;
 }
+/** Date of the shopping trip a list belongs to: the nearest one, 3 days either side.
+ *  Sunday's list is open Thu-Wed, Wednesday's list Sun-Sat, then ticks start fresh. */
+export const tripDate = (trip, date, start) => near(trip === 'sun' ? 6 : 2, date, start && addDays(start, -1));
+export const defaultTrip = (date, start) => (dow(date) <= 2 && !(start && date < start) ? 'wed' : 'sun');
+
+/** Which cooking session matters on a date: today's, else the next one. */
+export const sessionDate = (day, date, start, fresh) => near(day, date, start && (fresh ? start : addDays(start, -1)));
 
 /* ---------- gym ---------- */
 export const perWeek = (p) => [...p.days].filter((c) => c === 'W').length;
