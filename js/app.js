@@ -1,9 +1,9 @@
 import { $, actions, changes, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
 import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym } from './views-gym.js';
-import { viewProgress, viewSettings } from './views-more.js';
+import { viewProgress, viewSettings, viewWeek } from './views-more.js';
 
-const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, settings: viewSettings };
+const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, settings: viewSettings };
 const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
 const app = $('#app'), tabs = $('#tabs');
 let last = '', tab = 'today';
@@ -31,7 +31,7 @@ function render() {
   next.innerHTML = VIEWS[v](...args);
   if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
   app.replaceChildren(next.content);
-  if (v !== 'settings') tab = v === 'progress' ? 'today' : v;
+  if (v !== 'settings') tab = v === 'progress' || v === 'week' ? 'today' : v;
   const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
   afterGym(app);

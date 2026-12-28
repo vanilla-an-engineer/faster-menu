@@ -1,56 +1,24 @@
 import { state } from './store.js';
 import * as L from './logic.js';
-import { DAYS, MEAL_SLOTS, MENU, SHORT, PORTIONS, SECTIONS, TRIPS, COOK, THAW, SAFETY } from './data-food.js';
+import { DAYS, MEAL_SLOTS, PORTIONS, SECTIONS, TRIPS, COOK, THAW, TIMES, SAFETY } from './data-food.js';
 import { actions, tick, changes, area, bar, checkRow, cog, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, logo, num, pic, picBtn, ring, seg, select, sheet, strip, tile, today, toast, uid } from './ui.js';
-import { MEAL_PICS, TASK_PICS, picFor, splitFoods } from './pics.js';
+import { picFor, splitFoods } from './pics.js';
 import * as S from './stock.js';
+import { SWAPS } from './data-swaps.js';
+import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, eatenOn, goal, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
 import { gymTiles } from './views-gym.js';
 
 const edit = { shop: false, cook: false };   // pencil in the header switches a page to editing
 export const leaveEdit = () => { edit.shop = edit.cook = false; };
 actions['edit-mode'] = (d) => { edit[d.k] = !edit[d.k]; commit(); };
 
-/* ---------- shared lookups (your edits win over the built-in plan) ---------- */
-const meal = (d, i) => {
-  const e = state.mealEdits[`${d}-${i}`], own = e && e.name !== MENU[d][i].name; // renamed: find a picture for the new name
-  return { ...MENU[d][i], short: own ? e.name : SHORT[d][i][0], det: e ? '' : SHORT[d][i][1], pic: own ? picFor(e.name) || e.ing.map(picFor).find(Boolean) || '' : MEAL_PICS[d][i], ...(e || {}) };
-};
-const task = (s, t) => ({ ...t, pic: TASK_PICS[`${s}.${t.id}`] || '', ...(state.cook.edits[`${s}.${t.id}`] || {}) });
 const foods = (list, check) => splitFoods(list).map((x) => [picFor(x), x, !!check && S.lacking(state.home, S.lineUse(x), today()).length > 0]);
 
-/* ---------- home stock: what the plan uses and what is there ---------- */
-const mealUse = (d, i) => { const e = state.mealEdits[`${d}-${i}`]; return (!e || e.name === MENU[d][i].name) && S.WHOLE[`${d}-${i}`] || S.usesOf((e || MENU[d][i]).ing); };
-const taskUse = (s, t) => S.usesOf(task(s, t).need);
-const listed = (trip) => TRIPS[trip].items.filter((x) => !state.shop.removed[x.id]).map((x) => { const y = { ...x, ...(state.shop.edits[x.id] || {}) }; return { ...y, f: S.keyOf(y.name, y.qty) }; });
-const ctx = () => ({ home: state.home, start: state.start, today: today(), items: listed, mealUse, taskUse });
-const tracking = () => Object.keys(state.home.log).some((s) => s.startsWith('shop:')); // nothing is called missing before the first shop
-function bookTask(s, t, date, extra, src = S.cookSrc(s, date, t.id)) {
-  const change = {}; for (const [k, n] of Object.entries(taskUse(s, t))) if (S.food(k).unit !== 'has') change[k] = -n;
-  S.book(state.home, src, task(s, t).title, { ...change, ...S.MAKES[`${s}.${t.id}`] }, date, extra);
-}
-/** Eating from a box that was never ticked as cooked means it was cooked, so book that first. */
-function bookMeal(date, i) {
-  const d = L.dow(date), uses = mealUse(d, i), autos = [], change = {};
-  for (const [k, n] of Object.entries(uses)) {
-    if (S.food(k).unit !== 'has') change[k] = -n;
-    const m = S.food(k).cooked && S.has(state.home, k) < n && S.makerOf(k, date); if (!m || (state.start && m.date < L.addDays(state.start, -1))) continue;
-    const src = S.cookSrc(m.s, m.date, m.t); if (state.home.log[src]) continue;
-    bookTask(m.s, COOK[m.s].tasks.find((t) => t.id === m.t), m.date, { auto: 1 }); autos.push(src);
-  }
-  S.book(state.home, S.mealSrc(date, i), meal(d, i).short, change, date, autos.length ? { autos } : {});
-}
-function unbookMeal(date, i) {
-  const src = S.mealSrc(date, i), { autos = [] } = state.home.log[src] || {}; S.unbook(state.home, src);
-  // take the cooking back too, unless another meal already ate from the same boxes
-  for (const a of autos) { const e = state.home.log[a]; if (e?.auto && Object.entries(e.d).every(([k, n]) => n < 0 || S.has(state.home, k) >= n)) S.unbook(state.home, a); }
-}
-/** Should this meal's food be checked against home? Only today, before it is eaten or cooked. */
-const checkMeal = (d, i) => { const t = today(); if (d !== L.dow(t) || state.meals[t]?.[i] || !tracking() || (state.start && t < state.start)) return false; const w = Object.keys(mealUse(d, i)).find((k) => S.WHOLE[`${d}-${i}`]?.[k]), m = w && S.makerOf(w, t); return !(m && state.home.log[S.cookSrc(m.s, m.date, m.t)]); };
 const cookKey = (s, date) => `${s}:${L.sessionDate(COOK[s].day, date, state.start, COOK[s].fresh)}`;
 function cookCount(s, date) {
   const ticks = state.cook.ticks[cookKey(s, date)] || {};
   let n = 0, total = 0;
-  for (const t of COOK[s].tasks) task(s, t).steps.forEach((_, i) => { total++; if (ticks[`${t.id}${i}`]) n++; });
+  for (const t of COOK[s].tasks) if (cookNeeded(s, cookKey(s, date).split(':')[1], t)) task(s, t).steps.forEach((_, i) => { total++; if (ticks[`${t.id}${i}`]) n++; });
   return { n, total };
 }
 const keptKey = (x) => x.key || S.keyOf(x.name) || `n:${x.name.toLowerCase()}`; // things you always want at home
@@ -80,7 +48,7 @@ const shopCount = (trip, date) => { const l = shopItems(trip, `${trip}:${L.tripD
 export function viewToday(arg) {
   const date = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : today();
   const w = L.planWeek(state.start, date), d = L.dow(date), now = today(), mon = L.mondayOf(date);
-  const right = `<a class="ib" href="#/progress" aria-label="Weight and waist">${icon('chart')}</a>${cog}`;
+  const right = `<a class="ib" href="#/week" aria-label="Week and weight">${icon('chart')}</a>${cog}`;
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const hint = ios && !app ? `<p class="alert">${icon('load')}<span><b>Add to Home Screen first</b>Tap Share, then Add to Home Screen. Data entered here does not move over.</span></p>` : '';
   if (!state.start) return `<header class="top"><div class="ttl"></div>${cog}</header><section class="start">${logo}${hint}<label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${L.nextMonday(L.addDays(today(), 1))}"></label><button class="btn wide" data-a="set-start">Start</button><p class="note">Shop and cook on the Sunday before.</p><label class="btn text wide filebtn">${icon('load')} Load a backup<input type="file" accept=".json,application/json" data-c="restore" aria-label="Load a backup"></label></section>`;
@@ -88,29 +56,45 @@ export function viewToday(arg) {
   let h = head(date === now ? 'Today' : fmtDay(date, { weekday: 'long' }), { sub: w === 0 ? `Starts ${fmtShort(state.start)}` : w > 8 ? '8 weeks done' : `Week ${w} of 8`, right }) + hint +
     `<div class="weeknav"><a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="Week before">${icon('back')}</a>${strip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { href: `#/today/${x}`, name: `${n} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: n[0], bottom: +x.slice(8), on: x === date, now: x === now }; }))}<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="Week after">${icon('next')}</a></div>`;
   if (w > 8) h += `<p class="alert">${icon('clock')}<span><b>8 weeks done</b>Your plan says stop here and take a break.</span></p>`;
+  if (date === now && backupDue()) h += `<div class="alert">${icon('save')}<button data-a="backup"><b>Save a backup</b>${state.lastBackup ? `Last: ${fmtShort(state.lastBackup)}` : 'Your data is only on this phone.'}</button>${ib('x', 'Remind me tomorrow', 'backup-later')}</div>`;
   if (state.eatMore || L.losingTooFast(state.weigh, now)) h += `<a class="alert" href="#/progress">${icon('up')}<span><b>Eat more: 2,200 kcal</b></span></a>`;
 
   const tiles = [];
   if (d === 6 || d === 2) { const t = d === 6 ? 'sun' : 'wed', s = shopCount(t, date); tiles.push(tile({ href: `#/shop/${t}`, mark: ring('shop', s.n, s.total), title: 'Shop' })); }
-  for (const [k, c] of Object.entries(COOK)) if (c.day === d && !(k === 'sunfresh' && w === 0)) { const s = cookCount(k, date); tiles.push(tile({ href: `#/cook/${k}`, mark: ring(c.fresh ? 'flame' : 'cook', s.n, s.total), title: c.fresh ? c.name : 'Cook' })); }
+  for (const [k, c] of Object.entries(COOK)) if (c.day === d && !(k === 'sunfresh' && w === 0)) { const s = cookCount(k, date); if (s.total) tiles.push(tile({ href: `#/cook/${k}`, mark: ring(c.fresh ? 'flame' : 'cook', s.n, s.total), title: c.fresh ? c.name : 'Cook' })); }
   if (w > 0) tiles.push(...gymTiles(date));
   h += tiles.length ? `<section class="tiles">${tiles.join('')}</section>` : '';
   if (w === 0) return h;
 
   const eaten = state.meals[date] || {}, k = state.thaw[date] || {}, b = state.habits[date] || {};
-  h += `<section class="list">${MEAL_SLOTS.map((slot, i) => { const x = meal(d, i), miss = date === now && checkMeal(d, i) && foods(x.ing, true).some((y) => y[2]); return `<div class="row meal ${eaten[i] ? 'on' : ''}"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}">${pic(x.pic)}<span class="t">${esc(x.short)}</span>${miss ? `<span class="src warn" role="img" aria-label="Something is not at home">${icon('shop')}</span>` : ''}</button>
-    <button class="hitbox" role="checkbox" aria-checked="${!!eaten[i]}" aria-label="${slot} eaten" data-a="eat" data-date="${date}" data-i="${i}"><span class="box">${tick}</span></button></div>`; }).join('')}</section>`;
+  const e = eatenOn(date), g = goal();
+  h += `<a class="nut" href="#/week" aria-label="This week">${meter(e.kcal, g.kcal, 'kcal')}${meter(e.protein, g.protein, 'g protein')}</a>`;
+  h += `<section class="list">${MEAL_SLOTS.map((slot, i) => { const x = meal(d, i, date), v = valueOf(x), miss = checkMeal(d, i, date) && foods(x.ing, true).some((y) => y[2]); return `<div class="row meal ${eaten[i] || x.skip ? 'on' : ''}"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}" data-date="${date}">${pic(x.pic)}<span class="txt"><span class="t">${esc(x.short)}</span><span class="s">${x.skip ? 'Skipped' : num2(v)}</span></span>${miss ? `<span class="src warn" role="img" aria-label="Something is not at home">${icon('shop')}</span>` : ''}</button>
+    ${x.skip ? '' : `<button class="hitbox" role="checkbox" aria-checked="${!!eaten[i]}" aria-label="${slot} eaten" data-a="eat" data-date="${date}" data-i="${i}"><span class="box">${tick}</span></button>`}</div>`; }).join('')}${(state.extra[date] || []).map((x) => `<div class="row meal on">${pic(picFor(x.name) || x.ing.map(picFor).find(Boolean) || '')}<span class="txt"><span class="t">${esc(x.name)}</span><span class="s">${num2(valueOf(x))}</span></span>${ib('x', `Remove ${esc(x.name)}`, 'extra-del', `data-date="${date}" data-id="${x.id}"`)}</div>`).join('')}
+    <div class="row"><button class="hit add" data-a="own" data-date="${date}">${icon('plus')}<span class="t">I ate something else</span></button></div></section>`;
+  if (date === now) { const l = S.useFirst(ctx()).filter((x) => x.spare > 0 || x.next?.date !== now).slice(0, 3); h += l.length ? `<section class="list"><h2>${icon('clock')}Use first</h2>${l.map(firstRow).join('')}</section>` : ''; }
   if (THAW[d]) h += `<section class="list"><h2>${icon('snow')}Thaw tonight</h2>${THAW[d].map((x, i) => checkRow({ on: k[i], a: 'thaw', data: `data-date="${date}" data-i="${i}"`, title: x, left: picBtn(picFor(x), x) })).join('')}</section>`;
   const inp = (ic, label, c, val, unit, mode) => `<label class="cell">${icon(ic)}<input ${c} data-date="${date}" inputmode="${mode}" placeholder="–" value="${val ?? ''}" aria-label="${label}"><span>${unit}</span></label>`;
   h += `<section class="cells"><button class="cell ${b.creatine ? 'on' : ''}" role="checkbox" aria-checked="${!!b.creatine}" data-a="creatine" data-date="${date}">${icon('pill')}<span class="box">${tick}</span><span>creatine</span></button>
     ${inp('steps', 'Steps, goal 10,000', 'data-c="habit" data-k="steps"', b.steps, 'steps', 'numeric')}${inp('bed', 'Hours of sleep, goal 7 to 9', 'data-c="habit" data-k="sleep"', b.sleep, 'h sleep', 'decimal')}${inp('scale', 'Weight in kg, 3 mornings a week', 'data-c="weigh"', state.weigh[date], 'kg', 'decimal')}</section>`;
   return h;
 }
+const num2 = (v) => `${v.sure ? '' : v.kcal ? 'over ' : ''}${v.sure || v.kcal ? `${v.kcal} kcal · ${v.protein} g` : 'No calories entered'}`;
+const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString('en-GB')}</b> / ${max.toLocaleString('en-GB')} ${unit}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
+const risky = (f) => f.cooked || f.sec === 1; // cooked food and meat: never suggest it may be fine
+/** Food that goes off soon, and the meal that will use it. */
+function firstRow({ k, left, next, spare }) {
+  const f = S.food(k), when = next && (next.date === today() ? 'Today' : fmtDay(next.date, { weekday: 'short' })), what = next && (next.i === undefined ? next.task : meal(L.dow(next.date), next.i, next.date).short);
+  return `<div class="row"><button class="hit" data-a="food" data-k="${esc(k)}">${pic(f.pic || picFor(f.name))}<span class="txt"><span class="t">${esc(f.name)}</span><span class="s">${next ? `${when}: ${esc(what)}${spare ? `, ${S.fmt(k, spare)} left over` : ''}` : left < 0 ? (risky(f) ? 'Too old, unless you froze it' : 'Check if it is still good') : 'Not in any meal'}</span></span><span class="lvl ${left <= 0 || !next ? 'low' : ''}">${left < 0 ? 'Old?' : left === 0 ? 'Today' : left === 1 ? '1 day' : `${left} days`}</span></button></div>`;
+}
+/** A week without a backup, counted from the first day there was something to save. */
+function backupDue() { if (!state.start) return false; state.since ||= today(); return L.daysBetween(state.lastBackup || state.since, today()) >= 7 && state.snooze !== today(); }
+actions['backup-later'] = () => { state.snooze = today(); commit(); };
 actions['set-start'] = () => {
   const v = document.getElementById('startdate').value; if (!v) return;
   state.start = L.nextMonday(v); commit(); toast(`Week 1 starts on ${fmtShort(state.start)}`);
 };
-actions.eat = (d) => { const m = (state.meals[d.date] ||= {}); m[d.i] = !m[d.i]; (m[d.i] ? bookMeal : unbookMeal)(d.date, +d.i); commit(); };
+actions.eat = (d) => { setEaten(d.date, +d.i, !state.meals[d.date]?.[d.i]); commit(); };
 actions.thaw = (d) => { (state.thaw[d.date] ||= {})[d.i] = !state.thaw[d.date]?.[d.i]; commit(); };
 actions.creatine = (d) => { const h = (state.habits[d.date] ||= {}); h.creatine = !h.creatine; if (h.creatine) S.book(state.home, `creatine:${d.date}`, 'Taken', { creatine: -S.food('creatine').use }, d.date); else S.unbook(state.home, `creatine:${d.date}`); commit(); };
 changes.habit = (el) => {
@@ -189,6 +173,7 @@ function viewHome(segs) {
   const group = (name, ic, l) => (l.length ? `<section class="list"><h2>${ic ? icon(ic) : ''}${name}</h2>${l.join('')}</section>` : '');
   return head('At home', { right: ib('plus', 'Add food you have at home', 'food-add') + cog }) + segs +
     group('Not enough until the next shop', 'shop', short.map(({ k, miss }) => row(k, `<span class="lvl low">${S.food(k).unit === 'has' ? 'None' : `${S.fmt(k, miss)} short`}</span>`))) +
+    group('Use first', 'clock', S.useFirst(ctx()).map(firstRow)) +
     group('Cooked', 'box', keys.filter((k) => S.food(k).cooked).map((k) => row(k, amt(k)))) +
     SECTIONS.map((s, i) => group(s, '', keys.filter((k) => S.food(k).sec === i).sort((a, b) => (S.food(a).name < S.food(b).name ? -1 : 1)).map((k) => row(k, amt(k))))).join('') +
     (keys.length ? '' : `<p class="note">Nothing at home yet. What you tick on a list appears here, and what you cook or eat is taken off.</p>`);
@@ -200,14 +185,26 @@ actions.food = ({ k }) => {
   const f = S.food(k), n = S.has(state.home, k), t = today(), has = f.unit === 'has', own = k.startsWith('n:');
   const log = Object.values(state.home.log).filter((e) => e.d[k]).reverse().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 8);
   const sign = (e) => { const v = e.q ?? e.d[k]; return has ? '' : `${v > 0 ? '+' : '−'}${S.fmt(k, Math.abs(v))}`; };
-  sheet(`${hero(f.pic || picFor(f.name))}<h2>${esc(f.name)}</h2>${S.isOld(state.home, k, t) ? `<p class="alert">${icon('clock')}<span><b>Still good?</b>From ${fmtShort(state.home.at[k])}. Not counted for meals. Save it if it is fine.</span></p>` : ''}
-    ${has ? '' : stepper(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${has ? 'I have it' : 'Save'}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">Used up</button>` : ''}</div>
+  sheet(`${hero(f.pic || picFor(f.name))}<h2>${esc(f.name)}</h2>${S.isOld(state.home, k, t) ? `<p class="alert">${icon('clock')}<span><b>${risky(f) ? 'Too old' : 'Still good?'}</b>From ${fmtShort(state.home.at[k])}, not counted for meals. ${risky(f) ? 'Bin it, or tap Save if you froze it in time.' : 'Tap Save if it is fine.'}</span></p>` : ''}
+    ${has ? '' : stepper(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${has ? 'I have it' : 'Save'}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">Used up</button>${has ? '' : `<button type="button" class="btn ghost" data-a="food-out" data-bin="1" data-k="${esc(k)}">Bin it</button>`}` : ''}</div>${n && !has ? useIn(k) : ''}
     ${log.length ? `<table>${log.map((e) => `<tr><td>${fmtShort(e.at)}</td><td>${esc(e.n)}</td><td><b>${sign(e)}</b></td></tr>`).join('')}</table>` : ''}`, (v) => {
     const c = has ? 1 : readN(v); if (c === null) return false;
     S.count(state.home, k, c, t, uid()); if (own) setKept(k, !!v.keep, c || n);
   });
 };
-actions['food-out'] = ({ k }) => { S.count(state.home, k, 0, today(), uid()); actions['close-sheet'](); commit(); };
+/** Meals that would use a food up, for the next free slot. */
+function useIn(k) {
+  if (S.isOld(state.home, k, today())) return '';
+  const l = f2(k).map((x) => { const s = slotFor(x.kind); return s && { ...x, ...s }; }).filter(Boolean).slice(0, 3); if (!l.length) return '';
+  return `<h3>Use it in</h3>${l.map((x) => swapRow(x, `data-date="${x.date}" data-i="${x.i}"`, `${x.date === today() ? 'Today' : 'Tomorrow'}, instead of ${meal(L.dow(x.date), x.i, x.date).short}`)).join('')}`;
+}
+const f2 = (k) => (S.food(k).cooked ? ['lunch', 'dinner'].map((kind) => swapMeal(`box:${k}`) && { ...swapMeal(`box:${k}`), kind }).filter(Boolean) : SWAPS.filter((x) => S.usesOf(x.ing)[k]));
+function slotFor(kind) {
+  const list = { breakfast: [0], lunch: [2], dinner: [4], shake: [1, 3], snack: [1, 3] }[kind];
+  for (const date of [today(), L.addDays(today(), 1)]) if (!state.start || date >= state.start) for (const i of list) if (!state.meals[date]?.[i] && !state.swap[date]?.[i]) return { date, i };
+  return null;
+}
+actions['food-out'] = ({ k, bin }) => { S.count(state.home, k, 0, today(), uid(), !!bin); actions['close-sheet'](); commit(); };
 actions['food-add'] = () => sheet(`<h2>Add food</h2>${field('Food', 'name', '', 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off" placeholder="500 g, 6, 1 pack"')}<label class="chk"><input type="checkbox" name="keep"> Put on the list when it runs out</label><button class="btn">Add</button>`, (f) => {
   const k = S.keyOf(f.name, f.qty); if (!k) { toast('Add a name'); return false; }
   const a = S.amount(f.qty); S.count(state.home, k, S.food(k).unit === 'has' ? 1 : S.has(state.home, k) + (a ? S.toUnits(k, a.lo, a.u) : S.food(k).pack || S.food(k).use), today(), uid());
@@ -217,15 +214,36 @@ actions['food-add'] = () => sheet(`<h2>Add food</h2>${field('Food', 'name', '', 
 /* ---------- menu ---------- */
 export function viewMenu(arg) {
   const d = /^[0-6]$/.test(arg || '') ? +arg : L.dow(today());
-  return head(DAYS[d], { right: ib('scale', 'Portions', 'portions') + cog }) + strip(DAYS.map((x, i) => ({ href: `#/menu/${i}`, name: x, top: x.slice(0, 2), on: i === d, now: i === L.dow(today()) }))) +
-    `<section class="list big">${MEAL_SLOTS.map((slot, i) => { const x = meal(d, i); return `<div class="row"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}">${pic(x.pic)}<span class="txt"><span class="t">${esc(x.short)}</span>${x.det ? `<span class="s">${esc(x.det)}</span>` : ''}</span>${x.from ? `<span class="src" title="${COOK[x.from].fresh ? 'Cook today' : 'Already cooked'}">${icon(COOK[x.from].fresh ? 'flame' : 'box')}</span>` : ''}</button></div>`; }).join('')}</section>
+  const sum = MEAL_SLOTS.map((_, i) => valueOf(meal(d, i))).reduce((a, v) => ({ kcal: a.kcal + v.kcal, protein: a.protein + v.protein }));
+  return head(DAYS[d], { sub: `${sum.kcal.toLocaleString('en-GB')} kcal · ${sum.protein} g protein`, right: ib('scale', 'Portions', 'portions') + cog }) + strip(DAYS.map((x, i) => ({ href: `#/menu/${i}`, name: x, top: x.slice(0, 2), on: i === d, now: i === L.dow(today()) }))) +
+    `<section class="list big">${MEAL_SLOTS.map((slot, i) => { const x = meal(d, i); return `<div class="row"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}">${pic(x.pic)}<span class="txt"><span class="t">${esc(x.short)}</span><span class="s">${x.det ? esc(x.det) : num2(valueOf(x))}</span></span>${x.from ? `<span class="src" title="${COOK[x.from].fresh ? 'Cook today' : 'Already cooked'}">${icon(COOK[x.from].fresh ? 'flame' : 'box')}</span>` : ''}</button></div>`; }).join('')}</section>
     <p class="legend"><span>${icon('box')} from the box</span><span>${icon('flame')} cook today</span></p>`;
 }
 actions.meal = (d) => {
-  const x = meal(+d.d, +d.i);
-  sheet(`${hero(x.pic)}<h2>${esc(x.short)}</h2>${ings(foods(x.ing, checkMeal(+d.d, +d.i)))}<ol class="steps">${x.steps.map((y) => `<li>${esc(y)}</li>`).join('')}</ol>
-    <div class="btns">${x.from && COOK[x.from].fresh ? `<a class="btn" href="#/cook/${x.from}" data-a="close-sheet">${icon('flame')} Cook</a>` : ''}<button type="button" class="btn ghost" data-a="meal-edit" data-d="${d.d}" data-i="${d.i}">${icon('edit')} Edit</button></div>`);
+  const x = meal(+d.d, +d.i, d.date), at = `data-d="${d.d}" data-i="${d.i}" ${d.date ? `data-date="${d.date}"` : ''}`, v = valueOf(x);
+  sheet(`${hero(x.pic)}<h2>${esc(x.short)}</h2><p class="nu">${x.skip ? 'Skipped' : num2(v) + (v.sure || v.kcal ? ' protein' : '')}</p>${ings(foods(x.ing, checkMeal(+d.d, +d.i, d.date)))}<ol class="steps">${x.steps.map((y) => `<li>${esc(y)}</li>`).join('')}</ol>
+    ${x.from && COOK[x.from].fresh && !x.skip ? `<div class="btns"><a class="btn" href="#/cook/${x.from}" data-a="close-sheet">${icon('flame')} Cook</a></div>` : ''}
+    <div class="btns"><button type="button" class="btn ghost" data-a="swap" ${at}>${icon('loop')} Swap</button>${d.date ? (x.changed ? '' : `<button type="button" class="btn ghost" data-a="swap-set" data-id="skip" ${at}>Skip</button>`) : x.changed ? '' : `<button type="button" class="btn ghost" data-a="meal-edit" ${at}>${icon('edit')} Edit</button>`}${x.changed ? `<button type="button" class="btn ghost" data-a="swap-set" data-id="" ${at}>Back to plan</button>` : ''}</div>`);
 };
+const swapRow = (x, at, sub = '') => `<div class="row"><button type="button" class="hit" data-a="swap-set" data-id="${x.id}" ${at}>${pic(x.pic)}<span class="txt"><span class="t">${esc(x.short)}</span><span class="s">${sub ? esc(sub) : num2(valueOf(x))}</span></span>${x.miss ? `<span class="src warn" role="img" aria-label="Needs shopping">${icon('shop')}</span>` : x.use ? `<span class="src" role="img" aria-label="Already cooked">${icon('box')}</span>` : ''}</button></div>`;
+actions.swap = (d) => {
+  const at = `data-d="${d.d}" data-i="${d.i}" ${d.date ? `data-date="${d.date}"` : ''}`, x = meal(+d.d, +d.i, d.date);
+  sheet(`<h2>${d.date ? 'Eat instead' : `Every ${DAYS[d.d]}`}</h2><p class="nu">${esc(x.short)}, ${num2(valueOf(x))}</p>${swapsFor(+d.d, +d.i, d.date).map((y) => swapRow(y, at)).join('')}
+    ${d.date ? `<div class="row"><button type="button" class="hit add" data-a="own" ${at}>${icon('plus')}<span class="t">Something else</span></button></div>` : '<p class="note under">The shopping lists follow.</p>'}`);
+};
+actions['swap-set'] = (d) => {
+  if (d.date) { const wk = state.weekly[`${L.dow(d.date)}-${d.i}`]; setSwap(d.date, +d.i, d.id === 'skip' ? { skip: 1, ...(state.swap[d.date]?.[d.i] || {}) } : d.id ? { alt: d.id } : wk && !state.swap[d.date]?.[d.i] ? { plan: 1 } : null); } else if (d.id) state.weekly[`${d.d}-${d.i}`] = d.id; else delete state.weekly[`${d.d}-${d.i}`];
+  actions['close-sheet'](); commit(); toast(d.id === 'skip' ? 'Skipped' : d.id ? 'Swapped. The shopping list follows.' : 'Back to plan');
+};
+// food outside the plan: instead of a meal (with data-i) or on top of the day
+actions.own = (d) => sheet(`<h2>What did you eat?</h2>${field('Food', 'name', '', 'required autocomplete="off"')}<div class="two2">${field('kcal', 'kcal', '', 'inputmode="numeric" autocomplete="off"')}${field('Protein, g', 'protein', '', 'inputmode="numeric" autocomplete="off"')}</div>
+  ${area('From home, one per line', 'ing', '', 'Optional. For example: 2 eggs. Comes off your home stock and fills in the calories.')}<button class="btn">${icon('check')} Ate it</button>`, (f) => {
+  const kcal = num(f.kcal), protein = num(f.protein), ing = lines(f.ing); if (!f.name.trim()) return false;
+  if ((kcal ?? 0) < 0 || kcal > 9999 || (protein ?? 0) < 0 || protein > 999) { toast('Check that number'); return false; }
+  const x = { name: f.name.trim(), ing, ...(kcal === null ? {} : { kcal }), ...(protein === null ? {} : { protein }) };
+  if (d.i !== undefined) { setSwap(d.date, +d.i, { own: x }); setEaten(d.date, +d.i, true); } else addExtra(d.date, { id: uid(), ...x });
+});
+actions['extra-del'] = (d) => { delExtra(d.date, d.id); commit(); };
 actions['meal-edit'] = (d) => {
   const k = `${d.d}-${d.i}`, x = meal(+d.d, +d.i);
   sheet(`<h2>Edit meal</h2>${field('Name', 'name', x.name, 'required')}${area('Ingredients, one per line', 'ing', x.ing.join('\n'))}${area('Steps, one per line', 'steps', x.steps.join('\n'))}
@@ -237,31 +255,49 @@ actions['meal-reset'] = (d) => { delete state.mealEdits[d.k]; actions['close-she
 actions.portions = () => sheet(`<h2>Portions</h2><p>${PORTIONS.intro}</p>${PORTIONS.rows.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join('')}`);
 
 /* ---------- cooking ---------- */
-export function viewCook(arg) {
-  if (COOK[arg]) return viewSession(arg);
+export function viewCook(arg, sub) {
+  if (COOK[arg]) return viewSession(arg, sub === 'time' && !!TIMES[arg]);
   const t = today(), all = Object.keys(COOK).map((k) => ({ k, c: COOK[k], date: L.sessionDate(COOK[k].day, t, state.start, COOK[k].fresh), ...cookCount(k, t) })).sort((a, b) => (a.date < b.date ? -1 : 1));
   const row = ({ k, c, date, n, total }) => linkRow({ href: `#/cook/${k}`, title: c.name, sub: (date === t ? '<b class="nowt">Today</b>' : fmtDay(date, c.fresh ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' })) + `, ${c.time}`, left: ring(c.fresh ? 'flame' : 'cook', n, total), right: `<span class="minis">${[...new Set(c.tasks.map((x) => task(k, x).pic).filter(Boolean))].map(pic).join('')}</span>` });
   return head('Cook', { right: cog }) + `<section class="list big">${all.filter((x) => !x.c.fresh).map(row).join('')}</section><section class="list"><h2>Fresh</h2>${all.filter((x) => x.c.fresh).map(row).join('')}</section>
     <section class="rules">${SAFETY.map(([ic, a, b]) => `<div>${icon(ic)}<b>${a}</b><span>${b}</span></div>`).join('')}</section>`;
 }
-function viewSession(k) {
-  const c = COOK[k], t = today(), key = cookKey(k, t), ticks = state.cook.ticks[key] || {}, { n, total } = cookCount(k, t), ed = edit.cook, tasks = c.tasks.map((x) => task(k, x));
-  return head(c.name, { back: '#/cook', right: ib('list', 'All ingredients', 'needs', `data-s="${k}"`) + ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the steps', 'edit-mode', 'data-k="cook"', ed) }) + bar(n, total) +
-    tasks.map((x) => `<section class="list task"><h2>${x.pack ? icon(x.title === 'Freezer' ? 'snow' : 'box') : picBtn(x.pic, x.title)}${esc(x.title)}${ed ? ib('edit', `Edit ${esc(x.title)}`, 'task-edit', `data-s="${k}" data-t="${x.id}"`) : ''}</h2>${x.need?.length ? ings(foods(x.need, tracking() && !state.home.log[`cook:${key}:${x.id}`]), true) : ''}
-      ${x.steps.map((s, i) => checkRow({ on: ticks[`${x.id}${i}`], a: 'step', data: `data-key="${key}" data-id="${x.id}${i}"`, title: esc(s.text),
-        right: s.min ? `<button class="timer" data-a="timer-start" data-min="${s.min}" data-label="${esc(x.title)}" aria-label="Start ${s.min} minute timer">${icon('clock')}${s.min}</button>` : '' })).join('')}</section>`).join('') +
-    `<p class="note">Timers ring only while the app is open.</p>${n && ed ? `<button class="btn text wide" data-a="cook-reset" data-key="${key}">Untick all</button>` : ''}`;
+function viewSession(k, byTime) {
+  const c = COOK[k], t = today(), key = cookKey(k, t), date = key.split(':')[1], ticks = state.cook.ticks[key] || {}, { n, total } = cookCount(k, t), ed = edit.cook && !byTime, tasks = c.tasks.map((x) => ({ ...task(k, x), off: !cookNeeded(k, date, x) })), run = state.cook.run[key];
+  const timer = (x, s) => (s.min ? `<button class="timer" data-a="timer-start" data-min="${s.min}" data-label="${esc(x.title)}" aria-label="Start ${s.min} minute timer">${icon('clock')}${s.min}</button>` : '');
+  const top = head(c.name, { back: '#/cook', right: ib('list', 'All ingredients', 'needs', `data-s="${k}"`) + (byTime ? '' : ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the steps', 'edit-mode', 'data-k="cook"', ed)) }) + (TIMES[k] ? seg([[`#/cook/${k}`, 'By dish', 'Steps by dish'], [`#/cook/${k}/time`, 'By time', 'Steps in the order to do them']], `#/cook/${k}${byTime ? '/time' : ''}`) : '') + bar(n, total);
+  if (byTime) {
+    const rows = timeline(k, tasks), next = rows.findIndex((r) => !ticks[r.id]), clock = (m) => (run ? new Date(run + m * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+    return top + `<button class="btn wide ${run ? 'ghost' : ''}" data-a="cook-run" data-key="${key}">${icon(run ? 'loop' : 'play')} ${run ? 'Start the clock again' : 'Start cooking now'}</button><section class="list time">${rows.map((r, i) => checkRow({ on: ticks[r.id], a: 'step', cls: i === next ? 'next' : '', data: `data-key="${key}" data-id="${r.id}"`, title: `${esc(r.step.text)}<small>${esc(r.task.title)}</small>`, left: `<span class="when">${clock(r.at)}</span>`, right: timer(r.task, r.step) })).join('')}</section><p class="note">Timers ring only while the app is open.</p>`;
+  }
+  return top + tasks.map((x) => {
+    const done = x.steps.every((_, i) => ticks[`${x.id}${i}`]);
+    return `<section class="list task ${x.off ? 'off' : ''}"><h2>${x.pack ? icon(x.title === 'Freezer' ? 'snow' : 'box') : picBtn(x.pic, x.title)}<span class="t">${esc(x.title)}${x.off ? '<small>Not needed, you swapped the meal</small>' : ''}</span>${ed ? ib('edit', `Edit ${esc(x.title)}`, 'task-edit', `data-s="${k}" data-t="${x.id}"`) : x.off ? '' : `<button class="donebtn" role="checkbox" aria-checked="${done}" aria-label="All of ${esc(x.title)} done" data-a="task-done" data-key="${key}" data-t="${x.id}">${icon('check')}${done ? 'Done' : 'All done'}</button>`}</h2>${x.off ? '' : `${x.need?.length ? ings(foods(x.need, tracking() && !state.home.log[`cook:${key}:${x.id}`]), true) : ''}
+      ${x.steps.map((s, i) => checkRow({ on: ticks[`${x.id}${i}`], a: 'step', data: `data-key="${key}" data-id="${x.id}${i}"`, title: esc(s.text), right: timer(x, s) })).join('')}`}</section>`;
+  }).join('') + `<p class="note">Timers ring only while the app is open.</p>${n && ed ? `<button class="btn text wide" data-a="cook-reset" data-key="${key}">Untick all</button>` : ''}`;
 }
+/** Steps in the order to start them. Steps you added yourself follow the ones they stand after. */
+function timeline(k, tasks) {
+  const at = Object.fromEntries(TIMES[k].map(([m, id]) => [id, m])), rows = [];
+  for (const x of tasks) if (!x.off) { let last = at[`${x.id}0`] ?? 0; x.steps.forEach((step, i) => { const id = `${x.id}${i}`; last = at[id] ?? last; rows.push({ id, at: last, task: x, step }); }); }
+  return rows.sort((a, b) => a.at - b.at);
+}
+actions['cook-run'] = (d) => { state.cook.run = { [d.key]: Date.now() }; commit(); };
 actions.needs = (d) => sheet(`<h2>Get out</h2>${ings(foods(COOK[d.s].tasks.flatMap((x) => task(d.s, x).need || [])))}`);
+// the last step of a task takes its food out of stock and puts the boxes in
+function settle(key, base) {
+  const s = key.split(':')[0], src = `cook:${key}:${base.id}`, e = state.home.log[src], t = state.cook.ticks[key] || {}; if (base.pack) return;
+  const done = task(s, base).steps.every((_, i) => t[`${base.id}${i}`]);
+  if (done && !e) { bookTask(s, base, today(), {}, src); toast('Home stock updated'); } else if (done) delete e.auto; else if (e && !e.auto) S.unbook(state.home, src);
+}
 actions.step = (d) => {
   const t = (state.cook.ticks[d.key] ||= {}); if (t[d.id]) delete t[d.id]; else t[d.id] = 1;
-  // the last step of a task takes its food out of stock and puts the boxes in
-  const s = d.key.split(':')[0], base = COOK[s].tasks.find((x) => d.id.startsWith(x.id)), src = `cook:${d.key}:${base.id}`, e = state.home.log[src];
-  if (!base.pack) {
-    const done = task(s, base).steps.every((_, i) => t[`${base.id}${i}`]);
-    if (done && !e) { bookTask(s, base, today(), {}, src); toast('Home stock updated'); } else if (done) delete e.auto; else if (e && !e.auto) S.unbook(state.home, src);
-  }
-  commit();
+  settle(d.key, COOK[d.key.split(':')[0]].tasks.find((x) => d.id.startsWith(x.id))); commit();
+};
+actions['task-done'] = (d) => {
+  const s = d.key.split(':')[0], base = COOK[s].tasks.find((x) => x.id === d.t), t = (state.cook.ticks[d.key] ||= {}), ids = task(s, base).steps.map((_, i) => `${base.id}${i}`), done = ids.every((i) => t[i]);
+  for (const i of ids) if (done) delete t[i]; else t[i] = 1;
+  settle(d.key, base); commit();
 };
 actions['cook-reset'] = (d) => confirmSheet('Untick all?', '', 'Untick', () => { delete state.cook.ticks[d.key]; for (const [s, e] of Object.entries(state.home.log)) if (s.startsWith(`cook:${d.key}:`) && !e.auto) S.unbook(state.home, s); });
 actions['task-edit'] = (d) => {

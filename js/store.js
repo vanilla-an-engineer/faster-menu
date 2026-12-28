@@ -3,10 +3,12 @@ const KEY = 'faster-menu';
 const blank = () => ({
   v: 1, start: null, lastBackup: null, eatMore: false,
   meals: {}, mealEdits: {},
+  swap: {}, weekly: {}, extra: {},   // changed meals on one date, on every such weekday, and food outside the menu
+  since: null, snooze: null,         // for the backup reminder
   shop: { ticks: {}, edits: {}, removed: {}, custom: [], hideDone: false },
   stock: { low: {}, bought: {}, custom: [] },
   home: { have: {}, at: {}, log: {}, short: {} },
-  cook: { ticks: {}, edits: {} },
+  cook: { ticks: {}, edits: {}, run: {} },
   thaw: {}, timers: [], habits: {}, weigh: {}, waist: {},
   sport: ['', 'Swim', '', 'Walk', '', 'Swim', ''], sportLog: [],
   gym: { program: 'b1', done: 0, deload: false, edits: {}, custom: [], log: [], active: null },

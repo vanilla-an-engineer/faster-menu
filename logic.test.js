@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import * as L from './js/logic.js';
 import { PROGRAMS } from './js/data-gym.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { COOK, MENU, STOCK, THAW, TRIPS } from './js/data-food.js';
+import { COOK, MENU, STOCK, THAW, TIMES, TRIPS } from './js/data-food.js';
 import { MEAL_PICS, NAMES, TASK_PICS, picFor, splitFoods } from './js/pics.js';
 import * as S from './js/stock.js';
+import { BOX, GOAL, nutrition } from './js/nutrition.js';
+import { SWAPS } from './js/data-swaps.js';
 const prog = (id) => PROGRAMS.find((p) => p.id === id);
 
 test('dates: weekday, Monday, plan week', () => {
@@ -147,6 +149,50 @@ test('eight weeks of following the lists: nothing runs out and nothing old is ea
     if (d === 2) { shop('wed', date); assert.deepEqual(S.runningShort(ctx), []); cook('wed', date); eat(4); }
   }
   assert.deepEqual(short, []);
+});
+test('calories and protein add up to about what the plan says', () => {
+  for (const d of MENU) {
+    const v = d.map((m) => nutrition(m.ing)), kcal = v.reduce((s, x) => s + x.kcal, 0), protein = v.reduce((s, x) => s + x.protein, 0);
+    assert.ok(v.every((x) => x.sure)); assert.ok(Math.abs(kcal - GOAL.kcal) < 150, `${kcal} kcal`); assert.ok(protein >= GOAL.protein, `${protein} g`);
+  }
+  assert.equal(nutrition(['200 g salmon']).sure, false);
+  assert.deepEqual(nutrition(['2 eggs', 'Salt']), { kcal: 150, protein: 13, sure: true });
+});
+test('swaps: known food, a picture, and the plan\'s rules', () => {
+  assert.equal(new Set(SWAPS.map((x) => x.id)).size, SWAPS.length);
+  for (const x of SWAPS) {
+    assert.ok(NAMES.includes(x.pic), x.name); assert.ok(nutrition(x.ing).sure, x.name); assert.ok(x.steps.length, x.name);
+    for (const k of Object.keys(S.usesOf(x.ing))) assert.ok(S.FOOD_KEYS.includes(k), `${x.name}: ${k}`);
+    assert.ok(!/fish|salmon|tuna|mushroom/i.test(x.ing.join()));
+  }
+  for (const [k, l] of Object.entries(BOX)) { assert.ok(S.food(k).cooked, k); assert.ok(nutrition(l).sure, k); }
+});
+test('swapped and skipped meals change the list and the cooking', () => {
+  const ctx = plain(S.blankHome()), normal = ctx.mealUse, swap = {}; ctx.today = '2027-01-03';
+  ctx.mealUse = (d, i, date) => swap[`${date}-${i}`] || normal(d, i);
+  const cooks = (d) => [...S.cookingNeeded(ctx, d)].map((s) => s.split(':').filter((_, i) => i !== 2).join('.').slice(5));
+  assert.ok(cooks('2027-01-07').includes('thu.a'));
+  swap['2027-01-07-4'] = {}; // Thursday's stir-fry skipped
+  assert.ok(!cooks('2027-01-07').includes('thu.a')); assert.equal(buys(ctx, 'wed', '2027-01-06').beef, undefined);
+  swap['2027-01-04-4'] = { porkten: 150 }; // one chilli meal swapped: still cooked, for the other one
+  assert.ok(cooks('2027-01-03').includes('sun.c')); assert.equal(buys(ctx, 'sun', '2027-01-03').porkten, 150);
+  swap['2027-01-05-2'] = {}; assert.ok(!cooks('2027-01-03').includes('sun.c')); assert.equal(buys(ctx, 'sun', '2027-01-03').beefmince, undefined);
+});
+test('use first: what goes off soon, who uses it, and what is left over', () => {
+  const home = S.blankHome(), ctx = plain(home); ctx.today = '2027-01-08'; // Friday
+  S.count(home, 'salad', 2, '2027-01-04', 1); S.count(home, 'c_chilli', 1, '2027-01-04', 2); S.count(home, 'rice', 500, '2026-12-01', 3); S.count(home, 'turkey', 80, '2027-01-01', 4);
+  const l = Object.fromEntries(S.useFirst(ctx).map((x) => [x.k, x]));
+  assert.deepEqual(Object.keys(l).sort(), ['c_chilli', 'salad', 'turkey']);
+  assert.deepEqual([l.salad.left, l.salad.next.date, l.salad.next.i, l.salad.spare], [1, '2027-01-08', 4, 1.5]);
+  assert.deepEqual([l.c_chilli.left, l.c_chilli.next, l.turkey.left], [0, undefined, -2]);
+  S.count(home, 'turkey', 0, ctx.today, 5, true); assert.deepEqual(home.log['set:5'].waste, { turkey: 80 });
+});
+test('the timeline has every step of the big sessions once, in order', () => {
+  for (const [k, list] of Object.entries(TIMES)) {
+    assert.deepEqual(list.map((x) => x[1]).sort(), COOK[k].tasks.flatMap((t) => t.steps.map((_, i) => t.id + i)).sort());
+    const at = Object.fromEntries(list.map(([m, id]) => [id, m]));
+    for (const t of COOK[k].tasks) t.steps.forEach((s, i) => { if (i) assert.ok(at[t.id + i] >= at[t.id + (i - 1)] + (t.steps[i - 1].min || 0), t.title); });
+  }
 });
 test('every file the app loads is in the offline copy', () => {
   const sw = readFileSync('sw.js', 'utf8'); for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);

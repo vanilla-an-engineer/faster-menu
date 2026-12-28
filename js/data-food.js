@@ -163,6 +163,12 @@ export const COOK = {
   ] },
 };
 
+// The big sessions in the order to start things: [minute, task + step]
+export const TIMES = {
+  sun: [[0, 'a0'], [2, 'a1'], [6, 'b0'], [10, 'a2'], [12, 'c0'], [22, 'c1'], [23, 'c2'], [24, 'b1'], [26, 'd0'], [28, 'd1'], [48, 'b2'], [50, 'p0'], [51, 'p1'], [52, 'p2'], [53, 'p3'], [54, 'p4'], [55, 'p5']],
+  wed: [[0, 'a0'], [5, 'a1'], [6, 'd0'], [16, 'd1'], [18, 'c0'], [26, 'c1'], [28, 'b0'], [34, 'f0'], [42, 'b1'], [47, 'b2'], [53, 'b3'], [54, 'e0'], [58, 'e1'], [68, 'e2'], [70, 'p0'], [71, 'p1'], [72, 'p2'], [73, 'p3'], [76, 'q0'], [77, 'q1'], [78, 'q2'], [79, 'q3']],
+};
+
 // "Move to fridge night before": weekday index of the evening -> what to move
 export const THAW = {
   4: ['Beef burger', 'Smaller curry box'],

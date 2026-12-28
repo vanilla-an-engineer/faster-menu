@@ -134,14 +134,14 @@ const LOG_DAYS = 90;
  *  New food replaces what has gone off, so old leftovers do not pile up. */
 export function book(home, src, label, change, date, extra = {}) {
   if (home.log[src]) return;
-  const d = {}, debt = home.short[src] || {};
+  const d = {}, debt = home.short[src] || {}, waste = {};
   for (const [k, n] of Object.entries(change)) {
     if (!n) continue;
     if (food(k).unit === 'has') { if (n > 0) { d[k] = has(home, k) ? 0 : 1; home.have[k] = 1; home.at[k] = date; } continue; }
-    if (n > 0) { const gone = isOld(home, k, date, src.startsWith('shop:') ? 2 : 0) ? has(home, k) : 0; home.have[k] = round(Math.max(0, has(home, k) - gone + n - (debt[k] || 0))); home.at[k] = date; d[k] = round(n - gone); } else { const u = Math.min(has(home, k), -n); home.have[k] = round(has(home, k) - u); d[k] = -round(u); }
+    if (n > 0) { const gone = isOld(home, k, date, src.startsWith('shop:') ? 2 : 0) ? has(home, k) : 0; if (gone) waste[k] = gone; home.have[k] = round(Math.max(0, has(home, k) - gone + n - (debt[k] || 0))); home.at[k] = date; d[k] = round(n - gone); } else { const u = Math.min(has(home, k), -n); home.have[k] = round(has(home, k) - u); d[k] = -round(u); }
   }
   delete home.short[src];
-  home.log[src] = { at: date, n: label, d, ...extra };
+  home.log[src] = { at: date, n: label, d, ...extra, ...(Object.keys(waste).length ? { waste } : {}) };
   for (const [s, e] of Object.entries(home.log)) if (daysBetween(e.at, date) > LOG_DAYS) { delete home.log[s]; delete home.short[s]; }
 }
 /** Takes an event back. What was already used of it is remembered, so booking it again gives the right amount. */
@@ -154,12 +154,12 @@ export function unbook(home, src) {
   }
   delete home.log[src];
 }
-/** You counted: this is what is really there. */
-export function count(home, k, n, date, id) {
+/** You counted: this is what is really there. With `thrown`, what is missing went in the bin. */
+export function count(home, k, n, date, id, thrown) {
   const diff = round(n - has(home, k));
   home.have[k] = round(n); home.at[k] = date;
   for (const s of Object.values(home.short)) delete s[k];
-  if (diff) home.log[`set:${id}`] = { at: date, n: 'Counted', d: { [k]: diff } };
+  if (diff) home.log[`set:${id}`] = { at: date, n: thrown ? 'Thrown away' : 'Counted', d: { [k]: diff }, ...(thrown && diff < 0 ? { waste: { [k]: -diff } } : {}) };
 }
 
 /* ---------- planning ---------- */
@@ -179,17 +179,29 @@ export function makerOf(k, date) {
 // A window is what one shopping trip feeds: Sunday's until Wednesday's trip, Wednesday's until Sunday's.
 export const windowAt = (date) => { const d = dow(date), sun = d === 6 || d < 2; return { trip: sun ? 'sun' : 'wed', date: addDays(date, sun ? -((d + 1) % 7) : 2 - d) }; };
 export const nextWindow = (w) => (w.trip === 'sun' ? { trip: 'wed', date: addDays(w.date, 3) } : { trip: 'sun', date: addDays(w.date, 4) });
-/** ctx: { home, start, today, items(trip), mealUse(day, i), taskUse(session, task) } */
+/** ctx: { home, start, today, items(trip), mealUse(day, i, date), taskUse(session, task) } */
 function events(ctx, w) {
-  const out = [], cook = (s, date) => { if (!(COOK[s].fresh && ctx.start && date < ctx.start)) for (const t of COOK[s].tasks) if (!t.pack) out.push({ src: cookSrc(s, date, t.id), date, uses: ctx.taskUse(s, t) }); };
-  const eat = (date, from, to) => { for (let i = from; i <= to; i++) out.push({ src: mealSrc(date, i), date, uses: ctx.mealUse(dow(date), i) }); };
+  const out = [], cook = (s, date) => { if (!(COOK[s].fresh && ctx.start && date < ctx.start)) for (const t of COOK[s].tasks) if (!t.pack) out.push({ src: cookSrc(s, date, t.id), date, task: t.title, uses: ctx.taskUse(s, t) }); };
+  const eat = (date, from, to) => { for (let i = from; i <= to; i++) out.push({ src: mealSrc(date, i), date, i, uses: ctx.mealUse(dow(date), i, date) }); };
   const day = (n) => addDays(w.date, n), dose = (n) => out.push({ src: `creatine:${day(n)}`, date: day(n), uses: { creatine: food('creatine').use } });
   cook(w.trip, w.date);
   if (w.trip === 'sun') { eat(day(1), 0, 4); eat(day(2), 0, 4); eat(day(3), 0, 3); [1, 2, 3].forEach(dose); } else {
     eat(w.date, 4, 4); for (let n = 1; n <= 4; n++) { eat(day(n), 0, 4); dose(n); }
     cook('thu', day(1)); cook('sat', day(3)); cook('sunfresh', day(4));
   }
-  return out;
+  // when every meal from a cooking task was swapped or skipped, that task is not cooked
+  const eaten = new Set(out.filter((e) => e.i !== undefined).flatMap((e) => Object.keys(e.uses).filter((k) => food(k).cooked).map((k) => { const m = makerOf(k, e.date); return m && cookSrc(m.s, m.date, m.t); })));
+  return out.filter((e) => !e.task || eaten.has(e.src));
+}
+/** The cooking tasks that some meal still needs, for the shopping window a date is in. */
+export const cookingNeeded = (ctx, date) => new Set(events(ctx, windowAt(date)).filter((e) => e.task).map((e) => e.src));
+/** Food that goes off within 2 days: { k, left (days), next (the first planned use before that), spare }. */
+export function useFirst(ctx) {
+  const { home, today } = ctx, w = firstWindow(ctx), plan = [w, nextWindow(w)].flatMap((x) => events(ctx, x)).filter((e) => !home.log[e.src] && e.date >= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return Object.keys(home.have).filter((k) => has(home, k) > 0 && home.at[k] && food(k).unit !== 'has').map((k) => {
+    const left = food(k).keep - daysBetween(home.at[k], today), uses = left < 0 ? [] : plan.filter((e) => e.uses[k] && daysBetween(today, e.date) <= left);
+    return { k, left, next: uses[0], spare: round(Math.max(0, has(home, k) - uses.reduce((s, e) => s + e.uses[k], 0))) };
+  }).filter((x) => x.left <= 2).sort((a, b) => a.left - b.left || b.spare - a.spare);
 }
 /** Food still needed in a window (or all of it), without boxes that cooking will make. */
 function need(ctx, w, all) {
