@@ -12,4 +12,6 @@ A small personal web app for shopping lists, a weekly menu, batch cooking and a 
 
 Food photos come from [TheMealDB](https://www.themealdb.com) and [TheCocktailDB](https://www.thecocktaildb.com). Rice cakes and edamame are public domain photos from Wikimedia Commons. The protein and creatine tubs were drawn for this app. `js/pics.js` decides which picture belongs to which food.
 
-Gym programs follow [weighttraining.guide](https://weighttraining.guide/training-programs/). The drawings and notes were made for this app.
+Gym programs follow [weighttraining.guide](https://weighttraining.guide/training-programs/). The notes and movements were made for this app.
+
+The exercise figure in `model/` is adapted from [MakeHuman](https://static.makehumancommunity.org/) (body and joints, CC0) and BodyParts3D, © The Database Center for Life Science licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (muscle shapes, fitted to the body and raised). `js/moves.js` says where hands, feet and hips are in every exercise, `js/body.js` finds the joints, `js/rig.js` bends the body, `js/gear.js` builds the equipment and `js/studio.js` draws it all with WebGL 2. After changing `js/moves.js` run `node fits.mjs`; after changing a file in `model/` raise `M` in `sw.js`.
