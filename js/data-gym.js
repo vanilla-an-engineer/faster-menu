@@ -17,13 +17,13 @@ row-seated|Seated cable row|back|Cable machine|row-seated|seated-cable-row|Sit t
 bicycle|Bicycle crunch|core|Mat|bicycle|bicycle-crunch|Shoulders off the floor. Bring one elbow toward the opposite knee while the other leg stretches out. Switch slowly.
 press-seat-db|Seated dumbbell overhead press|shoulders|Dumbbells, bench|press-seat-db|seated-dumbbell-overhead-press|Back against the bench. Press from ear height until your arms are straight, then lower with control.
 curl-db|Dumbbell curl|biceps|Dumbbells|curl-db|dumbbell-curl|Elbows stay at your sides. Curl up without swinging, lower slowly.
-kickback|Dumbbell kickback|triceps|Dumbbells|kickback|triceps-dumbbell-kickback|Lean forward, upper arm level with your body. Straighten the elbow, pause, bend again.
+kickback|Dumbbell kickback|triceps|Dumbbell, bench|kickback|triceps-dumbbell-kickback|One knee and one hand on the bench, back flat. Keep your upper arm level, straighten the elbow, pause, bend again. Swap sides.
 squat-bar|Barbell squat|legs|Barbell, rack|squat-bar|barbell-squat|Bar on your upper back. Brace your belly, sit down between your hips, stand up. Set the rack's safety bars.
 pulldown-close|Close neutral-grip lat pull-down|back|Cable machine|pulldown-close|close-neutral-grip-lat-pull-down|Palms face each other. Pull the handle to your upper chest and keep your body still.
 rdl-db|Dumbbell Romanian deadlift|hamstrings|Dumbbells|rdl-db|${Y}6BxkV9h3h2k|Slight knee bend. Push your hips back with a flat back until your hamstrings stretch, then stand tall.
 pushup|Push-up|chest|Bodyweight|pushup|push-up|Body in one straight line. Lower your chest to just above the floor. Do them on your knees if you need to.
 lunge|Dumbbell lunge|legs|Dumbbells|lunge|dumbbell-lunge|Step forward and lower until your back knee almost touches the floor. Push back to standing. Count each leg.
-row-db|Bent-over dumbbell row|back|Dumbbells|row-db|bent-over-dumbbell-row|Hinge forward with a flat back. Pull the dumbbells to your waist, elbows close.
+row-db|Bent-over dumbbell row|back|Dumbbell, bench|row-db|bent-over-dumbbell-row|One knee and one hand on the bench, back flat. Pull the dumbbell to your waist, elbow close. Swap sides.
 press-one|Dumbbell one-arm shoulder press|shoulders|Dumbbell|press-one|dumbbell-one-arm-overhead-press|Stand tall and tighten your belly so you don't lean. Press one arm up, then swap.
 calf-one|Standing dumbbell one-leg calf raise|calves|Dumbbell|calf-one|standing-dumbbell-one-leg-calf-raise|One foot on a step, the other tucked behind. Hold something for balance. Full stretch, full rise.
 curl-ez|EZ bar curl|biceps|EZ bar|curl-bar|ez-bar-curl|Hold the angled part of the bar. Elbows still, no swinging.
@@ -40,7 +40,7 @@ lunge-rear|Dumbbell rear lunge|legs|Dumbbells|lunge-rear|dumbbell-rear-lunge|Ste
 rdl-bar|Barbell Romanian deadlift|hamstrings|Barbell|rdl-bar|romanian-deadlift|Bar close to your legs. Hips back, flat back, stop when your hamstrings are tight.
 calf-seat|Machine seated calf raise|calves|Machine|calf-seated|seated-calf-raise|Pad on your thighs. Lower your heels fully, rise and pause at the top.
 side-hip|Lying side hip raise|core|Mat|side-hip|lying-side-hip-raise|Lie on your side on one forearm. Lift your hips until your body is straight, then lower. Both sides.
-lying-raise|Lying leg and hip raise|core|Mat|lying-raise|lying-leg-hip-raise|Lift your legs until they point up, then lift your hips off the floor. Lower slowly with your back flat.
+lying-raise|Lying leg and hip raise|core|Bench|lying-raise|lying-leg-hip-raise|Hold the bench beside your head. Bring your knees to your chest, then curl your hips off the bench. Lower slowly with your back flat.
 dead-sumo|Barbell sumo deadlift|legs|Barbell|dead-sumo|barbell-sumo-deadlift|Wide stance, toes out, hands inside your knees. Chest up, push the floor away.
 pulldown-medium|Medium-grip lat pull-down|back|Cable machine|pulldown-medium|medium-grip-lat-pull-down|Hands about shoulder width. Pull to your upper chest without leaning far back.
 row-twist|Seated twisting cable row|back|Cable machine|row-seated-twist|seated-twisting-cable-row|Row with one arm and turn your upper body slightly as you pull. Both sides.
@@ -52,7 +52,7 @@ pushup-diamond|Diamond push-up|triceps|Bodyweight|pushup-diamond|diamond-push-up
 skull-db|Decline dumbbell triceps extension|triceps|Dumbbells, decline bench|skull-db|decline-dumbbell-triceps-extension|Upper arms stay still. Lower the dumbbells beside your head, then straighten.
 captain|Captain's chair leg and hip raise|core|Captain's chair|captain|captains-chair-leg-and-hip-raise|Forearms on the pads. Raise your knees and curl your hips up. Don't swing.
 squat-sumo|Barbell sumo squat|legs|Barbell, rack|squat-sumo|barbell-sumo-squat|Wide stance, toes out. Knees follow your toes as you sit down.
-lunge-side|Dumbbell side lunge|legs|Dumbbells|lunge-side|${Y}O9qqB_Ui1uY|Step out wide and sit into that hip while the other leg stays straight. Both sides.
+lunge-side|Dumbbell side lunge|legs|Dumbbells|lunge-side|dumbbell-side-lunge|Step out wide and sit into that hip while the other leg stays straight. Both sides.
 thrust-one-db|Weighted one-leg hip thrust|glutes|Dumbbell, bench|thrust-one-db|weighted-one-leg-hip-thrust|Upper back on the bench, weight on your hips, one leg lifted. Push your hips up until level.
 rollout|Wheel rollout|core|Ab wheel|rollout|wheel-rollout|Start on your knees. Roll out only as far as you can keep your lower back from sagging.
 chop|Cable wood chop|core|Cable machine|chop|cable-wood-chop|Pull from high on one side to low on the other, arms almost straight. Both sides.
@@ -73,7 +73,7 @@ lateral|Dumbbell lateral raise|shoulders|Dumbbells|lateral|lateral-raise|Raise y
 skull-ez|Decline EZ bar skull crusher|triceps|EZ bar, decline bench|skull-bar|decline-ez-bar-skull-crusher|Upper arms still. Lower the bar toward your forehead, then straighten.
 curl-incline|Incline dumbbell curl|biceps|Dumbbells, incline bench|curl-incline|incline-dumbbell-curl|Lean back on the bench and let your arms hang. Curl without moving your elbows.
 bulgarian|Dumbbell Bulgarian split squat|legs|Dumbbells, bench|bulgarian|dumbbell-bulgarian-split-squat|Back foot on a bench. Drop straight down and push through the front heel. Swap legs.
-cuban|Dumbbell Cuban rotation|shoulders|Light dumbbells|cuban|dumbbell-cuban-rotation|Elbows out at shoulder height. Rotate your forearms from hanging to pointing up. Very light.
+cuban|Dumbbell Cuban rotation|shoulders|Light dumbbell|cuban|dumbbell-cuban-rotation|Elbow out at shoulder height. Rotate your forearm from hanging to pointing up. Very light. Swap arms.
 thrust|Barbell hip thrust|glutes|Barbell, bench|thrust|barbell-hip-thrust|Upper back on the bench, padded bar on your hips. Push up, squeeze, lower.
 overhead-ez|Seated overhead EZ-bar triceps extension|triceps|EZ bar, bench|overhead-seat|overhead-ez-bar-triceps-extension|Upper arms beside your ears. Lower the bar behind your head, then straighten.
 hyper|Twisting hyperextension with plate|core|Hyperextension bench, plate|hyper|twisting-hyperextension|Plate on your chest. Rise until your body is straight and turn slightly, alternating sides.
@@ -82,13 +82,13 @@ low-fly|Standing incline cable fly|chest|Cable machine|low-fly|low-cable-cross-o
 curl-rev-ez|EZ bar reverse curl|forearms|EZ bar|curl-bar|ez-bar-reverse-curl|Palms down on the angled grip. Elbows still.
 upright|Wide-grip barbell upright row|shoulders|Barbell|upright|wide-grip-upright-row|Hands wider than shoulders. Lift until your elbows reach shoulder height, no higher.
 hang-w|Hanging leg and hip raise with dumbbell|core|Pull-up bar, dumbbell|hang-w|hanging-leg-hip-raise|Hang from the bar with a light dumbbell between your feet. Knees up, hips curled.
-row-inv|Weighted inverted row|back|Bar in rack, plate|row-inv|weighted-inverted-row|Body straight under the bar. Pull your chest to it. Start without the plate.
+row-inv|Weighted inverted row|back|Bar in rack, bench, plate|row-inv|weighted-inverted-row|Heels on a bench, body straight under the bar. Pull your chest to it. Start without the plate, or with your feet on the floor.
 pushup-w|Weighted push-up|chest|Plate|pushup-w|weighted-push-up|Ask someone to place a plate on your upper back. You can do the hammer-grip dumbbell press instead.
 kickback-cable|Cable triceps kickback|triceps|Cable machine|kickback-cable|cable-triceps-kickback|Lean forward, upper arm still, straighten the elbow behind you. Swap arms.
 pallof|Cable horizontal Pallof press|core|Cable machine|pallof|cable-horizontal-pallof-press|Stand side-on to the cable. Press the handle straight out and don't let it turn you. Both sides.
 row-bar|Bent-over barbell row|back|Barbell|row-bar|bent-over-barbell-row|Hinge with a flat back. Pull the bar to your lower ribs.
 row-inv-under|Weighted inverted row, underhand grip|back|Bar in rack, plate|row-inv-under|weighted-inverted-row|As the inverted row, with palms facing you.
-overhead-bar|Overhead barbell triceps extension|triceps|Barbell|overhead-stand|overhead-barbell-triceps-extension|Stand tall, ribs down. Lower the bar behind your head, then straighten.
+overhead-bar|Overhead barbell triceps extension|triceps|Barbell, bench|overhead-stand|overhead-barbell-triceps-extension|Sit tall, ribs down, elbows close to your head. Lower the bar behind your head, then straighten.
 row-stand|Standing twisting cable row|back|Cable machine|row-stand|standing-twisting-cable-row|Split stance. Row with one arm and turn slightly. Both sides.
 cable-press|One-arm standing twisting cable chest press|chest|Cable machine|cable-press|${Y}R7sABUe9_Po|Cable behind you, split stance. Press forward with one arm and turn with it. Both sides.
 fly|Dumbbell fly|chest|Dumbbells, bench|fly|dumbbell-fly|Lie on the bench. Open your arms wide with soft elbows, then bring the dumbbells together above you.

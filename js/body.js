@@ -29,6 +29,8 @@ function twoBones(a, t, l1, l2, pole) {
 }
 
 export const SEG = 10; // spine pieces
+// A real back is not a straight line: hollow in the lower back, round between the shoulders. Degrees added along the spine, times `arch`.
+const CURVE = [11, 6, 0, -6, -10, -10, -7, -2, 3, 6, 8];
 /** Turns a pose into joints. Arms and legs may be functions of the joints found so far. */
 export function solve(pose) {
   const P = pose.pel || [0], C = pose.chest || P, j = { miss: 0, spine: [], frames: [] }, foot = {};
@@ -44,7 +46,7 @@ export function solve(pose) {
   const pts = [[0, 0, 0]], fr = [];
   for (let i = 0; i <= SEG; i++) {
     const x = Math.min(1, Math.max(0, (i / SEG - 0.12) / 0.6)), e = x * x * (3 - 2 * x);
-    fr.push(frame([0, 1, 2].map((q) => val(P, q) + (val(C, q) - val(P, q)) * e)));
+    fr.push(frame([0, 1, 2].map((q) => val(P, q) + (val(C, q) - val(P, q)) * e + (q ? 0 : CURVE[i] * (pose.arch ?? 1)))));
     if (i) pts.push(add(pts[i - 1], norm(add(fr[i - 1].u, fr[i].u)), LEN.spine / SEG));
   }
   let hip = pose.neck ? sub(pose.neck, pts[SEG]) : [...pose.hip];

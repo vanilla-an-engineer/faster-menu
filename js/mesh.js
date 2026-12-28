@@ -60,10 +60,10 @@ export class Mesh {
   /** Cable machine column with its pulley, and the cable to `to`. */
   cable(from, to, floor = 0) { const f = this.fit; this.cyl(from, to, 0.45, this.pal.wire, 0.2, 6); this.fit = false; this.post(from[0] + (Math.abs(from[2]) > 60 ? 0 : Math.sign(from[0]) * 7), from[2] + (Math.abs(from[2]) > 60 ? Math.sign(from[2]) * 7 : 0), floor, 225, 4); this.fit = true; const ax = Math.abs(from[2]) > 60 ? [1, 0, 0] : [0, 0, 1]; this.cyl(add(from, ax, -1.4), add(from, ax, 1.4), 5, this.pal.iron2, 0.3, 20); this.fit = f; }
   grip(c, ax, n = 6) { this.cyl(add(c, ax, -n), add(c, ax, n), 1.7, this.pal.iron, 0.2); }
-  bench(x0, x1, y, w = 14, cross) { // flat bench; y = top
-    this.pad([x0, y - 3.5, 0], [x1, y - 3.5, 0], [0, 1, 0], cross || w, 3.5);
-    for (const x of [x0 + 12, x1 - 12]) { this.cyl([x, y - 6, 0], [x, 2, 0], 2.4, this.pal.frame, 0.3); this.cyl([x, 2, -(cross ? cross - 8 : 20)], [x, 2, cross ? cross - 8 : 20], 2.2, this.pal.frame, 0.3); }
-    this.cyl([x0 + 12, 8, 0], [x1 - 12, 8, 0], 2, this.pal.frame, 0.3);
+  bench(x0, x1, y, w = 14, cross = 0, z = 0) { // flat bench; y = top
+    const q = cross ? cross - 8 : 20; this.pad([x0, y - 3.5, z], [x1, y - 3.5, z], [0, 1, 0], cross || w, 3.5);
+    for (const x of [x0 + 12, x1 - 12]) { this.cyl([x, y - 6, z], [x, 2, z], 2.4, this.pal.frame, 0.3); this.cyl([x, 2, z - q], [x, 2, z + q], 2.2, this.pal.frame, 0.3); }
+    this.cyl([x0 + 12, 8, z], [x1 - 12, 8, z], 2, this.pal.frame, 0.3);
   }
 
   /* ---- the person ---- */
@@ -114,8 +114,8 @@ export class Mesh {
     this.loft(this.path(l, T, 40, -0.16, 2.06), 22, (s, t) => { const c = paint(h(s) ? (s > 0.31 ? P.trim : P.cloth) : P.skin, [['quad', quad(s, t) * (s < 0.98 ? 1 : 0)], ['ham', ham(s, t)], ['calf', calf(s, t)]]); return c; }, 0.12,
       (s, t) => (h(s) ? 0.8 : 0) + 0.9 * quad(s, t) + (0.7 + fx) * ham(s, t) + 1.1 * calf(s, t) + (0.9 + 1.2 * fx) * gs(s, 1, 0.07) * ga(t, 0, 34) - 0.7 * gs(s, 1.3, 0.3) * ga(t, 180, 10) - 0.5 * gs(s, 0.75, 0.2) * Math.max(ga(t, 24, 9), ga(t, -24, 9)));
     // seat
-    const th = norm(sub(l.m, l.a)), F = cross(l.X, th), b = norm(add(mul(j.P.f, -1), F, -0.75)), up = norm(sub(j.P.u, mul(b, dot(j.P.u, b)))), rr = cross(b, up);
-    this.ball(add(add(add(l.a, b, 4.6), up, 1.5), j.P.r, -0.8 * k), mul(up, 10.4), mul(b, 8), mul(rr, 8.6), paint(P.cloth, [['glute', 1]]), 0.12, 13);
+    const th = norm(sub(l.m, l.a)), F = cross(l.X, th), b = norm(add(mul(j.frames[0].f, -1), F, -0.75)), up = norm(sub(j.P.u, mul(b, dot(j.P.u, b)))), rr = cross(b, up);
+    this.ball(add(add(add(l.a, b, 4), up, 1.5), j.P.r, -0.8 * k), mul(up, 10.4), mul(b, 8), mul(rr, 8.6), paint(P.cloth, [['glute', 1]]), 0.12, 13);
     this.shoe(l);
   }
   shoe(l) {
@@ -132,7 +132,8 @@ export class Mesh {
     const U = norm(sub(l.m, l.a)), C = j.C;
     // chest and back muscles that run into the arm, and the slope from neck to shoulder
     const strap = (a, b, N, w, t, m, n = 7) => { const D = norm(sub(b, a)), X = norm(cross(N, D)), F = cross(D, X), c = paint(P.skin, [[m, 1]]); this.loft(Array.from({ length: n }, (_, i) => { const q = i / (n - 1), z = Math.max(0.02, Math.sin(Math.PI * (0.06 + 0.88 * q)) ** 0.5), v = [lerp(t[0], t[1], q) * z, lerp(w[0], w[1], q) * z]; return { c: add(lerp(a, b, q), F, Math.sin(Math.PI * q) * 0.8), F, X, r: [v[0], v[0], v[1], v[1]], s: q }; }), 14, c, 0.12); };
-    strap(j.at(6.6, -12.5, 5.5 * k), add(add(l.a, U, 8), C.f, 1.2), C.f, [7.6, 3.6], [4.2, 3], 'pec');
+    const lift = Math.max(0, dot(U, C.u)); // with the arm up the chest is stretched flat
+    strap(j.at(6.6 - 1.6 * lift, -12.5, 5.5 * k), add(add(l.a, U, 8 - 3 * lift), C.f, 1.2 - 1.4 * lift), C.f, [7.6 - 1.5 * lift, 3.6 - 0.6 * lift], [4.2 - 1.3 * lift, 3 - 0.9 * lift], 'pec');
     strap(j.at(-4.5, -24, 11 * k), add(add(l.a, U, 8), C.f, -1.8), norm(add(mul(C.f, -1), C.r, 0.8 * k)), [6.5, 3.2], [3.4, 2.8], 'lat');
     strap(j.at(-1.8, 4.5, 2.5 * k), add(add(l.a, C.u, 2.6), C.r, -2 * k), C.u, [4, 3.6], [3.6, 2.8], 'trap');
     this.hand(l, k);
