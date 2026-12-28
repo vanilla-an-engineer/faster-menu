@@ -1,5 +1,6 @@
 import { state, exportAll, importAll } from './store.js';
 import * as L from './logic.js';
+import { blankHome } from './stock.js';
 import { actions, changes, commit, confirmSheet, esc, fmtDay, fmtShort, head, icon, kg, logo, num, today, toast } from './ui.js';
 const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
@@ -41,10 +42,12 @@ export function viewSettings() {
       <div class="row"><label class="hit filebtn">${row('load', 'Load backup')}<input type="file" accept=".json,application/json" data-c="restore" aria-label="Load a backup"></label></div>
       <p class="note under">Your data is only on this phone.</p></section>
     <section class="list"><h2>Plan</h2><div class="row"><label class="hit" for="startdate">${row('today', 'First Monday')}</label></div><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"><button class="btn small" data-a="set-start">Save</button></div>
-      <div class="row"><button class="hit" data-a="reset-food">${row('loop', 'Restore original menu', 'Removes your edits to meals, lists, cooking')}</button></div></section>
+      <div class="row"><button class="hit" data-a="reset-food">${row('loop', 'Restore original menu', 'Removes your edits to meals, lists, cooking')}</button></div>
+      <div class="row"><button class="hit" data-a="empty-home">${row('home', 'Empty home stock', 'Sets every food at home to zero')}</button></div></section>
     <footer>${logo}<p>Food photos: <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>, <a href="https://www.thecocktaildb.com" target="_blank" rel="noopener">TheCocktailDB</a><br>Gym programs: <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>Not medical advice</p></footer>`;
 }
 actions['reset-food'] = () => confirmSheet('Restore original?', 'Your edits to meals, lists and cooking are removed.', 'Restore', () => { state.mealEdits = {}; state.cook.edits = {}; Object.assign(state.shop, { edits: {}, removed: {}, custom: [] }); });
+actions['empty-home'] = () => confirmSheet('Empty home stock?', 'Every amount goes to zero, and this week’s lists start unticked.', 'Empty', () => { state.home = blankHome(); });
 actions.backup = async () => {
   const name = `faster-menu-${today()}.json`, file = new File([await exportAll()], name, { type: 'application/json' });
   try {

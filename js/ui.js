@@ -24,7 +24,7 @@ const I = {
   gym: '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
   gear: '<path d="M10.6 3.1L13.4 3.1L13.7 5.5L15.4 6.2L17.3 4.7L19.3 6.7L17.8 8.6L18.5 10.3L20.9 10.6L20.9 13.4L18.5 13.7L17.8 15.4L19.3 17.3L17.3 19.3L15.4 17.8L13.7 18.5L13.4 20.9L10.6 20.9L10.3 18.5L8.6 17.8L6.7 19.3L4.7 17.3L6.2 15.4L5.5 13.7L3.1 13.4L3.1 10.6L5.5 10.3L6.2 8.6L4.7 6.7L6.7 4.7L8.6 6.2L10.3 5.5z"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="m14.500 5-7 7 7 7"/>', next: '<path d="m9.500 5 7 7-7 7"/>', edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
-  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', out: '<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8.500 8.500"/>', chart: '<path d="M4 19h16M6 15l4-4 3 2.500L19 7"/>',
   swim: '<path d="M3 17c2 0 2 1.500 4.500 1.500S10 17 12 17s2.500 1.500 4.500 1.500S19 17 21 17M4 13l5-3 3.500 3.200M9 10l3.500-3.500H16"/><circle cx="17.500" cy="11.500" r="1.800"/>',
   dawn: '<path d="M3 18.500h18M6.500 15a5.500 5.500 0 0 1 11 0M12 4.500V7M4.800 8.800l1.700 1.500M19.200 8.800l-1.700 1.500"/>',
@@ -53,8 +53,8 @@ export const pic = (k) => (k ? `<img class="p" data-p="${k}" src="pics/s/${k}.we
 export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="Show ${esc(title)}">${pic(k)}</button>` : pic(k));
 /** Big picture for the top of a sheet. */
 export const hero = (k) => (k ? `<div class="hero ${isPhoto(k) ? 'ph' : ''}"><img src="pics/l/${k}.webp" alt=""></div>` : '');
-/** Ingredients as small pictures with the amount below: [[picture, text]] */
-export const ings = (list, open) => `<div class="ings">${list.map(([k, t]) => `<div>${open ? picBtn(k, t) : pic(k)}<span>${esc(t)}</span></div>`).join('')}</div>`;
+/** Ingredients as small pictures with the amount below: [[picture, text, not enough at home]] */
+export const ings = (list, open) => `<div class="ings">${list.map(([k, t, miss]) => `<div${miss ? ' class="miss"' : ''}>${open ? picBtn(k, t) : pic(k)}<span>${esc(t)}</span>${miss ? '<b>Not enough</b>' : ''}</div>`).join('')}</div>`;
 
 /** An icon inside a circle that fills up as things get done. */
 export const ring = (k, n, total) => {

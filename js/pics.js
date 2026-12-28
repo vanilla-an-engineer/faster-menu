@@ -44,6 +44,8 @@ const FOODS = [
 const first = (rules, s) => rules.find(([re]) => re.test(s))?.[1] || '';
 /** Picture for any food or dish written in words, or '' when there is none. */
 export const picFor = (text) => { const s = String(text).toLowerCase(); return first(DISHES, s) || first(FOODS, s); };
+/** The plain food a line is about, never a dish. */
+export const foodKey = (text) => first(FOODS, String(text).toLowerCase());
 /** "Salt, pepper" is two foods, "150 g pork tenderloin, thawed" is one. */
 export const splitFoods = (list) => list.flatMap((x) => { const p = String(x).split(/,\s*/); return p.length > 1 && p.every(picFor) ? p.map((y) => y[0].toUpperCase() + y.slice(1)) : [x]; });
 

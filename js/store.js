@@ -5,6 +5,7 @@ const blank = () => ({
   meals: {}, mealEdits: {},
   shop: { ticks: {}, edits: {}, removed: {}, custom: [], hideDone: false },
   stock: { low: {}, bought: {}, custom: [] },
+  home: { have: {}, at: {}, log: {}, short: {} },
   cook: { ticks: {}, edits: {} },
   thaw: {}, timers: [], habits: {}, weigh: {}, waist: {},
   sport: ['', 'Swim', '', 'Walk', '', 'Swim', ''], sportLog: [],
