@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from './js/logic.js';
+import { PROGRAMS } from './js/data-gym.js';
+const prog = (id) => PROGRAMS.find((p) => p.id === id);
+
+test('dates: weekday, Monday, plan week', () => {
+  assert.equal(L.dow('2026-12-28'), 0);
+  assert.equal(L.dow('2027-01-03'), 6);
+  assert.equal(L.nextMonday('2026-12-29'), '2027-01-04');
+  assert.equal(L.nextMonday('2027-01-04'), '2027-01-04');
+  assert.equal(L.planWeek('2027-01-04', '2027-01-03'), 0);
+  assert.equal(L.planWeek('2027-01-04', '2027-01-10'), 1);
+  assert.equal(L.planWeek('2027-01-04', '2027-02-28'), 8);
+  assert.equal(L.planWeek('2027-01-04', '2027-03-01'), 9);
+  assert.equal(L.addDays('2027-03-27', 2), '2027-03-29'); // across the clock change
+  assert.equal(L.daysBetween('2027-03-27', '2027-03-29'), 2);
+});
+test('a shopping list stays open around its own day, then starts fresh', () => {
+  for (const d of ['2026-12-31', '2027-01-03', '2027-01-06']) assert.equal(L.tripDate('sun', d), '2027-01-03');
+  assert.equal(L.tripDate('sun', '2027-01-07'), '2027-01-10');
+  for (const d of ['2027-01-03', '2027-01-06', '2027-01-09']) assert.equal(L.tripDate('wed', d), '2027-01-06');
+  assert.equal(L.tripDate('wed', '2027-01-10'), '2027-01-13');
+  assert.deepEqual(['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-10'].map(L.defaultTrip), ['wed', 'wed', 'sun', 'sun']);
+});
+test('programs rotate workouts and count weeks', () => {
+  assert.equal(L.totalSessions(prog('b1')), 9);
+  assert.equal(L.totalSessions(prog('b4')), 15);
+  const s = L.programState(prog('b4'), 5); // week 2 starts from C
+  assert.deepEqual([s.week, s.workout], [2, 2]);
+  assert.equal(L.programState(prog('b1'), 9).finished, true);
+  assert.equal(L.repsFor(prog('m2').workouts[0].items[0], 1), '9–11');
+  assert.equal(L.repsFor(prog('m2').workouts[0].items[0], 2), '6–8');
+  assert.equal(L.repsFor(prog('s1').workouts[0].items[0], 6), '3–5');
+  assert.equal(L.repsFor(prog('b1').workouts[0].items[0], 3), '15–18');
+});
+test('weight goes up only after every set hit the top of the range', () => {
+  const ok = [{ kg: 10, reps: 18, done: true }, { kg: 10, reps: 18, done: true }];
+  assert.equal(L.progression(ok, '15–18', false), 2.5);
+  assert.equal(L.progression(ok, '15–18', true), 5);
+  assert.equal(L.progression([ok[0], { kg: 10, reps: 16, done: true }], '15–18', false), null);
+  assert.equal(L.progression([ok[0], { kg: 10, reps: 18, done: false }], '15–18', false), null);
+  assert.equal(L.progression(ok, '45–60s', false), null);
+});
+test('eat-more rule needs two fast weeks in a row', () => {
+  const w = { '2027-01-05': 85, '2027-01-12': 84.2, '2027-01-19': 83.4 };
+  assert.equal(L.losingTooFast(w, '2027-01-25'), true);
+  assert.equal(L.losingTooFast(w, '2027-01-20'), false); // running week has 1 weigh-in
+  assert.equal(L.losingTooFast({ ...w, '2027-01-19': 83.6 }, '2027-01-25'), false);
+  assert.equal(L.losingTooFast({ '2027-01-05': 85, '2027-01-12': 84.2, '2027-01-26': 83 }, '2027-02-02'), false); // gap
+  assert.equal(L.losingTooFast({ '2027-01-05': 84.8, '2027-01-12': 84.1, '2027-01-19': 83.2 }, '2027-01-25'), false); // exactly 0.7
+});
