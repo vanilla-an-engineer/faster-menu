@@ -36,7 +36,7 @@ changes.waist = (el) => { const v = num(el.value); if (v === null) delete state.
 
 /* ---------- settings ---------- */
 export function viewSettings() {
-  return head('Settings', { back: '#/today' }) + `<section class="card"><h2>Start date</h2><label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${state.start || L.nextMonday(today())}"></label><button class="btn small" data-a="set-start">Save</button></section>
+  return head('Settings', { back: '#/today' }) + `<section class="card"><h2>Start date</h2><label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"></label><button class="btn small" data-a="set-start">Save</button></section>
     <section class="card"><h2>Backup</h2><p>Everything is stored only on this phone. If you delete the app or lose the phone, it is gone. Save a backup file to iCloud Drive now and then.</p><p class="note">${state.lastBackup ? `Last backup: ${fmtShort(state.lastBackup)}` : 'No backup yet.'}</p>
     <div class="btns"><button class="btn" data-a="backup">Save a backup</button><label class="btn ghost filebtn">Load a backup<input type="file" accept=".json,application/json" data-c="restore"></label></div></section>
     <section class="card"><h2>Go back to the original plan</h2><p>Removes your edits to the shopping lists, meals and cooking steps. Ticks, weight and gym stay.</p><button class="btn ghost" data-a="reset-food">Reset menu and lists</button></section>

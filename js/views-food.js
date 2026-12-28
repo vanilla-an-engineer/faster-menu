@@ -39,7 +39,7 @@ export function viewToday(arg) {
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (ios && !app) h += `<section class="card tip"><h2>Put this on your Home Screen first</h2><p>In Safari tap Share, then Add to Home Screen. Open it from the new icon before you tick anything, because the icon keeps its own data.</p></section>`;
   if (!state.start) return h + `<section class="card"><h2>When do you start?</h2><p>Week 1 starts on a Monday. You shop and cook on the Sunday before.</p>
-      <label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${L.nextMonday(today())}"></label><button class="btn" data-a="set-start">Start the plan</button></section>`;
+      <label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${L.nextMonday(L.addDays(today(), 1))}"></label><button class="btn" data-a="set-start">Start the plan</button></section>`;
 
   if (w > 8) h += `<section class="card tip"><h2>Your 8 weeks are over</h2><p>Your plan says 8 weeks at most. Take a break at normal calories before you do another round. You can set a new start date in Settings.</p></section>`;
   if (state.eatMore || L.losingTooFast(state.weigh, today())) h += `<section class="card tip"><h2>Eat more: 2,200 kcal a day</h2><p>${state.eatMore ? 'You switched this on.' : 'You lost more than 0.7 kg a week for two weeks.'} That is about 250 kcal more than the menu.</p><a class="btn small ghost" href="#/progress">See your weight</a></section>`;
