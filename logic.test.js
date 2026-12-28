@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './js/logic.js';
 import { PROGRAMS } from './js/data-gym.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { COOK, MENU, STOCK, THAW, TRIPS } from './js/data-food.js';
+import { MEAL_PICS, NAMES, TASK_PICS, picFor, splitFoods } from './js/pics.js';
 const prog = (id) => PROGRAMS.find((p) => p.id === id);
 
 test('dates: weekday, Monday, plan week', () => {
@@ -61,4 +64,20 @@ test('eat-more rule needs two fast weeks in a row', () => {
   assert.equal(L.losingTooFast({ ...w, '2027-01-19': 83.6 }, '2027-01-25'), false);
   assert.equal(L.losingTooFast({ '2027-01-05': 85, '2027-01-12': 84.2, '2027-01-26': 83 }, '2027-02-02'), false); // gap
   assert.equal(L.losingTooFast({ '2027-01-05': 84.8, '2027-01-12': 84.1, '2027-01-19': 83.2 }, '2027-01-25'), false); // exactly 0.7
+});
+
+test('every food and dish has a picture', () => {
+  const words = [...Object.values(TRIPS).flatMap((t) => t.items.map((x) => x.name)), ...STOCK.map((x) => x.name), ...Object.values(THAW).flat(),
+    ...splitFoods([...MENU.flat().flatMap((m) => m.ing), ...Object.values(COOK).flatMap((c) => c.tasks.flatMap((t) => t.need || []))])];
+  assert.deepEqual(words.filter((w) => !picFor(w)), []);
+  MENU.forEach((day, d) => day.forEach((m, i) => assert.ok(MEAL_PICS[d][i], m.name)));
+  for (const [k, c] of Object.entries(COOK)) for (const t of c.tasks) assert.ok(t.pack || TASK_PICS[`${k}.${t.id}`], t.title);
+});
+test('words that look alike get the right picture', () => {
+  const want = { Pepper: 'pepper', Peppers: 'peppers', Rice: 'rice', 'Rice cakes': 'ricecake', Chilli: 'chilli', '40% of the chilli': 'beefchilli', 'Curry powder': 'curry', 'Bigger curry box': 'currydish', 'Soy sauce': 'soysauce', 'Light coconut milk': 'coconut', 'Turkey mince': 'turkeymince', 'Protein pancakes': 'pancakes', 'Dog food': '' };
+  for (const [w, k] of Object.entries(want)) assert.equal(picFor(w), k, w);
+});
+test('picture files, the list and the offline copy agree', () => {
+  for (const s of ['s', 'l']) assert.deepEqual(readdirSync(`pics/${s}`).map((f) => f.replace('.webp', '')).sort(), NAMES);
+  assert.deepEqual(/const NAMES = '([^']+)'/.exec(readFileSync('sw.js', 'utf8'))[1].split(' '), NAMES);
 });

@@ -3,7 +3,7 @@ import * as L from './logic.js';
 import { EXERCISES, GROUPS, LOWER, PROGRAMS } from './data-gym.js';
 import { figure, animate } from './figures.js';
 import { DAYS } from './data-food.js';
-import { actions, area, bar, changes, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, ib, icon, kg, linkRow, num, ring, select, sheet, startTimer, tick, tile, today, toast, uid } from './ui.js';
+import { actions, area, bar, changes, cog, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, ib, icon, kg, linkRow, num, ring, select, sheet, startTimer, tick, tile, today, toast, uid } from './ui.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -52,7 +52,7 @@ export function viewGym(a, b, c) {
   if (a === 'x') return viewExercise(decodeURIComponent(b || ''));
   if (a === 'history') return viewHistory();
   const g = state.gym, p = getProgram(g.program), st = L.programState(p, g.done), w = p.workouts[st.workout];
-  let h = head(esc(p.name), { sub: g.deload ? 'Done' : `Week ${st.week} of ${p.weeks}`, right: g.deload || g.active ? '' : ib('skip', 'Skip this workout', 'run-skip') + `<a class="ib" href="#/gym/edit/${p.id}/${st.workout}" aria-label="Change exercises">${icon('edit')}</a>` });
+  let h = head(esc(p.name), { sub: g.deload ? 'Done' : `Week ${st.week} of ${p.weeks}`, right: (g.deload || g.active ? '' : ib('skip', 'Skip this workout', 'run-skip') + `<a class="ib" href="#/gym/edit/${p.id}/${st.workout}" aria-label="Change exercises">${icon('edit')}</a>`) + cog });
   if (g.deload) {
     const nx = nextProgram(p.id);
     h += `<p class="alert">${icon('bed')}<span><b>Easy week</b>Rest or train light for 7 days.</span></p>${nx ? `<button class="btn wide" data-a="prog-use" data-id="${nx.id}">Start ${esc(nx.name)}</button>` : ''}<button class="btn ghost wide" data-a="prog-use" data-id="${p.id}">Repeat ${esc(p.name)}</button>`;

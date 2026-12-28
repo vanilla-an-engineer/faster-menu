@@ -6,7 +6,7 @@ import { viewProgress, viewSettings } from './views-more.js';
 const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, settings: viewSettings };
 const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
 const app = $('#app'), tabs = $('#tabs');
-let last = '';
+let last = '', tab = 'today';
 // Every page opens at the top. Only the phone's own back gesture returns to where you were:
 // each visit gets its own id in the browser history, and only visits seen before have one.
 history.scrollRestoration = 'manual';
@@ -26,8 +26,13 @@ function render() {
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
-  app.innerHTML = VIEWS[v](...args);
-  const cur = { progress: 'today', settings: 'today' }[v] || v;
+  // on a redraw the food pictures already on screen are reused, so they never flicker
+  const next = document.createElement('template'), old = {};
+  next.innerHTML = VIEWS[v](...args);
+  if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
+  app.replaceChildren(next.content);
+  if (v !== 'settings') tab = v === 'progress' ? 'today' : v;
+  const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
   afterGym(app);
   if (sel) $(sel, app)?.focus({ preventScroll: true });

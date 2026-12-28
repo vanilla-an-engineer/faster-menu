@@ -1,5 +1,6 @@
 import { state, save, saveFailed } from './store.js';
 import { iso, parse } from './logic.js';
+import { isPhoto } from './pics.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (q, el = document) => el.querySelector(q);
@@ -21,7 +22,7 @@ const I = {
   menu: '<path d="M7 3v6.500a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17.500 21v-7.500M17.500 13.500c-2 0-2.500-2-2.500-5s1-5.500 2.500-5.500z"/>',
   cook: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 6.500h8"/>',
   gym: '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
-  gear: '<path d="M4 7.500h9M17 7.500h3M4 16.500h3M11 16.500h9"/><circle cx="15" cy="7.500" r="2"/><circle cx="9" cy="16.500" r="2"/>',
+  gear: '<path d="M10.6 3.1L13.4 3.1L13.7 5.5L15.4 6.2L17.3 4.7L19.3 6.7L17.8 8.6L18.5 10.3L20.9 10.6L20.9 13.4L18.5 13.7L17.8 15.4L19.3 17.3L17.3 19.3L15.4 17.8L13.7 18.5L13.4 20.9L10.6 20.9L10.3 18.5L8.6 17.8L6.7 19.3L4.7 17.3L6.2 15.4L5.5 13.7L3.1 13.4L3.1 10.6L5.5 10.3L6.2 8.6L4.7 6.7L6.7 4.7L8.6 6.2L10.3 5.5z"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="m14.500 5-7 7 7 7"/>', next: '<path d="m9.500 5 7 7-7 7"/>', edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', out: '<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8.500 8.500"/>', chart: '<path d="M4 19h16M6 15l4-4 3 2.500L19 7"/>',
@@ -45,19 +46,32 @@ export const tick = '<svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><pat
 /** The mark from logo.svg, drawn in the current text colour. */
 export const logo = '<svg class="logo" viewBox="17 23 66 54" role="img" aria-label="Faster Menu"><path fill="currentColor" d="M29 25H81L78.400 38H26.400ZM25.300 43.500H62.300L59.700 56.500H22.700Z"/><path fill="var(--acc)" d="M21.600 62H35.600L33 75H19Z"/></svg>';
 
+/* ---------- food pictures ---------- */
+/** Small picture. Foods without one show a plain bowl. */
+export const pic = (k) => (k ? `<img class="p" data-p="${k}" src="pics/s/${k}.webp" alt="" decoding="sync">` : `<span class="p">${icon('bowl')}</span>`);
+/** Small picture that opens the big one. */
+export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="Show ${esc(title)}">${pic(k)}</button>` : pic(k));
+/** Big picture for the top of a sheet. */
+export const hero = (k) => (k ? `<div class="hero ${isPhoto(k) ? 'ph' : ''}"><img src="pics/l/${k}.webp" alt=""></div>` : '');
+/** Ingredients as small pictures with the amount below: [[picture, text]] */
+export const ings = (list, open) => `<div class="ings">${list.map(([k, t]) => `<div>${open ? picBtn(k, t) : pic(k)}<span>${esc(t)}</span></div>`).join('')}</div>`;
+
 /** An icon inside a circle that fills up as things get done. */
 export const ring = (k, n, total) => {
   const C = 131.95, full = total > 0 && n >= total;
   return `<span class="ring ${full ? 'full' : ''}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${n ? `<circle class="v" cx="24" cy="24" r="21" stroke-dasharray="${(C * Math.min(1, n / total)).toFixed(1)} ${C}"/>` : ''}</svg>${icon(full ? 'check' : k)}</span>`;
 };
-/** One tappable line with a tick circle in front. */
-export const checkRow = ({ on, a, data = '', title, qty = '', right = '', cls = '' }) => `
-  <div class="row check ${on ? 'on' : ''} ${cls}"><button class="hit" role="checkbox" aria-checked="${!!on}" data-a="${a}" ${data}><span class="box">${tick}</span><span class="t">${title}</span>${qty ? `<span class="q">${qty}</span>` : ''}</button>${right}</div>`;
+/** One tappable line with a tick circle. */
+export const checkRow = ({ on, a, data = '', title, qty = '', right = '', cls = '', left = '' }) => {
+  const box = `<span class="box">${tick}</span>`; // with a picture in front, the circle moves to the end
+  return `<div class="row check ${on ? 'on' : ''} ${cls}">${left}<button class="hit" role="checkbox" aria-checked="${!!on}" data-a="${a}" ${data}>${left ? '' : box}<span class="t">${title}</span>${qty ? `<span class="q">${qty}</span>` : ''}${left ? box : ''}</button>${right}</div>`;
+};
 /** One line that opens another page. */
 export const linkRow = ({ href, title, sub = '', left = '', right = '' }) => `
   <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right ? `<span class="q">${right}</span>` : ''}</a>`;
 export const tile = ({ href = '', a = '', data = '', mark, title }) => (href ? `<a class="tile" href="${href}">${mark}<span>${title}</span></a>` : `<button class="tile" data-a="${a}" ${data}>${mark}<span>${title}</span></button>`);
 export const ib = (k, label, a, data = '', on = false) => `<button class="ib ${on ? 'act' : ''}" data-a="${a}" ${data} aria-label="${label}" ${on ? 'aria-pressed="true"' : ''}>${icon(k)}</button>`;
+export const cog = `<a class="ib" href="#/settings" aria-label="Settings">${icon('gear')}</a>`;
 export const bar = (n, total) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${total ? (100 * n) / total : 0}%"></i></div>`;
 export const head = (title, { sub = '', back = '', right = '' } = {}) => `
   <header class="top">${back === 'history' ? `<button class="ib" data-a="back" aria-label="Back">${icon('back')}</button>` : back ? `<a class="ib" href="${back}" aria-label="Back">${icon('back')}</a>` : ''}
@@ -83,7 +97,8 @@ export function sheet(html, onSubmit) {
 }
 export const closeSheet = () => { if (dlg.open) dlg.close(); dlg.innerHTML = ''; submit = null; };
 actions['close-sheet'] = closeSheet;
-actions.back = () => { if (history.length > 1) history.back(); else location.hash = '#/gym/exercises'; };
+actions.back = () => { if (history.length > 1) history.back(); else location.hash = location.hash.startsWith('#/gym') ? '#/gym/exercises' : '#/today'; };
+actions.pic = (d) => sheet(`${hero(d.k)}<h2>${esc(d.title)}</h2>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}`);
 dlg.addEventListener('click', (e) => { if (e.target === dlg) closeSheet(); });
 dlg.addEventListener('submit', async (e) => {
   e.preventDefault();

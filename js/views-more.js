@@ -35,10 +35,14 @@ changes.waist = (el) => { const v = num(el.value); if (v === null) delete state.
 
 /* ---------- settings ---------- */
 export function viewSettings() {
-  return head('Settings', { back: '#/today' }) + `<section class="list"><h2>First Monday</h2><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}" aria-label="First Monday"><button class="btn small" data-a="set-start">Save</button></div></section>
-    <section class="list"><h2>Backup${state.lastBackup ? `<span class="q">${day(state.lastBackup)}</span>` : ''}</h2><div class="btns two"><button class="btn ghost" data-a="backup">${icon('save')} Save</button><label class="btn ghost filebtn">${icon('load')} Load<input type="file" accept=".json,application/json" data-c="restore" aria-label="Load a backup"></label></div><p class="note">Your data is only on this phone.</p></section>
-    <section class="list"><button class="btn text danger wide" data-a="reset-food">Restore original menu and lists</button></section>
-    <footer>${logo}<p>Gym programs: <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>Not medical advice</p></footer>`;
+  const row = (ic, t, s = '') => `${icon(ic)}<span class="txt"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>`;
+  return head('Settings', { back: 'history' }) + `<section class="list"><h2>Backup</h2>
+      <div class="row"><button class="hit" data-a="backup">${row('save', 'Save backup', state.lastBackup ? `Last: ${day(state.lastBackup)}` : 'Never saved')}</button></div>
+      <div class="row"><label class="hit filebtn">${row('load', 'Load backup')}<input type="file" accept=".json,application/json" data-c="restore" aria-label="Load a backup"></label></div>
+      <p class="note under">Your data is only on this phone.</p></section>
+    <section class="list"><h2>Plan</h2><div class="row"><label class="hit" for="startdate">${row('today', 'First Monday')}</label></div><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"><button class="btn small" data-a="set-start">Save</button></div>
+      <div class="row"><button class="hit" data-a="reset-food">${row('loop', 'Restore original menu', 'Removes your edits to meals, lists, cooking')}</button></div></section>
+    <footer>${logo}<p>Food photos: <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>, <a href="https://www.thecocktaildb.com" target="_blank" rel="noopener">TheCocktailDB</a><br>Gym programs: <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>Not medical advice</p></footer>`;
 }
 actions['reset-food'] = () => confirmSheet('Restore original?', 'Your edits to meals, lists and cooking are removed.', 'Restore', () => { state.mealEdits = {}; state.cook.edits = {}; Object.assign(state.shop, { edits: {}, removed: {}, custom: [] }); });
 actions.backup = async () => {
