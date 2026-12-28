@@ -44,11 +44,11 @@ lying-raise|Lying leg and hip raise|core|Mat|lying-raise|lying-leg-hip-raise|Lif
 dead-sumo|Barbell sumo deadlift|legs|Barbell|dead-sumo|barbell-sumo-deadlift|Wide stance, toes out, hands inside your knees. Chest up, push the floor away.
 pulldown-medium|Medium-grip lat pull-down|back|Cable machine|pulldown-medium|medium-grip-lat-pull-down|Hands about shoulder width. Pull to your upper chest without leaning far back.
 row-twist|Seated twisting cable row|back|Cable machine|row-seated-twist|seated-twisting-cable-row|Row with one arm and turn your upper body slightly as you pull. Both sides.
-curl-rev-bar|Barbell reverse curl|forearms|Barbell|curl-bar|barbell-reverse-curl|Palms face down. Go lighter than a normal curl and keep your wrists straight.
+curl-rev-bar|Barbell reverse curl|forearms|Barbell|curl-rev|barbell-reverse-curl|Palms face down. Go lighter than a normal curl and keep your wrists straight.
 seated-raise|Seated leg raise|core|Bench|seated-raise|seated-knee-raise|Sit on the edge of a bench and lean back a little. Pull your knees in, then stretch your legs out again.
 incline-rev|Incline reverse-grip dumbbell bench press|chest|Dumbbells, incline bench|incline-rev|incline-reverse-grip-dumbbell-bench-press|Bench at a low incline, palms facing you. Press up and slightly together.
 rev-fly|Reverse dumbbell fly|shoulders|Dumbbells|rev-fly|bent-over-lateral-raise|Lean forward with a flat back. Raise your arms out to the sides, elbows soft. Go light.
-pushup-diamond|Diamond push-up|triceps|Bodyweight|pushup|diamond-push-up|Hands close together under your chest. On your knees if you need to.
+pushup-diamond|Diamond push-up|triceps|Bodyweight|pushup-diamond|diamond-push-up|Hands close together under your chest. On your knees if you need to.
 skull-db|Decline dumbbell triceps extension|triceps|Dumbbells, decline bench|skull-db|decline-dumbbell-triceps-extension|Upper arms stay still. Lower the dumbbells beside your head, then straighten.
 captain|Captain's chair leg and hip raise|core|Captain's chair|captain|captains-chair-leg-and-hip-raise|Forearms on the pads. Raise your knees and curl your hips up. Don't swing.
 squat-sumo|Barbell sumo squat|legs|Barbell, rack|squat-sumo|barbell-sumo-squat|Wide stance, toes out. Knees follow your toes as you sit down.
@@ -87,7 +87,7 @@ pushup-w|Weighted push-up|chest|Plate|pushup-w|weighted-push-up|Ask someone to p
 kickback-cable|Cable triceps kickback|triceps|Cable machine|kickback-cable|cable-triceps-kickback|Lean forward, upper arm still, straighten the elbow behind you. Swap arms.
 pallof|Cable horizontal Pallof press|core|Cable machine|pallof|cable-horizontal-pallof-press|Stand side-on to the cable. Press the handle straight out and don't let it turn you. Both sides.
 row-bar|Bent-over barbell row|back|Barbell|row-bar|bent-over-barbell-row|Hinge with a flat back. Pull the bar to your lower ribs.
-row-inv-under|Weighted inverted row, underhand grip|back|Bar in rack, plate|row-inv|weighted-inverted-row|As the inverted row, with palms facing you.
+row-inv-under|Weighted inverted row, underhand grip|back|Bar in rack, plate|row-inv-under|weighted-inverted-row|As the inverted row, with palms facing you.
 overhead-bar|Overhead barbell triceps extension|triceps|Barbell|overhead-stand|overhead-barbell-triceps-extension|Stand tall, ribs down. Lower the bar behind your head, then straighten.
 row-stand|Standing twisting cable row|back|Cable machine|row-stand|standing-twisting-cable-row|Split stance. Row with one arm and turn slightly. Both sides.
 cable-press|One-arm standing twisting cable chest press|chest|Cable machine|cable-press|${Y}R7sABUe9_Po|Cable behind you, split stance. Press forward with one arm and turn with it. Both sides.

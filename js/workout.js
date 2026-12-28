@@ -3,6 +3,7 @@ import { state, save } from './store.js';
 import * as L from './logic.js';
 import * as T from './training.js';
 import { EXERCISES, GROUPS, LOWER } from './data-gym.js';
+import { hasFigure } from './figures.js';
 import { actions, changes, commit, confirmSheet, dropTimer, esc, field, fmtDay, head, ib, icon, kg, num, onTick, pic, ring, sheet, startTimer, tick, tile, toast, today, uid } from './ui.js';
 import { advance, getEx, getProgram, photoSlot, setsText, thumb } from './views-gym.js';
 
@@ -50,7 +51,7 @@ export function viewRun() {
   const partner = a.circuit ? `Round ${si + 1}` : it.ss ? 'Superset with next' : a.items[a.cur - 1]?.ss ? 'Superset' : '';
   const step = (k, val, unit, by) => `<div class="rstep"><button data-a="run-step" data-k="${k}" data-by="-${by}" aria-label="Less ${unit}">${icon('minus')}</button><label><input data-c="run-val" data-k="${k}" inputmode="decimal" autocomplete="off" value="${val ?? ''}" placeholder="–" aria-label="${unit}"><span>${unit}</span></label><button data-a="run-step" data-k="${k}" data-by="${by}" aria-label="More ${unit}">${icon('plus')}</button></div>`;
   return `${top}${nav}
-    <section class="rcard"><a class="rfig" href="#/gym/x/${encodeURIComponent(e.id)}" aria-label="How to do it">${state.ex.photos[e.id] ? photoSlot(e.id) : e.fig ? `<span data-fig="${e.fig}" data-group="${e.group}" data-title=""></span>` : icon('gym')}</a>
+    <section class="rcard"><a class="rfig" href="#/gym/x/${encodeURIComponent(e.id)}" aria-label="How to do it">${state.ex.photos[e.id] ? photoSlot(e.id) : hasFigure(e.fig) ? `<gym-move play fig="${e.fig}" group="${e.group}" aria-hidden="true"></gym-move>` : icon('gym')}</a>
       <div class="rname"><h1>${esc(e.name)}</h1><p><b>${it.sets.length} × ${esc(words(it.target))}</b>${partner ? ` · ${partner}` : ''}</p><p>${last ? `Last: ${esc(setsText(last.sets))}` : 'Not done before'}</p>${note ? `<p class="rnote">${icon('edit')}${esc(note)}</p>` : ''}</div></section>
     <nav class="ract">${prev ? `<button class="pill again" data-a="run-again" aria-label="Once more: ${esc(prev)}">${icon('back')}<span>Once more</span></button>` : ''}<button class="pill" data-a="run-later">Later</button><button class="pill" data-a="run-swap">Swap</button>${ib('more', 'More for this exercise', 'run-more')}</nav>
     <div class="rsets">${it.sets.map((x, i) => `<button data-a="run-set" data-s="${i}" class="${x.done ? 'dn' : ''}" ${i === si ? 'aria-current="true"' : ''} aria-label="Set ${i + 1}${x.done ? ', done' : ''}">${x.done ? `${x.pr ? icon('trophy') : ''}${x.kg ? `${kg(x.kg)}×` : ''}${x.reps ?? ''}` : `Set ${i + 1}`}</button>`).join('')}<button class="plus" data-a="run-addset" aria-label="Add a set">${icon('plus')}</button></div>

@@ -1,7 +1,7 @@
 import { state, getPhoto, setPhoto, delPhoto, shrink } from './store.js';
 import * as L from './logic.js';
 import { EXERCISES, GROUPS, PROGRAMS } from './data-gym.js';
-import { figure, animate } from './figures.js';
+import { hasFigure } from './figures.js';
 import { DAYS } from './data-food.js';
 import * as T from './training.js';
 import { historyOf, twoOf, viewLog, viewRun } from './workout.js';
@@ -19,7 +19,7 @@ const allPrograms = () => [...PROGRAMS.map((p) => getProgram(p.id)), ...state.gy
 const nextProgram = (id) => { const i = PROGRAMS.findIndex((p) => p.id === id); return i >= 0 ? PROGRAMS[i + 1] : null; };
 
 export const photoSlot = (id) => `<img class="photo" data-photo="${esc(id)}" alt="">`;
-export const thumb = (e) => `<span class="thumb">${state.ex.photos[e.id] ? photoSlot(e.id) : e.fig ? figure(e.fig, e.group, { ghost: true, title: '' }) : icon('gym')}</span>`;
+export const thumb = (e) => `<span class="thumb">${state.ex.photos[e.id] ? photoSlot(e.id) : hasFigure(e.fig) ? `<gym-move fig="${e.fig}" group="${e.group}" aria-hidden="true"></gym-move>` : icon('gym')}</span>`;
 export async function fillPhotos(root) {
   for (const el of root.querySelectorAll('img[data-photo]')) { const p = await getPhoto(el.dataset.photo); if (p) el.src = p; else el.remove(); }
 }
@@ -175,15 +175,14 @@ function viewExercise(id) {
   const hist = historyOf(id), last = hist.slice(0, 5), has = state.ex.photos[id], top = T.best(hist), pts = hist.map((h) => ({ date: h.date, v: Math.max(...h.sets.filter((s) => s.done).map((s) => T.e1rm(s.kg, s.reps))) })).filter((x) => x.v > 0).reverse();
   const site = e.link.includes('youtube.com') ? 'Video' : 'Photos';
   return head(esc(e.name), { back: 'history', right: ib('edit', 'Edit exercise', 'ex-edit', `data-id="${esc(id)}"`) }) +
-    (has ? `<figure class="pic">${photoSlot(id)}</figure>` : '') + (e.fig ? `<figure class="pic" data-fig="${e.fig}" data-group="${e.group}" data-title="${esc(e.name)}"></figure>` : '') +
+    (has ? `<figure class="pic">${photoSlot(id)}</figure>` : '') + (hasFigure(e.fig) ? `<figure class="pic"><gym-move play fig="${e.fig}" group="${e.group}" role="img" aria-label="${esc(e.name)}"></gym-move></figure>` : '') +
     `<p class="chipsline"><span>${cap(e.group)}</span>${e.equip ? e.equip.split(',').map((x) => `<span>${esc(cap(x.trim()))}</span>`).join('') : ''}</p>${e.how ? `<p class="how">${esc(e.how)}</p>` : ''}
     <div class="btns two">${/^https?:\/\//.test(e.link) ? `<a class="btn ghost" href="${esc(e.link)}" target="_blank" rel="noopener">${icon('out')} ${site}</a>` : ''}<label class="btn ghost filebtn">${icon('camera')} ${has ? 'Change' : 'Add photo'}<input type="file" accept="image/*" data-c="photo" data-id="${esc(id)}" aria-label="Add my own photo"></label></div>
     ${state.ex.notes[id] ? `<p class="chipsline"><span>${esc(state.ex.notes[id])}</span></p>` : ''}${top?.kg ? `<section class="stats"><div class="stat">${icon('trophy')}<b>${kg(top.kg)} kg</b><span>heaviest</span></div><div class="stat">${icon('up')}<b>${Math.round(top.e1)} kg</b><span>best single, estimated</span><small>from ${kg(top.set.kg)} kg × ${top.set.reps}</small></div></section>` : ''}${trend(pts)}
     ${last.length ? `<section class="list"><h2>Last</h2>${last.map((x) => `<div class="row"><span class="t">${esc(setsText(x.sets))}</span><span class="q">${fmtDay(x.date, { day: 'numeric', month: 'short' })}</span></div>`).join('')}</section>` : ''}
     ${has ? `<button class="btn text danger wide" data-a="photo-del" data-id="${esc(id)}">Remove photo</button>` : ''}`;
 }
-let stopAnim = () => {};
-export function afterGym(root) { stopAnim(); stopAnim = () => {}; const f = root.querySelector('[data-fig]'); if (f) stopAnim = animate(f, f.dataset.fig, f.dataset.group, f.dataset.title); fillPhotos(root); }
+export function afterGym(root) { fillPhotos(root); }
 changes.photo = async (el) => { const f = el.files[0]; if (!f) return; try { await setPhoto(el.dataset.id, await shrink(f)); commit(); toast('Photo saved'); } catch { toast('Could not read that picture'); } };
 actions['photo-del'] = (d) => confirmSheet('Remove photo?', '', 'Remove', async () => { await delPhoto(d.id); });
 const exForm = (e, photo) => `${field('Name', 'name', e.name, 'required')}${select('Muscle', 'group', GROUPS.map((g) => [g, cap(g)]), e.group)}${field('Equipment', 'equip', e.equip)}${area('How to do it', 'how', e.how)}${field('Link', 'link', e.link, 'type="url" placeholder="https://"')}${photo ? '<label class="fld"><span>Photo</span><input type="file" name="photo" accept="image/*"></label>' : ''}`;
