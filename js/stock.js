@@ -225,6 +225,7 @@ export function shopping(ctx, trip, date) {
   // `spare`: food that goes off within 2 days of a trip is bought again
   const left = {}, at = { ...ctx.home.at }, on = (k, day, spare = 0) => (at[k] && daysBetween(at[k], day) + spare > food(k).keep ? 0 : left[k] || 0);
   Object.assign(left, ctx.home.have);
+  for (const [s, e] of Object.entries(ctx.home.log)) if (s.startsWith(`shop:${trip}:${date}:`)) for (const k of Object.keys(e.d)) if (at[k] < date) at[k] = date; // bought a day or two early for this very trip
   let w = firstWindow(ctx);
   while (w.date < date) {
     if (w.date >= ctx.today) for (const [k, n] of Object.entries(target(ctx, w))) if (on(k, w.date, 2) < n) { left[k] = Math.max(n, food(k).pack); at[k] = w.date; } // a trip still to come fills up what it should
@@ -235,6 +236,26 @@ export function shopping(ctx, trip, date) {
   const now = target(ctx, w), full = target(ctx, w, true), day = date > ctx.today ? date : ctx.today, out = {};
   for (const k of new Set([...Object.keys(full), ...Object.keys(now)])) { const have = on(k, day, date >= ctx.today ? 2 : 0), n = now[k] || 0; out[k] = { need: n, have, buy: have >= n ? 0 : buyAmount(k, n, have) }; }
   return { of: out, inPlan: (k) => k in out || ORIGINAL.has(k) };
+}
+/** The first cooking or meal that `total` of a food does not reach, from a trip on. */
+export function firstShort(ctx, trip, date, k, total) {
+  const w = { trip, date }, next = nextWindow(w), carried = ctx.items(next.trip).some((x) => x.f === k);
+  let left = total;
+  return (carried ? [w] : [w, next]).flatMap((x) => events(ctx, x)).filter((e) => e.uses[k] && !ctx.home.log[e.src] && e.date >= ctx.today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).find((e) => (left = round(left - e.uses[k])) < 0);
+}
+// usual pack sizes in shops; other foods in g or ml use the general list
+const SIZES = { potato: [500, 1000, 2000, 2500], egg: [6, 10, 12, 20], rye: [12, 16, 20], wrap: [6, 8, 10], pita: [4, 6, 8], ricecake: [12, 16], noodles: [250, 500], lentils: [250, 500, 1000], stock: [500, 1000], coconut: [200, 400], rice: [500, 1000, 2000], pasta: [500, 1000], oats: [500, 1000], oil: [500, 750, 1000],
+  soysauce: [150, 250, 500], cocoa: [125, 200, 250], pickles: [350, 500, 670], sauerkraut: [400, 500, 800], berries: [300, 500, 750, 1000], mango: [300, 500, 750], cherries: [300, 500, 750], soymilk: [1000, 2000, 3000], creatine: [300, 500], protein: [30, 60, 75] };
+const GENERAL = [100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000];
+/** Up to 4 amounts to tap in the shop: as many of the pack you bought last time as it takes, then packs that are enough. */
+export function sizesFor(k, need, last) {
+  const { unit } = food(k), l = SIZES[k] || (unit === 'g' || unit === 'ml' ? GENERAL : []), ok = l.filter((n) => n >= need);
+  return [...new Set([...(last ? [last * Math.max(1, Math.ceil(need / last))] : []), ...(ok.length ? ok : l.slice(-2))])].slice(0, 4).sort((a, b) => a - b);
+}
+/** How far − and + move. */
+export function stepOf(k, n, last) {
+  const f = food(k); if (f.pack) return last || f.pack;
+  return f.unit === 'g' || f.unit === 'ml' ? (n < 100 ? 10 : n < 500 ? 50 : 100) : 1;
 }
 /** Rounds a missing amount up to what a shop sells; `list` is the amount written on the list. */
 export function buyAmount(k, n, have = 0, list = 0) {

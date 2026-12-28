@@ -1,5 +1,5 @@
 // Offline support. Raise the version whenever a file changes, so phones pick up the update.
-const V = 'faster-menu-6';
+const V = 'faster-menu-7';
 // Food pictures sit in their own cache, so a new app version does not download them again. Raise P only when a picture file changes.
 const P = 'faster-menu-pics-1';
 const NAMES = 'banana bananashake beans beef beefchilli beefmince berries berryshake breast broccoli burger cantomato carrot cherries cherryshake chickenpotatoes chickenrice chickenwrap chilli chilliwrap cocoa cocoashake coconut cottage cottagetomato creatine cucumber cumin curry currydish edamame egg eggcucumber eggricecake eggwrap garlic ham kebab lentils mango mangoshake noodles oats oatsberries oil omelette onion orange orangeshake pancakes paprika pasta pastadish patties pear pearshake pepper peppers pickles pita porkapple porkten potato protein rice ricebowl ricecake roastpotatoes rye salad salt sauerkraut scrambled skyr skyrberries soup soymilk soysauce stirfry stock thigh tomato tomatoeggs turkey turkeycarrot turkeymince turkeyrye wedges wrap yoghurt'.split(' ');

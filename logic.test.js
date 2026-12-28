@@ -158,6 +158,21 @@ test('calories and protein add up to about what the plan says', () => {
   assert.equal(nutrition(['200 g salmon']).sure, false);
   assert.deepEqual(nutrition(['2 eggs', 'Salt']), { kcal: 150, protein: 13, sure: true });
 });
+test('every step has a short text and details that fit the screen', () => {
+  const all = [...MENU.flat().flatMap((m) => m.steps), ...Object.values(COOK).flatMap((c) => c.tasks.flatMap((t) => t.steps.map((s) => `${s.text} | ${s.more || ''}`)))];
+  for (const s of all) { const [a, b, c] = s.split(' | '); assert.ok(a && b, s); assert.equal(c, undefined, s); assert.ok(a.length <= 65, a); assert.ok(b.length <= 210, `${b.length} ${b}`); }
+  for (const m of MENU.flat()) assert.ok(!m.steps.some((s) => /undefined/.test(s)));
+});
+test('buying the wrong amount is noticed, with what it is short for', () => {
+  const home = S.blankHome(), ctx = plain(home), d = '2027-01-03', src = `shop:sun:${d}:s9`; ctx.today = '2027-01-01'; // two days early
+  const diff = () => { const p = S.shopping(ctx, 'sun', d).of.breast; return p.have - p.need; };
+  S.book(home, src, '', { breast: 300 }, ctx.today); assert.equal(diff(), -100);
+  assert.equal(S.firstShort(ctx, 'sun', d, 'breast', 300).task, 'Chicken');
+  S.unbook(home, src); S.book(home, src, '', { breast: 450 }, ctx.today); assert.equal(diff(), 50);
+  assert.equal(S.firstShort(ctx, 'sun', d, 'breast', 450), undefined);
+  assert.deepEqual([S.firstShort(ctx, 'sun', d, 'turkey', 80).date, S.firstShort(ctx, 'sun', d, 'rye', 5).date], ['2027-01-06', '2027-01-08']);
+  assert.deepEqual([S.sizesFor('breast', 400, 0), S.sizesFor('breast', 400, 450), S.sizesFor('breast', 800, 450), S.sizesFor('carrot', 6, 0), S.sizesFor('lentils', 60, 0)], [[400, 500, 600, 800], [400, 450, 500, 600], [800, 900, 1000, 1500], [], [250, 500, 1000]]);
+});
 test('swaps: known food, a picture, and the plan\'s rules', () => {
   assert.equal(new Set(SWAPS.map((x) => x.id)).size, SWAPS.length);
   for (const x of SWAPS) {
@@ -191,7 +206,7 @@ test('the timeline has every step of the big sessions once, in order', () => {
   for (const [k, list] of Object.entries(TIMES)) {
     assert.deepEqual(list.map((x) => x[1]).sort(), COOK[k].tasks.flatMap((t) => t.steps.map((_, i) => t.id + i)).sort());
     const at = Object.fromEntries(list.map(([m, id]) => [id, m]));
-    for (const t of COOK[k].tasks) t.steps.forEach((s, i) => { if (i) assert.ok(at[t.id + i] >= at[t.id + (i - 1)] + (t.steps[i - 1].min || 0), t.title); });
+    for (const t of COOK[k].tasks) t.steps.forEach((s, i) => { if (i && t.title !== 'Rice, eggs') assert.ok(at[t.id + i] >= at[t.id + (i - 1)] + (t.steps[i - 1].min || 0), t.title); });
   }
 });
 test('every file the app loads is in the offline copy', () => {

@@ -1,4 +1,4 @@
-import { $, actions, changes, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
+import { $, actions, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
 import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym } from './views-gym.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
@@ -53,6 +53,7 @@ document.addEventListener('click', (e) => {
   actions[b.dataset.a]?.(b.dataset, b);
 });
 document.addEventListener('change', (e) => { const c = e.target.dataset?.c; if (c) changes[c]?.(e.target); });
+document.addEventListener('input', (e) => { const l = e.target.dataset?.l; if (l) inputs[l]?.(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#app input')) e.target.blur(); });
 
 render(); drawTimers();

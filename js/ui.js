@@ -66,6 +66,15 @@ export const checkRow = ({ on, a, data = '', title, qty = '', right = '', cls = 
   const box = `<span class="box">${tick}</span>`; // with a picture in front, the circle moves to the end
   return `<div class="row check ${on ? 'on' : ''} ${cls}">${left}<button class="hit" role="checkbox" aria-checked="${!!on}" data-a="${a}" ${data}>${left ? '' : box}<span class="t">${title}</span>${qty ? `<span class="q">${qty}</span>` : ''}${left ? box : ''}</button>${right}</div>`;
 };
+/** "Short step | details" -> [short, details] */
+export const splitStep = (s) => { const [a, ...b] = String(s).split(' | '); return [a.trim(), b.join(' | ').trim()]; };
+/** Steps of a meal: short lines, tap one for its details. The first is open. */
+export const stepList = (steps) => `<ol class="steps">${steps.map((s, i) => { const [a, b] = splitStep(s); return `<li>${b ? `<details name="step" ${i ? '' : 'open'}><summary>${esc(a)}${icon('down')}</summary><p>${esc(b)}</p></details>` : esc(a)}</li>`; }).join('')}</ol>`;
+/** One cooking step: the circle ticks it, the text opens its details. */
+export const stepRow = ({ on, open, data, title, more, small = '', left = '', right = '', cls = '' }) => {
+  const box = `<button class="hitbox" role="checkbox" aria-checked="${!!on}" aria-label="${title}" data-a="step" ${data}><span class="box">${tick}</span></button>`;
+  return `<div class="row check step ${on ? 'on' : ''} ${cls}">${left || box}<button class="hit" data-a="${more ? 'step-open' : 'step'}" ${data} ${more ? `aria-expanded="${!!open}"` : ''}><span class="t">${title}${small ? `<small>${small}</small>` : ''}</span>${more ? icon(open ? 'up' : 'down') : ''}</button>${right}${left ? box : ''}</div>${open && more ? `<p class="more ${left ? 'in' : ''}">${more}</p>` : ''}`;
+};
 /** One line that opens another page. */
 export const linkRow = ({ href, title, sub = '', left = '', right = '' }) => `
   <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right ? `<span class="q">${right}</span>` : ''}</a>`;
@@ -83,6 +92,7 @@ export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href=
 /* ---------- actions, sheets, messages ---------- */
 export const actions = {};   // data-a   -> click
 export const changes = {};   // data-c   -> value changed
+export const inputs = {};    // data-l   -> while typing
 let redraw = () => {};
 export const onRedraw = (f) => { redraw = f; };
 export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage may be full.'); redraw(); };

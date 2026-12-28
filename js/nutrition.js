@@ -15,15 +15,15 @@ const N = {
 // what is inside the boxes, as raw food
 const RAW = {
   'Half of the baked chicken breast (200 g raw)': { breast: 200 }, 'Rest of the baked chicken breast (200 g raw)': { breast: 200 }, '70% of the cooked rice (70 g dry)': { rice: 70 }, 'Rest of the cooked rice (30 g dry)': { rice: 30 }, '2 boiled eggs': { egg: 2 },
-  '40% of the chilli': { beefmince: 140, onion: 0.4, garlic: 0.4, cantomato: 0.4, beans: 0.4 }, '60% of the chilli': { beefmince: 210, onion: 0.6, garlic: 0.6, cantomato: 0.6, beans: 0.6 },
-  '150 g baked chicken thighs': { thigh: 150 }, '125 g roast potatoes': { potato: 125 }, '250 g roast potatoes': { potato: 250 }, '3 roast carrots': { carrot: 3 }, '125 g potato wedges': { potato: 125 }, 'Half a can of tomatoes': { cantomato: 0.5 },
+  '40% of the chilli': { beefmince: 140, onion: 0.4, garlic: 0.4, cantomato: 0.4, beans: 0.4, oil: 4 }, '60% of the chilli': { beefmince: 210, onion: 0.6, garlic: 0.6, cantomato: 0.6, beans: 0.6, oil: 6 },
+  '150 g baked chicken thighs': { thigh: 150 }, '125 g roast potatoes': { potato: 125, oil: 10 }, '250 g roast potatoes': { potato: 250 }, '3 roast carrots': { carrot: 3 }, '125 g potato wedges': { potato: 125 }, 'Half a can of tomatoes': { cantomato: 0.5 },
   '1 turkey burger (150 g mince)': { turkeymince: 150 }, '1 turkey burger (200 g mince)': { turkeymince: 200 }, '1 beef burger (200 g mince), thawed': { beefmince: 200 }, '70 g dry rice, cooked on Wednesday': { rice: 70 }, '30 g dry rice, cooked today': { rice: 30 }, '70 g dry rice, cooked on Saturday': { rice: 70 },
-  'The soup from Wednesday': { lentils: 60, breast: 200, carrot: 1, onion: 1, stock: 500 }, '150 g paprika chicken': { breast: 150 }, '100 g paprika chicken, thawed': { breast: 100 }, 'Smaller curry box, thawed': { breast: 150, onion: 0.4, coconut: 85 }, 'Bigger curry box, thawed': { breast: 200, onion: 0.6, coconut: 115 },
+  'The soup from Wednesday': { lentils: 60, breast: 200, carrot: 1, onion: 1, stock: 500 }, '150 g paprika chicken': { breast: 150, oil: 6 }, '100 g paprika chicken, thawed': { breast: 100, oil: 4 }, 'Smaller curry box, thawed': { breast: 150, onion: 0.4, coconut: 85, oil: 4 }, 'Bigger curry box, thawed': { breast: 200, onion: 0.6, coconut: 115, oil: 6 },
 };
 /** One portion of a box from the fridge, as ingredient lines, for eating leftovers. */
 export const BOX = {
-  c_breast: ['200 g chicken breast'], c_thigh: ['150 g chicken thighs'], c_chilli: ['175 g beef mince', 'Half an onion', 'Half a can of tomatoes', '120 g canned beans'], c_tburger: ['175 g turkey mince'], c_bburger: ['200 g beef mince'],
-  c_curry: ['175 g chicken', 'Half an onion', '100 ml light coconut milk'], c_soup: ['The soup from Wednesday'], c_paprika: ['125 g chicken'], c_stirfry: ['150 g beef strips', '1 broccoli', '30 g noodles', '2 tsp oil'], c_pork: ['150 g pork tenderloin', '125 g potatoes', '2 tsp oil'],
+  c_breast: ['200 g chicken breast'], c_thigh: ['150 g chicken thighs'], c_chilli: ['175 g beef mince', 'Half an onion', 'Half a can of tomatoes', '120 g canned beans', '1 tsp oil'], c_tburger: ['175 g turkey mince'], c_bburger: ['200 g beef mince'],
+  c_curry: ['175 g chicken', 'Half an onion', '100 ml light coconut milk', '1 tsp oil'], c_soup: ['The soup from Wednesday'], c_paprika: ['125 g chicken', '1 tsp oil'], c_stirfry: ['150 g beef strips', '1 broccoli', '30 g noodles', '2 tsp oil'], c_pork: ['150 g pork tenderloin', '125 g potatoes', '2 tsp oil'],
 };
 /** Nutrition of ingredient lines. `sure` is false when a food is not in the table. */
 export function nutrition(lines) {

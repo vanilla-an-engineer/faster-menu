@@ -4,6 +4,7 @@ const blank = () => ({
   v: 1, start: null, lastBackup: null, eatMore: false,
   meals: {}, mealEdits: {},
   swap: {}, weekly: {}, extra: {},   // changed meals on one date, on every such weekday, and food outside the menu
+  sizes: {},                         // the pack you bought last time, per food
   since: null, snooze: null,         // for the backup reminder
   shop: { ticks: {}, edits: {}, removed: {}, custom: [], hideDone: false },
   stock: { low: {}, bought: {}, custom: [] },

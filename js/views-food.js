@@ -1,15 +1,15 @@
-import { state } from './store.js';
+import { state, save } from './store.js';
 import * as L from './logic.js';
 import { DAYS, MEAL_SLOTS, PORTIONS, SECTIONS, TRIPS, COOK, THAW, TIMES, SAFETY } from './data-food.js';
-import { actions, tick, changes, area, bar, checkRow, cog, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, logo, num, pic, picBtn, ring, seg, select, sheet, strip, tile, today, toast, uid } from './ui.js';
+import { actions, tick, changes, inputs, area, bar, checkRow, cog, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, logo, num, pic, picBtn, ring, seg, select, sheet, splitStep, stepList, stepRow, strip, tile, today, toast, uid } from './ui.js';
 import { picFor, splitFoods } from './pics.js';
 import * as S from './stock.js';
 import { SWAPS } from './data-swaps.js';
 import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, eatenOn, goal, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
 import { gymTiles } from './views-gym.js';
 
-const edit = { shop: false, cook: false };   // pencil in the header switches a page to editing
-export const leaveEdit = () => { edit.shop = edit.cook = false; };
+const edit = { shop: false, cook: false, item: '', step: null };   // pencil in the header switches a page to editing
+export const leaveEdit = () => { edit.shop = edit.cook = false; edit.item = edit.dish = ''; edit.step = null; };
 actions['edit-mode'] = (d) => { edit[d.k] = !edit[d.k]; commit(); };
 
 const foods = (list, check) => splitFoods(list).map((x) => [picFor(x), x, !!check && S.lacking(state.home, S.lineUse(x), today()).length > 0]);
@@ -27,7 +27,7 @@ const keptKey = (x) => x.key || S.keyOf(x.name) || `n:${x.name.toLowerCase()}`; 
 function shopItems(trip, key) {
   const { edits, removed, custom } = state.shop, { log } = state.home, pre = `shop:${key}:`, plan = S.shopping(ctx(), trip, key.split(':')[1]);
   const amt = (x) => { const a = S.amount(x.qty); return a ? S.toUnits(x.f, a.lo, a.u) : S.food(x.f).unit === 'has' ? 1 : S.food(x.f).pack || S.food(x.f).use; };
-  const base = listed(trip).map((x) => { if (!plan.inPlan(x.f)) return { ...x, n: amt(x) }; const r = plan.of[x.f]; return r?.buy ? { ...x, n: S.buyAmount(x.f, r.need, r.have, amt(x)) } : { ...x, n: 0, cov: true, have: r?.have ?? S.has(state.home, x.f) }; });
+  const base = listed(trip).map((x) => { if (!plan.inPlan(x.f)) return { ...x, n: amt(x) }; const r = plan.of[x.f]; const last = S.food(x.f).pack && state.sizes[x.f]; return r?.buy ? { ...x, n: last >= r.need - r.have ? last : S.buyAmount(x.f, r.need, r.have, amt(x)) } : { ...x, n: 0, cov: true, have: r?.have ?? S.has(state.home, x.f) }; });
   const mine = custom.filter((x) => x.trip === trip && (!x.once || x.once === key)).map((x) => { const f = S.keyOf(x.name, x.qty) || `n:${x.name.toLowerCase()}`; return { ...x, f, n: amt({ ...x, f }), own: true }; });
   // food the plan needs that is on neither list, and things you always keep. Food you removed or swapped stays off.
   const known = new Set([...base, ...mine].map((x) => x.f)), off = new Set(S.planItems(trip).filter((x) => removed[x.id] || edits[x.id]).map((x) => x.f)), more = {};
@@ -39,7 +39,9 @@ function shopItems(trip, key) {
   const extra = Object.keys(more).sort((a, b) => order(a) - order(b)).map((k) => ({ id: `a-${k}`, f: k, name: S.food(k).name, n: more[k], sec: SECTIONS[S.food(k).sec], use: '', extra: true }));
   return [...base, ...mine, ...extra].map((x) => {
     const e = log[pre + x.id], n = e ? e.q : x.n;
-    return { ...x, n, on: !!e, cov: !e && x.cov, qty: x.own && !x.qty ? '' : x.own && !e ? x.qty : S.shopFmt(x.f, n) };
+    // toBuy: what this trip still has to bring home. diff: what is left over with the amount shown, below 0 is not enough
+    const p = !x.own && S.food(x.f).unit !== 'has' && plan.of[x.f], had = p ? p.have - (e?.q || 0) : 0, know = p ? { toBuy: Math.max(0, p.need - had), diff: Math.round((had + n - p.need) * 100) / 100, had, need: p.need } : {};
+    return { ...x, ...know, n, on: !!e, cov: !e && x.cov, qty: x.own && !x.qty ? '' : x.own && !e ? x.qty : S.shopFmt(x.f, n) };
   });
 }
 const shopCount = (trip, date) => { const l = shopItems(trip, `${trip}:${L.tripDate(trip, date, state.start)}`).filter((x) => !x.cov); return { n: l.filter((x) => x.on).length, total: l.length }; };
@@ -119,12 +121,15 @@ export function viewShop(arg) {
   const row = (x) => {
     const p = picFor(x.name), data = `data-key="${key}" data-id="${esc(x.id)}"`;
     if (ed) return `<div class="row">${pic(p)}${x.extra ? `<span class="t">${esc(x.name)}</span>${ib('x', `Remove ${esc(x.name)}`, 'item-del', `data-id="${esc(x.id)}"`)}` : `<button class="hit" data-a="item-edit" data-trip="${tab}" data-id="${x.id}"><span class="t">${esc(x.name)}</span><span class="q">${esc(x.cov ? '' : x.qty)}</span>${icon('edit')}</button>`}</div>`;
-    return `<div class="row check ${x.on ? 'on' : ''}">${picBtn(p, x.name, [x.qty, x.use].filter(Boolean).join(' · '))}<button class="hit" role="checkbox" aria-checked="${x.on}" data-a="buy" ${data}><span class="t">${esc(x.name)}</span></button>${x.qty ? `<button class="amt" data-a="buy-amt" ${data} aria-label="${esc(x.name)}, ${esc(x.qty)}. Change the amount you bought">${esc(x.qty)}</button>` : ''}<button class="hitbox" aria-hidden="true" tabindex="-1" data-a="buy" ${data}><span class="box" ${x.on ? 'aria-checked="true"' : ''}>${tick}</span></button></div>`;
+    const short = x.on && x.diff < 0, open = edit.item === `${key}|${x.id}`;
+    return `<div class="row check ${x.on ? 'on' : ''} ${short ? 'short' : ''}">${picBtn(p, x.name, [x.qty, x.use].filter(Boolean).join(' · '))}<button class="hit" role="checkbox" aria-checked="${x.on}" data-a="buy" ${data}><span class="txt"><span class="t">${esc(x.name)}</span>${short ? `<span class="s">${S.fmt(x.f, -x.diff)} short</span>` : ''}</span></button>${S.food(x.f).unit === 'has' ? '' : `<button class="amt" data-a="buy-amt" ${data} aria-expanded="${open}" aria-label="${esc(x.name)}, ${esc(x.qty)}. Change the amount">${esc(x.qty || S.fmt(x.f, x.n))}</button>`}<button class="hitbox" aria-hidden="true" tabindex="-1" data-a="buy" ${data}><span class="box" ${x.on ? 'aria-checked="true"' : ''}>${tick}</span></button></div>${open ? adjuster(x, data) : ''}`;
   };
-  return head(left ? `${left} left` : 'All bought', { right: ib('plus', 'Add item', 'item-add', `data-trip="${tab}"`) + ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the list', 'edit-mode', 'data-k="shop"', ed) + cog }) + segs + `<div class="barrow">${bar(n, items.length)}${ib(state.shop.hideDone ? 'eyeoff' : 'eye', state.shop.hideDone ? 'Show bought items' : 'Hide bought items', 'hide-done')}</div>` +
+  const shorts = items.filter((x) => x.on && x.diff < 0);
+  return head(left ? `${left} left` : shorts.length ? 'Not enough yet' : 'All bought', { right: ib('plus', 'Add item', 'item-add', `data-trip="${tab}"`) + ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the list', 'edit-mode', 'data-k="shop"', ed) + cog }) + segs + `<div class="barrow">${bar(n, items.length)}${ib(state.shop.hideDone ? 'eyeoff' : 'eye', state.shop.hideDone ? 'Show bought items' : 'Hide bought items', 'hide-done')}</div>` +
+    (left || !shorts.length ? '' : `<div class="alert">${icon('shop')}<span><b>Still short</b>${shorts.map((x) => `${esc(x.name)} ${S.fmt(x.f, -x.diff)}`).join(', ')}</span></div>`) +
     (left ? '' : `<a class="btn wide" href="#/cook/${tab}">${icon('cook')} Cook</a>`) +
     SECTIONS.map((s) => { const l = shown.filter((x) => (SECTIONS.includes(x.sec) ? x.sec : 'Other') === s); return l.length ? `<section class="list"><h2>${s}</h2>${l.map(row).join('')}</section>` : ''; }).join('') +
-    (cov.length && !ed ? `<details class="fold"><summary>${icon('home')}<span class="t">No need to buy</span><span class="q">${cov.length}</span></summary>${cov.map((x) => `<div class="row">${picBtn(picFor(x.name), x.name, x.use)}<button class="hit" data-a="buy-amt" data-key="${key}" data-id="${x.id}"><span class="t">${esc(x.name)}</span><span class="q">${x.have ? `${S.fmt(x.f, x.have)} at home` : ''}</span></button></div>`).join('')}</details>` : '') +
+    (cov.length && !ed ? `<details class="fold" ${cov.some((x) => edit.item === `${key}|${x.id}`) ? 'open' : ''}><summary>${icon('home')}<span class="t">No need to buy</span><span class="q">${cov.length}</span></summary>${cov.map((x) => `<div class="row">${picBtn(picFor(x.name), x.name, x.use)}<button class="hit" data-a="buy-amt" data-key="${key}" data-id="${x.id}"><span class="t">${esc(x.name)}</span><span class="q">${x.have ? `${S.fmt(x.f, x.have)} at home` : ''}</span></button></div>${edit.item === `${key}|${x.id}` ? adjuster(x, `data-key="${key}" data-id="${x.id}"`) : ''}`).join('')}</details>` : '') +
     (ed && n ? `<button class="btn text wide" data-a="untick" data-key="${key}">Untick all</button>` : '');
 }
 const shopItem = (d) => shopItems(d.key.split(':')[0], d.key).find((x) => x.id === d.id);
@@ -132,15 +137,40 @@ function buy(d, n) { // n: what you really bought, in the food's own unit
   const x = shopItem(d), src = `shop:${d.key}:${d.id}`; if (!x) return;
   S.unbook(state.home, src); if (n > 0) S.book(state.home, src, 'Bought', { [x.f]: n }, today(), { q: n });
 }
-actions.buy = (d) => { const x = shopItem(d); if (x) buy(d, x.on ? 0 : x.n || S.food(x.f).pack || S.food(x.f).use); commit(); };
+let typed = 0; // tapping the circle right after typing an amount confirms it, it does not untick
+actions.buy = (d) => {
+  const x = shopItem(d), here = edit.item === `${d.key}|${d.id}`; if (!x) return;
+  if (!(here && x.on && Date.now() - typed < 700)) buy(d, x.on ? 0 : x.n || S.food(x.f).pack || S.food(x.f).use);
+  if (here) edit.item = ''; commit();
+};
+/** "Enough, 50 g extra" or "150 g short for Chilli" for an amount in the basket. */
+function verdict(x, n) {
+  if (x.diff === undefined) return '';
+  const diff = Math.round((x.had + n - x.need) * 100) / 100;
+  if (diff >= 0) return `<span class="ok">${icon('check')}Enough${diff ? `, ${S.fmt(x.f, diff)} extra` : ''}</span>`;
+  const [trip, date] = edit.item.split('|')[0].split(':'), e = S.firstShort(ctx(), trip, date, x.f, x.had + n), what = e && (e.i === undefined ? e.task : meal(L.dow(e.date), e.i, e.date).short);
+  return `<span class="no">${S.fmt(x.f, -diff)} short${what ? ` for ${esc(what)}` : ''}</span>`;
+}
+/** Opens under a row in the shop: every tap here counts as bought. */
+function adjuster(x, data) {
+  const { unit } = S.food(x.f), last = state.sizes[x.f], step = S.stepOf(x.f, x.n, last), down = S.stepOf(x.f, x.n - 1, last), word = unit === 'g' || unit === 'ml' ? unit : unit ? `${unit}s` : '';
+  return `<div class="adj"><div class="stepper"><button class="ib" data-a="adj" data-n="${Math.max(0, x.n - down)}" ${data} aria-label="Less">${icon('minus')}</button><label><input data-c="adj" data-l="adj" ${data} inputmode="decimal" autocomplete="off" value="${x.n || ''}" aria-label="Amount of ${esc(x.name)}"><span>${word}</span></label><button class="ib" data-a="adj" data-n="${x.n + step}" ${data} aria-label="More">${icon('plus')}</button></div>
+    <div class="sizes">${S.sizesFor(x.f, x.toBuy || 0, last).map((n) => `<button class="pill" data-a="adj" data-size="1" data-n="${n}" ${data} aria-pressed="${x.on && n === x.n}">${S.fmt(x.f, n)}</button>`).join('')}</div>
+    ${x.diff === undefined ? '' : `<p class="verd"><span>Need ${S.fmt(x.f, x.toBuy)}</span><span data-verdict>${verdict(x, x.n)}</span></p>`}</div>`;
+}
+const learn = (d, n) => { const x = shopItem(d); if (x && n > 0) state.sizes[x.f] = n; };
+actions.adj = (d) => { if (d.size) learn(d, +d.n); buy(d, +d.n); commit(); };
+inputs.adj = (el) => { const x = shopItem(el.dataset), v = el.closest('.adj').querySelector('[data-verdict]'); if (x && v) v.innerHTML = verdict(x, num(el.value) || 0); };
+changes.adj = (el) => {
+  const n = num(el.value); if (n === null || n < 0 || n > 1e5) { toast('Check that number'); return commit(); }
+  learn(el.dataset, n); buy(el.dataset, n); typed = Date.now(); save();
+  setTimeout(commit, 300); // redrawing at once would swallow the tap that left the field
+};
 /** A number with − and + around it. */
 const stepper = (k, n) => { const { unit } = S.food(k); return `<div class="stepper"><button type="button" class="ib" data-a="step-n" data-by="${unit === 'g' || unit === 'ml' ? -50 : -1}" aria-label="Less">${icon('minus')}</button><label><input name="n" inputmode="decimal" autocomplete="off" value="${n}" aria-label="Amount"><span>${unit ? unit + (/^(g|ml)$/.test(unit) ? '' : 's') : 'pieces'}</span></label><button type="button" class="ib" data-a="step-n" data-by="${unit === 'g' || unit === 'ml' ? 50 : 1}" aria-label="More">${icon('plus')}</button></div>`; };
 actions['step-n'] = (d, el) => { const i = el.parentElement.querySelector('input'); i.value = Math.max(0, Math.round(((num(i.value) || 0) + +d.by) * 100) / 100); };
 const readN = (f) => { const n = num(f.n); if (n === null || n < 0 || n > 1e5) { toast('Check that number'); return null; } return n; };
-actions['buy-amt'] = (d) => {
-  const x = shopItem(d); if (!x) return; const has = S.food(x.f).unit === 'has';
-  sheet(`${hero(picFor(x.name))}<h2>${esc(x.name)}</h2>${has ? '' : `<p>How much did you buy?</p>${stepper(x.f, x.n || S.food(x.f).pack || S.food(x.f).use)}`}<button class="btn">${icon('check')} Bought</button>`, (f) => { const n = has ? 1 : readN(f); if (n === null) return false; buy(d, n); });
-};
+actions['buy-amt'] = (d) => { const id = `${d.key}|${d.id}`; edit.item = edit.item === id ? '' : id; commit(); };
 actions['hide-done'] = () => { state.shop.hideDone = !state.shop.hideDone; commit(); };
 actions.untick = (d) => confirmSheet('Untick all?', 'This also takes the food out of your home stock.', 'Untick', () => { for (const s of Object.keys(state.home.log)) if (s.startsWith(`shop:${d.key}:`)) S.unbook(state.home, s); });
 const secOpts = SECTIONS.map((s) => [s, s]);
@@ -221,7 +251,7 @@ export function viewMenu(arg) {
 }
 actions.meal = (d) => {
   const x = meal(+d.d, +d.i, d.date), at = `data-d="${d.d}" data-i="${d.i}" ${d.date ? `data-date="${d.date}"` : ''}`, v = valueOf(x);
-  sheet(`${hero(x.pic)}<h2>${esc(x.short)}</h2><p class="nu">${x.skip ? 'Skipped' : num2(v) + (v.sure || v.kcal ? ' protein' : '')}</p>${ings(foods(x.ing, checkMeal(+d.d, +d.i, d.date)))}<ol class="steps">${x.steps.map((y) => `<li>${esc(y)}</li>`).join('')}</ol>
+  sheet(`${hero(x.pic)}<h2>${esc(x.short)}</h2><p class="nu">${x.skip ? 'Skipped' : num2(v) + (v.sure || v.kcal ? ' protein' : '')}</p>${ings(foods(x.ing, checkMeal(+d.d, +d.i, d.date)))}${stepList(x.steps)}
     ${x.from && COOK[x.from].fresh && !x.skip ? `<div class="btns"><a class="btn" href="#/cook/${x.from}" data-a="close-sheet">${icon('flame')} Cook</a></div>` : ''}
     <div class="btns"><button type="button" class="btn ghost" data-a="swap" ${at}>${icon('loop')} Swap</button>${d.date ? (x.changed ? '' : `<button type="button" class="btn ghost" data-a="swap-set" data-id="skip" ${at}>Skip</button>`) : x.changed ? '' : `<button type="button" class="btn ghost" data-a="meal-edit" ${at}>${icon('edit')} Edit</button>`}${x.changed ? `<button type="button" class="btn ghost" data-a="swap-set" data-id="" ${at}>Back to plan</button>` : ''}</div>`);
 };
@@ -246,7 +276,7 @@ actions.own = (d) => sheet(`<h2>What did you eat?</h2>${field('Food', 'name', ''
 actions['extra-del'] = (d) => { delExtra(d.date, d.id); commit(); };
 actions['meal-edit'] = (d) => {
   const k = `${d.d}-${d.i}`, x = meal(+d.d, +d.i);
-  sheet(`<h2>Edit meal</h2>${field('Name', 'name', x.name, 'required')}${area('Ingredients, one per line', 'ing', x.ing.join('\n'))}${area('Steps, one per line', 'steps', x.steps.join('\n'))}
+  sheet(`<h2>Edit meal</h2>${field('Name', 'name', x.name, 'required')}${area('Ingredients, one per line', 'ing', x.ing.join('\n'))}${area('Steps, one per line', 'steps', x.steps.join('\n'), 'Text after | is shown as details.')}
     <p class="note">The shopping list follows the ingredients.</p><button class="btn">Save</button>
     ${state.mealEdits[k] ? `<button type="button" class="btn text danger" data-a="meal-reset" data-k="${k}">Restore original</button>` : ''}`,
   (f) => { if (!f.name.trim()) return false; state.mealEdits[k] = { name: f.name.trim(), ing: lines(f.ing), steps: lines(f.steps) }; });
@@ -267,13 +297,15 @@ function viewSession(k, byTime) {
   const timer = (x, s) => (s.min ? `<button class="timer" data-a="timer-start" data-min="${s.min}" data-label="${esc(x.title)}" aria-label="Start ${s.min} minute timer">${icon('clock')}${s.min}</button>` : '');
   const top = head(c.name, { back: '#/cook', right: ib('list', 'All ingredients', 'needs', `data-s="${k}"`) + (byTime ? '' : ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the steps', 'edit-mode', 'data-k="cook"', ed)) }) + (TIMES[k] ? seg([[`#/cook/${k}`, 'By dish', 'Steps by dish'], [`#/cook/${k}/time`, 'By time', 'Steps in the order to do them']], `#/cook/${k}${byTime ? '/time' : ''}`) : '') + bar(n, total);
   if (byTime) {
-    const rows = timeline(k, tasks), next = rows.findIndex((r) => !ticks[r.id]), clock = (m) => (run ? new Date(run + m * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
-    return top + `<button class="btn wide ${run ? 'ghost' : ''}" data-a="cook-run" data-key="${key}">${icon(run ? 'loop' : 'play')} ${run ? 'Start the clock again' : 'Start cooking now'}</button><section class="list time">${rows.map((r, i) => checkRow({ on: ticks[r.id], a: 'step', cls: i === next ? 'next' : '', data: `data-key="${key}" data-id="${r.id}"`, title: `${esc(r.step.text)}<small>${esc(r.task.title)}</small>`, left: `<span class="when">${clock(r.at)}</span>`, right: timer(r.task, r.step) })).join('')}</section><p class="note">Timers ring only while the app is open.</p>`;
+    const rows = timeline(k, tasks), next = rows.findIndex((r) => !ticks[r.id]), open = edit.step?.key === key ? edit.step.id : rows[next]?.id, clock = (m) => (run ? new Date(run + m * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+    return top + `<button class="btn wide ${run ? 'ghost' : ''}" data-a="cook-run" data-key="${key}">${icon(run ? 'loop' : 'play')} ${run ? 'Start the clock again' : 'Start cooking now'}</button><section class="list time">${rows.map((r, i) => stepRow({ on: ticks[r.id], open: open === r.id, more: esc(r.step.more || ''), cls: i === next ? 'next' : '', data: `data-key="${key}" data-id="${r.id}"`, title: esc(r.step.text), small: esc(r.task.title), left: `<span class="when">${clock(r.at)}</span>`, right: timer(r.task, r.step) })).join('')}</section><p class="note">Timers ring only while the app is open.</p>`;
   }
+  // details are open for one step only: the one you tapped, else the next one in the dish you are busy with
+  const undone = (x) => { const i = x.off ? -1 : x.steps.findIndex((_, j) => !ticks[`${x.id}${j}`]); return i < 0 ? null : `${x.id}${i}`; }, busy = tasks.find((x) => x.id === edit.dish && undone(x)), open = edit.step?.key === key ? edit.step.id : undone(busy || tasks.find(undone) || { off: true });
   return top + tasks.map((x) => {
     const done = x.steps.every((_, i) => ticks[`${x.id}${i}`]);
     return `<section class="list task ${x.off ? 'off' : ''}"><h2>${x.pack ? icon(x.title === 'Freezer' ? 'snow' : 'box') : picBtn(x.pic, x.title)}<span class="t">${esc(x.title)}${x.off ? '<small>Not needed, you swapped the meal</small>' : ''}</span>${ed ? ib('edit', `Edit ${esc(x.title)}`, 'task-edit', `data-s="${k}" data-t="${x.id}"`) : x.off ? '' : `<button class="donebtn" role="checkbox" aria-checked="${done}" aria-label="All of ${esc(x.title)} done" data-a="task-done" data-key="${key}" data-t="${x.id}">${icon('check')}${done ? 'Done' : 'All done'}</button>`}</h2>${x.off ? '' : `${x.need?.length ? ings(foods(x.need, tracking() && !state.home.log[`cook:${key}:${x.id}`]), true) : ''}
-      ${x.steps.map((s, i) => checkRow({ on: ticks[`${x.id}${i}`], a: 'step', data: `data-key="${key}" data-id="${x.id}${i}"`, title: esc(s.text), right: timer(x, s) })).join('')}`}</section>`;
+      ${x.steps.map((s, i) => stepRow({ on: ticks[`${x.id}${i}`], open: open === `${x.id}${i}`, more: esc(s.more || ''), data: `data-key="${key}" data-id="${x.id}${i}"`, title: esc(s.text), right: timer(x, s) })).join('')}`}</section>`;
   }).join('') + `<p class="note">Timers ring only while the app is open.</p>${n && ed ? `<button class="btn text wide" data-a="cook-reset" data-key="${key}">Untick all</button>` : ''}`;
 }
 /** Steps in the order to start them. Steps you added yourself follow the ones they stand after. */
@@ -292,9 +324,12 @@ function settle(key, base) {
 }
 actions.step = (d) => {
   const t = (state.cook.ticks[d.key] ||= {}); if (t[d.id]) delete t[d.id]; else t[d.id] = 1;
+  edit.step = null; edit.dish = d.id.replace(/\d+$/, '');
   settle(d.key, COOK[d.key.split(':')[0]].tasks.find((x) => d.id.startsWith(x.id))); commit();
 };
+actions['step-open'] = (d, el) => { edit.step = { key: d.key, id: el.getAttribute('aria-expanded') === 'true' ? '' : d.id }; commit(); };
 actions['task-done'] = (d) => {
+  edit.step = null;
   const s = d.key.split(':')[0], base = COOK[s].tasks.find((x) => x.id === d.t), t = (state.cook.ticks[d.key] ||= {}), ids = task(s, base).steps.map((_, i) => `${base.id}${i}`), done = ids.every((i) => t[i]);
   for (const i of ids) if (done) delete t[i]; else t[i] = 1;
   settle(d.key, base); commit();
@@ -303,10 +338,10 @@ actions['cook-reset'] = (d) => confirmSheet('Untick all?', '', 'Untick', () => {
 actions['task-edit'] = (d) => {
   const k = `${d.s}.${d.t}`, t = task(d.s, COOK[d.s].tasks.find((x) => x.id === d.t));
   sheet(`<h2>Edit</h2>${field('Title', 'title', t.title, 'required')}${t.pack ? '' : area('Ingredients, one per line', 'need', (t.need || []).join('\n'))}
-    ${area('Steps, one per line', 'steps', t.steps.map((s) => s.text + (s.min ? ` [${s.min} min]` : '')).join('\n'), '[20 min] at the end adds a timer.')}<button class="btn">Save</button>
+    ${area('Steps, one per line', 'steps', t.steps.map((s) => s.text + (s.more ? ` | ${s.more}` : '') + (s.min ? ` [${s.min} min]` : '')).join('\n'), 'Text after | is shown as details. [20 min] at the end adds a timer.')}<button class="btn">Save</button>
     ${state.cook.edits[k] ? `<button type="button" class="btn text danger" data-a="task-reset" data-k="${k}">Restore original</button>` : ''}`, (f) => {
     if (!f.title.trim() || !lines(f.steps).length) { toast('Add a title and at least one step'); return false; }
-    state.cook.edits[k] = { title: f.title.trim(), need: lines(f.need || ''), steps: lines(f.steps).map((l) => { const m = /^(.*?)\s*\[(\d+)\s*min\]$/.exec(l); return m && +m[2] > 0 ? { text: m[1], min: +m[2] } : { text: l }; }) };
+    state.cook.edits[k] = { title: f.title.trim(), need: lines(f.need || ''), steps: lines(f.steps).map((l) => { const m = /^(.*?)\s*\[(\d+)\s*min\]$/.exec(l); const timed = m && +m[2] > 0, [text, more] = splitStep(timed ? m[1] : l); return { text, ...(timed ? { min: +m[2] } : {}), ...(more ? { more } : {}) }; }) };
   });
 };
 actions['task-reset'] = (d) => { delete state.cook.edits[d.k]; actions['close-sheet'](); commit(); };
