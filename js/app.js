@@ -1,5 +1,5 @@
-import { $, actions, changes, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast } from './ui.js';
-import { viewToday, viewShop, viewMenu, viewCook } from './views-food.js';
+import { $, actions, changes, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
+import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym } from './views-gym.js';
 import { viewProgress, viewSettings } from './views-more.js';
 
@@ -7,12 +7,23 @@ const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook
 const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
 const app = $('#app'), tabs = $('#tabs');
 let last = '';
+// Every page opens at the top. Only the phone's own back gesture returns to where you were:
+// each visit gets its own id in the browser history, and only visits seen before have one.
+history.scrollRestoration = 'manual';
 const scrolls = {};
+let visit = '';
 
 function render() {
   const [, view = 'today', ...args] = (location.hash || '#/today').split('/');
   const v = VIEWS[view] ? view : 'today', here = location.hash || '#/today';
-  if (last && last !== here) scrolls[last] = scrollY;
+  const moved = last !== here;
+  let top = 0;
+  if (moved) {
+    if (last) scrolls[visit] = leftAt;
+    const known = history.state?.visit;
+    if (known) { visit = known; top = scrolls[known] || 0; } else { visit = uid(); history.replaceState({ visit }, ''); }
+    leaveEdit();
+  }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
   app.innerHTML = VIEWS[v](...args);
@@ -20,16 +31,17 @@ function render() {
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
   afterGym(app);
   if (sel) $(sel, app)?.focus({ preventScroll: true });
-  if (last !== here) scrollTo(0, scrolls[here] && performance.now() - popped < 400 ? scrolls[here] : 0);
-  last = here;
+  if (moved) scrollTo({ top, behavior: 'instant' });
+  last = here; leftAt = scrollY;
   keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run'));
 }
-let popped = -1e9;
-addEventListener('popstate', () => { popped = performance.now(); });
+let leftAt = 0; // last scroll position the person chose, noted before the page is swapped
+addEventListener('scroll', () => { if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
 addEventListener('hashchange', () => { if ($('#sheet').open) closeSheet(); render(); });
 onRedraw(render);
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('#tabs [aria-current]')?.getAttribute('href') === location.hash) scrollTo({ top: 0, behavior: 'smooth' }); // tap the open tab again: back to the top
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (b.tagName !== 'A') e.preventDefault();
   if (b.type === 'submit' && b.form) return; // real submit buttons go through the sheet's own handler
@@ -47,5 +59,5 @@ navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('App updated. Close and open it to see the new version.'); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Updated. Close and reopen the app.'); });
 }

@@ -16,38 +16,62 @@ export const kg = (v) => (Math.round(v * 100) / 100).toString();
 
 /* ---------- icons ---------- */
 const I = {
-  today: '<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/><path d="m9 15.2 2 2 4-4"/>',
-  shop: '<path d="M4 9h16l-1.6 9.2a2.2 2.2 0 0 1-2.2 1.8H7.8a2.2 2.2 0 0 1-2.2-1.8z"/><path d="m8 9 3-5.5M16 9l-3-5.5M9.7 13v3.5M14.3 13v3.5"/>',
-  menu: '<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17.500 21v-7.500M17.500 13.500c-2 0-2.500-2-2.500-5s1-5.500 2.500-5.500z"/>',
-  cook: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 11.500H5M19 11.500h2.500M9 3.500c-1 1.200 1 2 0 3.500M14 3.500c-1 1.200 1 2 0 3.500"/>',
+  today: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+  shop: '<path d="M3 5h2.600l2 10.500h10l2-7.500H6.400"/><circle cx="9.500" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/>',
+  menu: '<path d="M7 3v6.500a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17.500 21v-7.500M17.500 13.500c-2 0-2.500-2-2.500-5s1-5.500 2.500-5.500z"/>',
+  cook: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M8 6.500h8"/>',
   gym: '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
-  gear: '<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2.2"/><circle cx="9" cy="16.5" r="2.2"/>',
+  gear: '<path d="M4 7.500h9M17 7.500h3M4 16.500h3M11 16.500h9"/><circle cx="15" cy="7.500" r="2"/><circle cx="9" cy="16.500" r="2"/>',
   back: '<path d="m14.500 5-7 7 7 7"/>', next: '<path d="m9.500 5 7 7-7 7"/>', edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
-  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', clock: '<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>',
-  out: '<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8.500 8.500"/>', chart: '<path d="M4 19h16M6 15l4-4 3 2.500L19 7"/>', swim: '<path d="M3 17c2 0 2 1.500 4.500 1.500S10 17 12 17s2.500 1.500 4.500 1.500S19 17 21 17M4 13l5-3 3.500 3.200M9 10l3.500-3.500H16"/><circle cx="17.500" cy="11.500" r="1.800"/>',
+  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', out: '<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8.500 8.500"/>', chart: '<path d="M4 19h16M6 15l4-4 3 2.500L19 7"/>',
+  swim: '<path d="M3 17c2 0 2 1.500 4.500 1.500S10 17 12 17s2.500 1.500 4.500 1.500S19 17 21 17M4 13l5-3 3.500 3.200M9 10l3.500-3.500H16"/><circle cx="17.500" cy="11.500" r="1.800"/>',
+  dawn: '<path d="M3 18.500h18M6.500 15a5.500 5.500 0 0 1 11 0M12 4.500V7M4.800 8.800l1.700 1.500M19.200 8.800l-1.700 1.500"/>',
+  apple: '<path d="M12 8.200c-1.500-1.300-6-1.500-6 4 0 4 2.500 7.800 4.500 7.800.7 0 1-.4 1.500-.4s.8.4 1.500.4c2 0 4.500-3.800 4.500-7.800 0-5.500-4.500-5.300-6-4zM12 8.200c0-2 1-3.700 3-4.200"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/>',
+  moon: '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>',
+  flame: '<path d="M12 3c1 3.500 5 5 5 10.500a5 5 0 0 1-10 0c0-2 1-3.200 1.500-4.200.8 1.200 1.500 1.700 2 1.700C11.500 8.500 11 5.500 12 3z"/>',
+  snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>', pill: '<g transform="rotate(-45 12 12)"><rect x="3.500" y="8.500" width="17" height="7" rx="3.500"/><path d="M12 8.500v7"/></g>',
+  steps: '<ellipse cx="8.200" cy="7.500" rx="2.600" ry="4"/><path d="M6.200 14h4a2 2 0 0 1-4 0z"/><ellipse cx="15.800" cy="11" rx="2.600" ry="4"/><path d="M13.800 17.500h4a2 2 0 0 1-4 0z"/>',
+  bed: '<path d="M3 18V6.500M3 14.500h18V18M21 14.500V13a3 3 0 0 0-3-3h-7v4.500"/><circle cx="7" cy="11" r="1.600"/>',
+  scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.800 10.300a6 6 0 0 1 8.400 0l-2.200 2.200h-4z"/>', tape: '<path d="M3 8.500h18v7H3zM7 8.500V12M11 8.500V11M15 8.500V12M18.500 8.500V11"/>',
+  home: '<path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z"/>', eye: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.500"/>', eyeoff: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4.500 19.500l15-15"/>',
+  list: '<path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>', play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', skip: '<path d="M6 6v12l9-6zM18 6v12"/>',
+  loop: '<path d="m17 4 3 3-3 3M20 7H8a4 4 0 0 0-4 4M7 20l-3-3 3-3M4 17h12a4 4 0 0 0 4-4"/>', thermo: '<path d="M14 13.500V5.500a2 2 0 0 0-4 0v8a4 4 0 1 0 4 0zM12 9.500v7"/>', bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-5 7.500V20h-7v-1.500a8.500 8.500 0 0 1-5-7.500zM8 11a4 4 0 0 1 8 0"/>',
+  body: '<circle cx="12" cy="5" r="2"/><path d="M12 8.500V14M7.500 10h9M12 14l-3 6M12 14l3 6"/>', layers: '<path d="m12 4 9 4.500-9 4.500-9-4.500zM3.500 13l8.500 4.300 8.500-4.300"/>', camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/>', save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/>', load: '<path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 19.500h14"/>', box: '<path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/>',
 };
 export const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 export const tick = '<svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.500 12.500 3.700 3.700 7.300-8"/></svg>';
+/** The mark from logo.svg, drawn in the current text colour. */
+export const logo = '<svg class="logo" viewBox="17 23 66 54" role="img" aria-label="Faster Menu"><path fill="currentColor" d="M29 25H81L78.400 38H26.400ZM25.300 43.500H62.300L59.700 56.500H22.700Z"/><path fill="var(--acc)" d="M21.600 62H35.600L33 75H19Z"/></svg>';
 
-/** One tappable line with a tick box. */
-export const checkRow = ({ on, a, data = '', title, sub = '', right = '', cls = '' }) => `
-  <div class="row check ${on ? 'on' : ''} ${cls}">
-    <button class="hit" role="checkbox" aria-checked="${!!on}" data-a="${a}" ${data}><span class="box">${tick}</span>
-      <span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span></button>${right}</div>`;
+/** An icon inside a circle that fills up as things get done. */
+export const ring = (k, n, total) => {
+  const C = 131.95, full = total > 0 && n >= total;
+  return `<span class="ring ${full ? 'full' : ''}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${n ? `<circle class="v" cx="24" cy="24" r="21" stroke-dasharray="${(C * Math.min(1, n / total)).toFixed(1)} ${C}"/>` : ''}</svg>${icon(full ? 'check' : k)}</span>`;
+};
+/** One tappable line with a tick circle in front. */
+export const checkRow = ({ on, a, data = '', title, qty = '', right = '', cls = '' }) => `
+  <div class="row check ${on ? 'on' : ''} ${cls}"><button class="hit" role="checkbox" aria-checked="${!!on}" data-a="${a}" ${data}><span class="box">${tick}</span><span class="t">${title}</span>${qty ? `<span class="q">${qty}</span>` : ''}</button>${right}</div>`;
+/** One line that opens another page. */
 export const linkRow = ({ href, title, sub = '', left = '', right = '' }) => `
-  <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right}${icon('next')}</a>`;
+  <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right ? `<span class="q">${right}</span>` : ''}</a>`;
+export const tile = ({ href = '', a = '', data = '', mark, title }) => (href ? `<a class="tile" href="${href}">${mark}<span>${title}</span></a>` : `<button class="tile" data-a="${a}" ${data}>${mark}<span>${title}</span></button>`);
+export const ib = (k, label, a, data = '', on = false) => `<button class="ib ${on ? 'act' : ''}" data-a="${a}" ${data} aria-label="${label}" ${on ? 'aria-pressed="true"' : ''}>${icon(k)}</button>`;
 export const bar = (n, total) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${total ? (100 * n) / total : 0}%"></i></div>`;
 export const head = (title, { sub = '', back = '', right = '' } = {}) => `
   <header class="top">${back === 'history' ? `<button class="ib" data-a="back" aria-label="Back">${icon('back')}</button>` : back ? `<a class="ib" href="${back}" aria-label="Back">${icon('back')}</a>` : ''}
-  <div class="ttl">${sub ? `<p class="over">${sub}</p>` : ''}<h1>${title}</h1></div>${right}</header>`;
-export const seg = (items, cur) => `<nav class="seg">${items.map(([href, label]) => `<a href="${href}" ${href === cur ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+  <div class="ttl"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</header>`;
+export const seg = (items, cur) => `<nav class="seg">${items.map(([href, label, name]) => `<a href="${href}" aria-label="${name}" ${href === cur ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+/** Seven day buttons: cells = [{ href, top, bottom, on, now }] */
+export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}" class="${c.now ? 'now' : ''} ${c.done ? 'dn' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span>${c.bottom ? `<b>${c.bottom}</b>` : ''}</a>`).join('')}</nav>`;
 
 /* ---------- actions, sheets, messages ---------- */
 export const actions = {};   // data-a   -> click
 export const changes = {};   // data-c   -> value changed
 let redraw = () => {};
 export const onRedraw = (f) => { redraw = f; };
-export const commit = () => { save(); if (saveFailed) toast('Could not save. The phone storage may be full.'); redraw(); };
+export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage may be full.'); redraw(); };
 
 const dlg = $('#sheet');
 let submit = null;
@@ -67,7 +91,7 @@ dlg.addEventListener('submit', async (e) => {
   const ok = await f(Object.fromEntries(new FormData(e.target)), e.target);
   if (ok !== false) { closeSheet(); commit(); }
 });
-export const confirmSheet = (title, text, yes, fn) => sheet(`<h2>${title}</h2><p>${text}</p><div class="btns"><button class="btn danger">${yes}</button><button type="button" class="btn ghost" data-a="close-sheet">Cancel</button></div>`, fn);
+export const confirmSheet = (title, text, yes, fn) => sheet(`<h2>${title}</h2>${text ? `<p>${text}</p>` : ''}<div class="btns"><button class="btn danger">${yes}</button><button type="button" class="btn ghost" data-a="close-sheet">Cancel</button></div>`, fn);
 export const field = (label, name, value = '', attrs = '') => `<label class="fld"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 export const area = (label, name, value = '', hint = '') => `<label class="fld"><span>${label}</span><textarea name="${name}" rows="${Math.min(9, Math.max(3, String(value).split('\n').length + 1))}">${esc(value)}</textarea>${hint ? `<small>${hint}</small>` : ''}</label>`;
 export const select = (label, name, opts, cur) => `<label class="fld"><span>${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;

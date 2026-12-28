@@ -1,10 +1,11 @@
 import { state, exportAll, importAll } from './store.js';
 import * as L from './logic.js';
-import { actions, changes, commit, confirmSheet, esc, fmtShort, head, kg, num, sheet, today, toast } from './ui.js';
+import { actions, changes, commit, confirmSheet, esc, fmtDay, fmtShort, head, icon, kg, logo, num, today, toast } from './ui.js';
+const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
 /* ---------- weight and waist ---------- */
 function chart() {
-  const days = Object.keys(state.weigh).sort(); if (days.length < 2) return '<p class="empty">The chart appears after two weigh-ins.</p>';
+  const days = Object.keys(state.weigh).sort(); if (days.length < 2) return '';
   const avg = L.weeklyAverages(state.weigh), W = 340, H = 190, l = 34, r = 10, t = 12, b = 24;
   const v = Object.values(state.weigh), lo = Math.floor(Math.min(...v) - 0.4), hi = Math.ceil(Math.max(...v) + 0.4), d0 = days[0], span = Math.max(6, L.daysBetween(d0, days.at(-1)));
   const x = (d) => l + ((W - l - r) * L.daysBetween(d0, d)) / span, y = (k) => t + ((H - t - b) * (hi - k)) / (hi - lo);
@@ -16,42 +17,39 @@ function chart() {
     ${grid.map((k) => `<line class="grid" x1="${l}" x2="${W - r}" y1="${y(k)}" y2="${y(k)}"/><text x="${l - 6}" y="${y(k) + 4}" text-anchor="end">${k}</text>`).join('')}
     <text x="${l}" y="${H - 6}">${fmtShort(d0)}</text><text x="${W - r}" y="${H - 6}" text-anchor="end">${fmtShort(days.at(-1))}</text>
     ${days.map((d) => `<circle class="raw" cx="${x(d)}" cy="${y(state.weigh[d])}" r="2.5"/>`).join('')}
-    <polyline class="avg" points="${pts.map((p) => `${p[0]},${p[1]}`).join(' ')}"/>${pts.map((p) => `<circle class="pt" cx="${p[0]}" cy="${p[1]}" r="4.5"/><rect class="hitr" x="${p[0] - 16}" y="${t}" width="32" height="${H - t - b}" data-a="pt" data-text="Week of ${fmtShort(p[2].week)}: ${kg(Math.round(p[2].avg * 10) / 10)} kg average" tabindex="0" role="button" aria-label="Week of ${fmtShort(p[2].week)}"/>`).join('')}</svg>
-    <p class="needs" id="pt">Line: weekly average. Small dots: each weigh-in. Tap a week to see the number.</p>`;
+    <polyline class="avg" points="${pts.map((p) => `${p[0]},${p[1]}`).join(' ')}"/>${pts.map((p) => `<circle class="pt" cx="${p[0]}" cy="${p[1]}" r="4.5"/><rect class="hitr" x="${p[0] - 16}" y="${t}" width="32" height="${H - t - b}" data-a="pt" data-text="${day(p[2].week)}: ${p[2].avg.toFixed(1)} kg" tabindex="0" role="button" aria-label="Week of ${fmtShort(p[2].week)}"/>`).join('')}</svg>
+    <p class="needs" id="pt">Weekly average. Tap a point.</p>`;
 }
 actions.pt = (d) => { document.getElementById('pt').textContent = d.text; };
 export function viewProgress() {
   const t = today(), avg = L.weeklyAverages(state.weigh), fast = L.losingTooFast(state.weigh, t), waist = Object.entries(state.waist).sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  return head('Weight and waist', { back: '#/today' }) + `<section class="card list"><h2>Today</h2>
-    <label class="row inp"><span class="txt"><span class="t">Weight, kg</span><span class="s">3 mornings a week</span></span><input data-c="weigh" data-date="${t}" inputmode="decimal" placeholder="kg" value="${state.weigh[t] ?? ''}"></label>
-    <label class="row inp"><span class="txt"><span class="t">Waist, cm</span><span class="s">Once a week</span></span><input data-c="waist" data-date="${t}" inputmode="decimal" placeholder="cm" value="${state.waist[t] ?? ''}"></label></section>
-    <section class="card"><h2>Weight</h2>${chart()}</section>
-    ${avg.length ? `<section class="card"><h2>By week</h2><table><thead><tr><th>Week of</th><th>Weigh-ins</th><th>Average</th><th>Change</th></tr></thead><tbody>${avg.map((a, i) => { const p = avg[i - 1], c = p ? a.avg - p.avg : null; return `<tr><td>${fmtShort(a.week)}</td><td>${a.n}</td><td>${a.avg.toFixed(1)}</td><td>${c === null ? '' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c).toFixed(1)}`}</td></tr>`; }).reverse().join('')}</tbody></table></section>` : ''}
-    ${waist.length ? `<section class="card"><h2>Waist</h2><table><tbody>${waist.map(([d, v]) => `<tr><td>${fmtShort(d)}</td><td>${kg(v)} cm</td></tr>`).join('')}</tbody></table></section>` : ''}
-    <section class="card list"><h2>Eat more</h2><p class="needs">${fast ? 'You lost more than 0.7 kg a week for two weeks. Your plan says to move to 2,200 kcal.' : 'Your plan says to move to 2,200 kcal if you lose more than 0.7 kg a week for two weeks, or if you feel weak or dizzy. If the dizziness does not go away, see a doctor.'}</p>
-    <div class="row"><span class="txt"><span class="t">Eat 2,200 kcal</span></span><button class="pill ${state.eatMore ? 'warn' : ''}" aria-pressed="${state.eatMore}" data-a="eatmore">${state.eatMore ? 'On' : 'Off'}</button></div></section>`;
+  const cell = (ic, c, v, unit, label) => `<label class="cell">${icon(ic)}<input data-c="${c}" data-date="${t}" inputmode="decimal" placeholder="–" value="${v ?? ''}" aria-label="${label}"><span>${unit}</span></label>`;
+  return head('Weight', { back: '#/today' }) + `<section class="cells two">${cell('scale', 'weigh', state.weigh[t], 'kg today', 'Weight today in kg')}${cell('tape', 'waist', state.waist[t], 'cm waist', 'Waist today in cm')}</section>${chart()}
+    ${avg.length ? `<section class="list"><h2>Weeks</h2><table>${avg.map((a, i) => { const p = avg[i - 1], c = p ? a.avg - p.avg : null; return `<tr><td>${day(a.week)}</td><td><b>${a.avg.toFixed(1)} kg</b></td><td>${c === null ? '' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c).toFixed(1)}`}</td></tr>`; }).reverse().join('')}</table></section>` : ''}
+    ${waist.length ? `<section class="list"><h2>Waist</h2><table>${waist.map(([d, v]) => `<tr><td>${day(d)}</td><td><b>${kg(v)} cm</b></td></tr>`).join('')}</table></section>` : ''}
+    <section class="list"><div class="row"><button class="hit" role="switch" aria-checked="${state.eatMore}" data-a="eatmore"><span class="t">Eat 2,200 kcal</span><span class="sw"></span></button></div></section>
+    <p class="note">${fast ? '<b>You are losing too fast.</b> ' : ''}Turn on if you lose over 0.7 kg a week for 2 weeks, or feel weak or dizzy. If dizziness stays, see a doctor.</p>`;
 }
 actions.eatmore = () => { state.eatMore = !state.eatMore; commit(); };
 changes.waist = (el) => { const v = num(el.value); if (v === null) delete state.waist[el.dataset.date]; else if (v < 40 || v > 250) toast('That number looks wrong'); else state.waist[el.dataset.date] = v; commit(); };
 
 /* ---------- settings ---------- */
 export function viewSettings() {
-  return head('Settings', { back: '#/today' }) + `<section class="card"><h2>Start date</h2><label class="fld"><span>First Monday</span><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"></label><button class="btn small" data-a="set-start">Save</button></section>
-    <section class="card"><h2>Backup</h2><p>Everything is stored only on this phone. If you delete the app or lose the phone, it is gone. Save a backup file to iCloud Drive now and then.</p><p class="note">${state.lastBackup ? `Last backup: ${fmtShort(state.lastBackup)}` : 'No backup yet.'}</p>
-    <div class="btns"><button class="btn" data-a="backup">Save a backup</button><label class="btn ghost filebtn">Load a backup<input type="file" accept=".json,application/json" data-c="restore"></label></div></section>
-    <section class="card"><h2>Go back to the original plan</h2><p>Removes your edits to the shopping lists, meals and cooking steps. Ticks, weight and gym stay.</p><button class="btn ghost" data-a="reset-food">Reset menu and lists</button></section>
-    <section class="card"><h2>About</h2><p>Gym programs follow <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a>. The drawings and notes were made for this app. This is a plan tracker, not medical advice.</p></section>`;
+  return head('Settings', { back: '#/today' }) + `<section class="list"><h2>First Monday</h2><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}" aria-label="First Monday"><button class="btn small" data-a="set-start">Save</button></div></section>
+    <section class="list"><h2>Backup${state.lastBackup ? `<span class="q">${day(state.lastBackup)}</span>` : ''}</h2><div class="btns two"><button class="btn ghost" data-a="backup">${icon('save')} Save</button><label class="btn ghost filebtn">${icon('load')} Load<input type="file" accept=".json,application/json" data-c="restore" aria-label="Load a backup"></label></div><p class="note">Your data is only on this phone.</p></section>
+    <section class="list"><button class="btn text danger wide" data-a="reset-food">Restore original menu and lists</button></section>
+    <footer>${logo}<p>Gym programs: <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>Not medical advice</p></footer>`;
 }
-actions['reset-food'] = () => confirmSheet('Reset menu and lists?', 'Your edits and the items you added to the shopping lists are removed.', 'Reset', () => { state.mealEdits = {}; state.cook.edits = {}; Object.assign(state.shop, { edits: {}, removed: {}, custom: [] }); });
+actions['reset-food'] = () => confirmSheet('Restore original?', 'Your edits to meals, lists and cooking are removed.', 'Restore', () => { state.mealEdits = {}; state.cook.edits = {}; Object.assign(state.shop, { edits: {}, removed: {}, custom: [] }); });
 actions.backup = async () => {
   const name = `faster-menu-${today()}.json`, file = new File([await exportAll()], name, { type: 'application/json' });
   try {
     if (navigator.canShare?.({ files: [file] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-    state.lastBackup = today(); commit(); toast('Backup made');
-  } catch (e) { if (e.name !== 'AbortError') toast('The backup could not be saved'); }
+    state.lastBackup = today(); commit(); toast('Saved');
+  } catch (e) { if (e.name !== 'AbortError') toast('Not saved'); }
 };
 changes.restore = async (el) => {
   const f = el.files[0]; if (!f) return; const text = await f.text(); el.value = '';
-  confirmSheet('Load this backup?', `Everything in the app now is replaced by ${esc(f.name)}.`, 'Replace', async () => { try { await importAll(text); toast('Backup loaded'); } catch { toast('This is not a Faster Menu backup file'); } });
+  confirmSheet('Load backup?', `Replaces everything with ${esc(f.name)}.`, 'Replace', async () => { try { await importAll(text); toast('Loaded'); } catch { toast('Not a backup file'); } });
 };

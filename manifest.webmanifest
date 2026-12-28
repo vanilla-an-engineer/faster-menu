@@ -1,2 +1,2 @@
-{ "name": "Faster Menu", "short_name": "Faster Menu", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#EEF2EE", "theme_color": "#1B7F4E",
+{ "name": "Faster Menu", "short_name": "Faster Menu", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#101315", "theme_color": "#101315",
   "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

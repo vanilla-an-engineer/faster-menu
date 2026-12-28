@@ -43,7 +43,7 @@ export const MENU = [
       ['Reheat the burger and rice until steaming hot.', 'Slice the burger over the rice and add the veg.'], 'wed'),
     shake('Cocoa banana', '1 banana', ['1–2 tsp unsweetened cocoa']),
     m('Beef and broccoli stir-fry, noodles', ['150 g beef strips', '1 broccoli', '30 g noodles', '2 tsp oil', 'Soy sauce, garlic'],
-      ['Cook fresh today, about 10 minutes. See Cook → Thursday.'], 'thu'),
+      ['Cook fresh, 10 minutes.'], 'thu'),
   ],
   [ // Friday
     m('Wrap with 2 eggs and 60 g ham', ['1 wrap', '2 eggs', '60 g ham'], ['Scramble or fry the eggs for 2–3 minutes.', 'Fill the wrap with the eggs and ham, then roll.']),
@@ -57,7 +57,7 @@ export const MENU = [
     m('Protein pancakes', ['2 eggs', '1 banana', '40 g oats', '1 scoop protein powder'], ['Blend everything into a batter.', 'Fry small pancakes in a non-stick pan on medium heat, 1–2 minutes each side.']),
     m('150 g cottage cheese, tomatoes', ['150 g cottage cheese', 'Tomatoes', 'Pepper'], ['Slice the tomatoes over the cottage cheese.']),
     m('Beef burger, 250 g potatoes, pickles', ['1 beef burger (200 g mince), thawed', '250 g potatoes', 'Pickles', '2 tsp oil'],
-      ['Cook the potatoes fresh. See Cook → Saturday.', 'Reheat the burger until steaming hot. Serve with pickles.'], 'sat'),
+      ['Cook the potatoes fresh.', 'Reheat the burger until steaming hot. Serve with pickles.'], 'sat'),
     shake('Cherry', 'Handful of frozen cherries'),
     m('Chicken curry, 30 g rice, peppers', ['Smaller curry box, thawed', '30 g dry rice, cooked today', 'Peppers'], ['Reheat the curry until steaming hot.', 'Serve with the fresh rice and sliced peppers.'], 'sat'),
   ],
@@ -67,12 +67,23 @@ export const MENU = [
     shake('Orange', '1 orange'),
     m('Chicken curry, 70 g rice, salad', ['Bigger curry box, thawed', '70 g dry rice, cooked on Saturday', 'Salad'], ['Reheat the curry and rice until steaming hot. Serve with salad.'], 'sat'),
     m('Small chicken wrap', ['100 g paprika chicken, thawed', '1 wrap', 'Salad'], ['Heat the chicken until steaming hot, fill the wrap and roll.'], 'wed'),
-    m('Pork, 125 g potatoes, sauerkraut', ['150 g pork tenderloin, thawed', '125 g potatoes', 'Sauerkraut', '2 tsp oil'], ['Cook fresh in the oven. See Cook → Sunday dinner.'], 'sunfresh'),
+    m('Pork, 125 g potatoes, sauerkraut', ['150 g pork tenderloin, thawed', '125 g potatoes', 'Sauerkraut', '2 tsp oil'], ['Cook fresh in the oven, 40 minutes.'], 'sunfresh'),
   ],
 ];
 
+// Short title and one-line detail for every meal, so a day reads at a glance.
+export const SHORT = [
+  [['Omelette', '3 eggs, tomato, 2 rye bread'], ['Banana shake', ''], ['Chicken and rice', 'Cucumber'], ['2 boiled eggs', 'Cucumber'], ['Beef chilli', '30 g rice']],
+  [['Protein oats', '60 g oats, berries'], ['Turkey on rye', '80 g turkey, 1 bread'], ['Chilli wrap', 'Salad'], ['Mango shake', ''], ['Chicken thighs', 'Potatoes, carrots']],
+  [['Scrambled eggs', '3 eggs, tomato, 2 toast'], ['Berry shake', ''], ['Chicken pasta', 'Tomato sauce'], ['Turkey, carrots', '80 g turkey'], ['Turkey burger', 'Wedges, big salad']],
+  [['Skyr and oats', '250 g skyr, 40 g oats, berries'], ['Edamame', '150 g'], ['Burger rice bowl', 'Turkey burger, 70 g rice'], ['Cocoa banana shake', ''], ['Beef stir-fry', 'Broccoli, noodles']],
+  [['Egg and ham wrap', '2 eggs, 60 g ham'], ['Pear shake', ''], ['Lentil chicken soup', '1 rye bread'], ['2 boiled eggs', '1 rice cake'], ['Chicken kebab', 'Half pita, big salad, garlic yoghurt']],
+  [['Protein pancakes', '2 eggs, banana, 40 g oats'], ['Cottage cheese', '150 g, tomatoes'], ['Beef burger', '250 g potatoes, pickles'], ['Cherry shake', ''], ['Chicken curry', '30 g rice, peppers']],
+  [['Eggs in tomato sauce', '3 eggs, 1 bread'], ['Orange shake', ''], ['Chicken curry', '70 g rice, salad'], ['Chicken wrap', '100 g chicken'], ['Pork and potatoes', 'Sauerkraut']],
+];
+
 export const PORTIONS = {
-  intro: 'About 1,950 kcal and 165 g protein a day. Weights are raw or dry. No fish, no mushrooms.',
+  intro: '1,950 kcal, 165 g protein a day. Raw or dry weight. No fish, no mushrooms.',
   rows: [
     ['Shake', '1 scoop protein, 250 ml unsweetened soy milk, fruit'],
     ['Lunch', '200 g lean meat, 70 g rice or pasta or 250 g potatoes, veg, 2 tsp oil'],
@@ -98,7 +109,7 @@ export const TRIPS = {
   ] },
   wed: { name: 'Wednesday', covers: 'Wednesday dinner to Sunday', items: [
     i('w1', 0, 'Potatoes', '500 g', 'Wed, Sat, Sun'), i('w2', 0, 'Broccoli', '2', 'Thu stir-fry'), i('w3', 0, 'Peppers', '4', 'Kebab, curry'),
-    i('w4', 0, 'Onions', '3', 'Curry, soup'), i('w5', 0, 'Tomatoes', 'About 6', 'Salads, Sat snack'), i('w6', 0, 'Salad', '2 bags', 'Wed to Sun'),
+    i('w4', 0, 'Onions', '3', 'Curry, soup'), i('w5', 0, 'Tomatoes', '6', 'Salads, Sat snack'), i('w6', 0, 'Salad', '2 bags', 'Wed to Sun'),
     i('w7', 0, 'Bananas', '2', 'Thu shake, Sat pancakes'), i('w8', 0, 'Pear', '1', 'Fri shake'), i('w9', 0, 'Orange', '1', 'Sun shake'),
     i('w10', 1, 'Chicken breast', '800 g', 'Curry, soup, kebab, wrap'), i('w11', 1, 'Turkey mince', '350 g', 'Wed and Thu burgers'),
     i('w12', 1, 'Lean beef mince', '200 g', 'Sat burger'), i('w13', 1, 'Beef strips', '150 g', 'Thu stir-fry'),
@@ -123,32 +134,32 @@ export const STOCK = [
 // step: text, optional timer in minutes
 const t = (text, min) => (min ? { text, min } : { text });
 export const COOK = {
-  sun: { name: 'Sunday cooking', day: 6, time: 'About 1 hour', for: 'Monday to Wednesday', tasks: [
-    { id: 'a', title: 'Roast potatoes and carrots', need: ['125 g potatoes', '3 carrots'], steps: [t('Heat the oven to 200 °C.'), t('Cut the potatoes and 3 carrots into even pieces. Put them on a tray.'), t('Roast for 35–40 minutes.', 35)] },
-    { id: 'b', title: 'Bake the chicken', need: ['400 g chicken breast', '150 g chicken thighs', 'Paprika, salt, pepper'], steps: [t('Season the breast and thighs.'), t('Bake for 20–30 minutes in the same oven.', 20), t('Check: 75 °C in the thickest part. If not, 5 more minutes.')] },
-    { id: 'c', title: 'Beef and bean chilli', need: ['1 onion, garlic', '350 g beef mince', '1 can tomatoes', '1 can beans', 'Cumin, chilli, paprika'], steps: [t('Fry the chopped onion, garlic and mince until the meat is brown.'), t('Add the tomatoes, drained beans and spices.'), t('Simmer for 25 minutes.', 25)] },
-    { id: 'd', title: 'Rice and eggs', need: ['100 g rice', '2 eggs'], steps: [t('Boil 100 g rice as the packet says.'), t('Boil 2 eggs for 10 minutes, then cool in cold water.', 10)] },
-    { id: 'p', title: 'Pack the boxes', pack: true, steps: [t('Monday lunch: half the breast, 70% of the rice'), t('Monday dinner: 40% of the chilli, rest of the rice'), t('Tuesday lunch: 60% of the chilli'), t('Tuesday dinner: thighs, potatoes, carrots'), t('Wednesday lunch: rest of the breast'), t('Everything in the fridge within 1–2 hours')] },
+  sun: { name: 'Sunday', day: 6, time: '1 h', tasks: [
+    { id: 'a', title: 'Potatoes, carrots', need: ['125 g potatoes', '3 carrots'], steps: [t('Oven 200 °C'), t('Cut, put on a tray'), t('Roast 35–40 min', 35)] },
+    { id: 'b', title: 'Chicken', need: ['400 g breast', '150 g thighs', 'Paprika, salt, pepper'], steps: [t('Season'), t('Bake 20–30 min, same oven', 20), t('Check 75 °C inside')] },
+    { id: 'c', title: 'Chilli', need: ['350 g beef mince', '1 onion, garlic', '1 can tomatoes', '1 can beans', 'Cumin, chilli, paprika'], steps: [t('Fry onion, garlic, mince'), t('Add tomatoes, beans, spices'), t('Simmer 25 min', 25)] },
+    { id: 'd', title: 'Rice, eggs', need: ['100 g rice', '2 eggs'], steps: [t('Boil the rice'), t('Boil the eggs 10 min', 10)] },
+    { id: 'p', title: 'Pack', pack: true, steps: [t('Mon lunch: half the breast, 70% rice'), t('Mon dinner: 40% chilli, rest of rice'), t('Tue lunch: 60% chilli'), t('Tue dinner: thighs, potatoes, carrots'), t('Wed lunch: rest of the breast'), t('In the fridge within 1–2 h')] },
   ] },
-  wed: { name: 'Wednesday cooking', day: 2, time: 'About 1.5 hours', for: 'Wednesday dinner to Sunday', tasks: [
-    { id: 'a', title: 'Potato wedges', need: ['125 g potatoes'], steps: [t('Heat the oven to 200 °C and cut the potatoes into wedges.'), t('Bake for 35–40 minutes.', 35)] },
-    { id: 'b', title: 'Three burgers', need: ['350 g turkey mince', '200 g beef mince', 'Salt, pepper'], steps: [t('Shape one 150 g turkey burger (Wed), one 200 g turkey (Thu) and one 200 g beef (Sat).'), t('Fry for 5–7 minutes on the first side.', 5), t('Turn and fry 5–7 minutes on the other side.', 5), t('Check: 75 °C in the middle.')] },
-    { id: 'c', title: 'Chicken curry', need: ['1 onion', '350 g chicken', 'Curry powder', '200 ml light coconut milk'], steps: [t('Fry the chopped onion, diced chicken and curry powder.'), t('Add the coconut milk and simmer for 15 minutes.', 15)] },
-    { id: 'd', title: 'Lentil chicken soup', need: ['60 g red lentils', '200 g chicken', '1 carrot', '1 onion', '500 ml stock'], steps: [t('Cut the chicken, carrot and onion into small pieces.'), t('Put everything in a pot and simmer for 20 minutes.', 20)] },
-    { id: 'e', title: 'Paprika chicken', need: ['250 g chicken', 'Paprika'], steps: [t('Cut into strips and season with paprika.'), t('Fry for 8–10 minutes.', 8), t('Split: 150 g for the kebab, 100 g for the wrap.')] },
-    { id: 'f', title: 'Rice for Thursday', need: ['70 g rice'], steps: [t('Boil 70 g rice as the packet says.')] },
-    { id: 'p', title: 'Fridge', pack: true, steps: [t('Burgers for Wednesday and Thursday'), t('Soup'), t('Kebab chicken (150 g)'), t('Thursday rice')] },
-    { id: 'q', title: 'Freezer', pack: true, steps: [t('Curry in 2 boxes: smaller for Saturday, bigger for Sunday'), t('Beef burger'), t('Wrap chicken (100 g)'), t('Raw pork')] },
+  wed: { name: 'Wednesday', day: 2, time: '1.5 h', tasks: [
+    { id: 'a', title: 'Wedges', need: ['125 g potatoes'], steps: [t('Oven 200 °C, cut wedges'), t('Bake 35–40 min', 35)] },
+    { id: 'b', title: 'Burgers', need: ['350 g turkey mince', '200 g beef mince', 'Salt, pepper'], steps: [t('Shape: 150 g turkey (Wed), 200 g turkey (Thu), 200 g beef (Sat)'), t('Fry 5–7 min', 5), t('Turn, fry 5–7 min', 5), t('Check 75 °C inside')] },
+    { id: 'c', title: 'Curry', need: ['350 g chicken', '1 onion', 'Curry powder', '200 ml light coconut milk'], steps: [t('Fry onion, chicken, curry powder'), t('Add coconut milk, simmer 15 min', 15)] },
+    { id: 'd', title: 'Soup', need: ['60 g red lentils', '200 g chicken', '1 carrot', '1 onion', '500 ml stock'], steps: [t('Cut everything small'), t('Simmer all 20 min', 20)] },
+    { id: 'e', title: 'Paprika chicken', need: ['250 g chicken', 'Paprika'], steps: [t('Cut strips, season'), t('Fry 8–10 min', 8), t('Split: 150 g kebab, 100 g wrap')] },
+    { id: 'f', title: 'Rice for Thursday', need: ['70 g rice'], steps: [t('Boil the rice')] },
+    { id: 'p', title: 'Fridge', pack: true, steps: [t('Burgers for Wed and Thu'), t('Soup'), t('Kebab chicken, 150 g'), t('Thursday rice')] },
+    { id: 'q', title: 'Freezer', pack: true, steps: [t('Curry: small box Sat, big box Sun'), t('Beef burger'), t('Wrap chicken, 100 g'), t('Raw pork')] },
   ] },
-  thu: { name: 'Thursday stir-fry', day: 3, time: '10 minutes', for: 'Thursday dinner', fresh: true, tasks: [
-    { id: 'a', title: 'Beef and broccoli stir-fry', need: ['150 g beef strips', '1 broccoli', '30 g noodles', '2 tsp oil', 'Soy sauce, garlic'], steps: [t('Boil the noodles as the packet says.'), t('Fry the beef in hot oil for 2–3 minutes. Take it out.'), t('Fry the broccoli and garlic with a splash of water for 4–5 minutes.', 4), t('Put the beef and noodles back in, add soy sauce and mix.')] },
+  thu: { name: 'Beef stir-fry', day: 3, time: '10 min', fresh: true, tasks: [
+    { id: 'a', title: 'Stir-fry', need: ['150 g beef strips', '1 broccoli', '30 g noodles', '2 tsp oil', 'Soy sauce, garlic'], steps: [t('Boil the noodles'), t('Fry beef 2–3 min, take out'), t('Fry broccoli, garlic 4–5 min', 4), t('Mix all, add soy sauce')] },
   ] },
-  sat: { name: 'Saturday potatoes and rice', day: 5, time: 'About 40 minutes', for: 'Saturday and Sunday', fresh: true, tasks: [
-    { id: 'a', title: 'Potatoes for the burger', need: ['250 g potatoes'], steps: [t('Heat the oven to 200 °C and cut the potatoes.'), t('Roast for 35–40 minutes. Or boil them for about 20.', 35)] },
-    { id: 'b', title: 'Rice for two days', need: ['100 g rice'], steps: [t('Boil 100 g rice.'), t('Keep 30 g (dry weight) for tonight. Chill the other 70 g for Sunday.')] },
+  sat: { name: 'Potatoes, rice', day: 5, time: '40 min', fresh: true, tasks: [
+    { id: 'a', title: 'Potatoes', need: ['250 g potatoes'], steps: [t('Oven 200 °C, cut'), t('Roast 35–40 min', 35)] },
+    { id: 'b', title: 'Rice', need: ['100 g rice'], steps: [t('Boil the rice'), t('30 g tonight, 70 g in the fridge for Sun')] },
   ] },
-  sunfresh: { name: 'Sunday dinner', day: 6, time: '40 minutes', for: 'Sunday dinner', fresh: true, tasks: [
-    { id: 'a', title: 'Pork and potatoes', need: ['150 g pork tenderloin', '125 g potatoes', 'Sauerkraut', '2 tsp oil'], steps: [t('Heat the oven to 200 °C. Put the cut potatoes in for 35–40 minutes.', 35), t('After 15 minutes, add the seasoned pork for 20–25 minutes.', 20), t('Check: 75 °C in the middle. Rest it 5 minutes.', 5), t('Serve with the sauerkraut.')] },
+  sunfresh: { name: 'Pork, potatoes', day: 6, time: '40 min', fresh: true, tasks: [
+    { id: 'a', title: 'Oven 200 °C', need: ['150 g pork tenderloin', '125 g potatoes', 'Sauerkraut', '2 tsp oil'], steps: [t('Potatoes in, 35–40 min', 35), t('After 15 min: pork in, 20–25 min', 20), t('Check 75 °C, rest 5 min', 5), t('Serve with sauerkraut')] },
   ] },
 };
 
@@ -158,4 +169,4 @@ export const THAW = {
   5: ['Bigger curry box', 'Wrap chicken', 'Raw pork'],
 };
 
-export const SAFETY = ['Cook chicken, burgers and pork to 75 °C.', 'Chill food within 1–2 hours.', 'Eat rice the next day.', 'Reheat once, until steaming hot.'];
+export const SAFETY = [['thermo', '75 °C inside', 'chicken, burgers, pork'], ['snow', 'Chill in 1–2 h', 'all cooked food'], ['bowl', 'Rice: next day', 'no later'], ['loop', 'Reheat once', 'steaming hot']];
