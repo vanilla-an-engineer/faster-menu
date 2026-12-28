@@ -79,7 +79,7 @@ export function solve(pose) {
   // arms
   for (const s of ['R', 'L']) {
     const k = s === 'R' ? 1 : -1, a = typeof pose['arm' + s] === 'function' ? pose['arm' + s](j, k) : pose['arm' + s], base = j['sh' + s];
-    const aim = norm(a.ua || sub(a.to, base)), up = Math.max(0, dot(aim, j.C.u)); // the shoulder blade goes along
+    const aim = norm(a.ua || sub(a.to, base)), up = Math.max(0, (dot(aim, j.C.u) + 0.35) / 1.35); // the shoulder blade goes along
     const sh = add(add(add(base, j.C.u, 4 * up), j.C.r, -2.5 * k * up), j.C.f, 2.5 * Math.max(0, dot(aim, j.C.f))); j['sh' + s] = sh;
     // the hand: closed around a bar square to it, or flat with a given palm
     const grip = (W, X) => { // thumb direction, hand direction and palm for a forearm along W
@@ -88,8 +88,8 @@ export function solve(pose) {
       const sign = a.ax === 'n' || a.sg ? 1 : a.th ? (dot(ax, a.th) >= 0 ? 1 : -1) : dot(ax, Fs) + 0.55 * dot(ax, mul(X, a.sup ? k : -k)) >= 0 ? 1 : -1, T0 = mul(ax, sign), D = side(W, T0), T = side(T0, D); return { D, T, N: mul(cross(T, D), k) };
     };
     const reach = a.open ? [0, 0] : [HAND.d, HAND.n]; let el, wr, F, g;
-    if (a.ua) {
-      const U = norm(a.ua), W = norm(a.fa); el = add(sh, U, LEN.ua); wr = add(el, W, LEN.wrist); F = len(perp(W, U)) > 0.12 ? side(W, U) : side(a.front || j.C.f, U, j.C.u); g = grip(W, norm(cross(U, F)));
+    if (a.ua) { // an almost straight arm keeps the side its elbow bends to
+      const U = norm(a.ua), W = norm(a.fa); el = add(sh, U, LEN.ua); wr = add(el, W, LEN.wrist); F = side(add(perp(W, U), side(a.front || j.C.f, U, j.C.u), a.front ? 0.12 : len(perp(W, U)) > 0.12 ? 0 : 0.12), U); g = grip(W, norm(cross(U, F)));
     } else {
       let t = add(a.to, norm(sub(a.to, sh)), -reach[0]), q;
       for (let r = 0; r < 7; r++) { q = twoBones(sh, t, LEN.ua, LEN.wrist, a.pole || [-1, -0.3, 0.3 * k]); F = mul(q.p, -1); const U = norm(sub(q.mid, sh)), W = norm(sub(q.end, q.mid)); g = grip(W, norm(cross(U, side(F, U)))); if (!a.open) t = add(add(a.to, g.D, -reach[0]), g.N, -reach[1]); else t = a.to; }

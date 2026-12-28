@@ -52,7 +52,7 @@ pushup-diamond|Diamond push-up|triceps|Bodyweight|pushup-diamond|diamond-push-up
 skull-db|Decline dumbbell triceps extension|triceps|Dumbbells, decline bench|skull-db|decline-dumbbell-triceps-extension|Upper arms stay still. Lower the dumbbells beside your head, then straighten.
 captain|Captain's chair leg and hip raise|core|Captain's chair|captain|captains-chair-leg-and-hip-raise|Forearms on the pads. Raise your knees and curl your hips up. Don't swing.
 squat-sumo|Barbell sumo squat|legs|Barbell, rack|squat-sumo|barbell-sumo-squat|Wide stance, toes out. Knees follow your toes as you sit down.
-lunge-side|Dumbbell side lunge|legs|Dumbbells|lunge-side|dumbbell-side-lunge|Step out wide and sit into that hip while the other leg stays straight. Both sides.
+lunge-side|Dumbbell side lunge|legs|Dumbbell|lunge-side|dumbbell-side-lunge|Hold one dumbbell at your chest. Step out wide and sit into that hip while the other leg stays straight. Both sides.
 thrust-one-db|Weighted one-leg hip thrust|glutes|Dumbbell, bench|thrust-one-db|weighted-one-leg-hip-thrust|Upper back on the bench, weight on your hips, one leg lifted. Push your hips up until level.
 rollout|Wheel rollout|core|Ab wheel|rollout|wheel-rollout|Start on your knees. Roll out only as far as you can keep your lower back from sagging.
 chop|Cable wood chop|core|Cable machine|chop|cable-wood-chop|Pull from high on one side to low on the other, arms almost straight. Both sides.
