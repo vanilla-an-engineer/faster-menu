@@ -12,8 +12,8 @@ const blank = () => ({
   cook: { ticks: {}, edits: {}, run: {} },
   thaw: {}, timers: [], habits: {}, weigh: {}, waist: {},
   sport: ['', 'Swim', '', 'Walk', '', 'Swim', ''], sportLog: [],
-  gym: { program: 'b1', done: 0, deload: false, edits: {}, custom: [], log: [], active: null },
-  ex: { custom: {}, edits: {}, photos: {} },
+  gym: { program: 'b1', done: 0, deload: false, edits: {}, custom: [], log: [], active: null, steps: {}, bars: {} },
+  ex: { custom: {}, edits: {}, photos: {}, notes: {} },
 });
 const merge = (base, saved) => {
   if (!saved || typeof saved !== 'object') return base;

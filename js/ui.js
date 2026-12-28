@@ -24,7 +24,7 @@ const I = {
   gym: '<path d="M7 7v10M17 7v10M4 9.500v5M20 9.500v5M7 12h10"/>',
   gear: '<path d="M10.6 3.1L13.4 3.1L13.7 5.5L15.4 6.2L17.3 4.7L19.3 6.7L17.8 8.6L18.5 10.3L20.9 10.6L20.9 13.4L18.5 13.7L17.8 15.4L19.3 17.3L17.3 19.3L15.4 17.8L13.7 18.5L13.4 20.9L10.6 20.9L10.3 18.5L8.6 17.8L6.7 19.3L4.7 17.3L6.2 15.4L5.5 13.7L3.1 13.4L3.1 10.6L5.5 10.3L6.2 8.6L4.7 6.7L6.7 4.7L8.6 6.2L10.3 5.5z"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="m14.500 5-7 7 7 7"/>', next: '<path d="m9.500 5 7 7-7 7"/>', edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
-  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  up: '<path d="m6 14 6-6 6 6"/>', down: '<path d="m6 10 6 6 6-6"/>', minus: '<path d="M5 12h14"/>', more: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.800"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500c0 3 1.500 4.500 3.700 4.500M16 5.500h3.500c0 3-1.500 4.500-3.700 4.500M12 13v4M8.500 20h7M10 17h4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', out: '<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8.500 8.500"/>', chart: '<path d="M4 19h16M6 15l4-4 3 2.500L19 7"/>',
   swim: '<path d="M3 17c2 0 2 1.500 4.500 1.500S10 17 12 17s2.500 1.500 4.500 1.500S19 17 21 17M4 13l5-3 3.500 3.200M9 10l3.500-3.500H16"/><circle cx="17.500" cy="11.500" r="1.800"/>',
   dawn: '<path d="M3 18.500h18M6.500 15a5.500 5.500 0 0 1 11 0M12 4.500V7M4.800 8.800l1.700 1.500M19.200 8.800l-1.700 1.500"/>',
@@ -142,9 +142,12 @@ function beep() {
 export function startTimer(label, sec, id = uid()) {
   wakeAudio();
   state.timers = state.timers.filter((t) => t.id !== id);
-  state.timers.push({ id, label, end: Date.now() + sec * 1000 });
+  state.timers.push({ id, label, sec, end: Date.now() + sec * 1000 });
   save(); drawTimers();
 }
+export const dropTimer = (id) => { state.timers = state.timers.filter((t) => t.id !== id); };
+let ticking = () => {};
+export const onTick = (f) => { ticking = f; }; // the workout screen updates its own clock and rest
 const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : Math.floor(s / 60)) + `:${String(s % 60).padStart(2, '0')}`;
 export function drawTimers() {
   const el = $('#timers'), now = Date.now();
@@ -154,17 +157,18 @@ export function drawTimers() {
   if (keep.length !== state.timers.length) { state.timers = keep; save(); }
   for (const t of state.timers) if (!t.rang && now >= t.end) { t.rang = true; rang = true; }
   if (rang) { beep(); navigator.vibrate?.([200, 100, 200]); save(); }
-  el.innerHTML = state.timers.map((t) => {
+  const run = document.body.classList.contains('run'), shown = state.timers.filter((t) => !(run && t.id === 'rest'));
+  el.innerHTML = shown.map((t) => {
     const left = Math.max(0, Math.ceil((t.end - now) / 1000));
     return `<div class="tm ${left ? '' : 'done'}" ${left ? '' : 'role="alert"'}><span class="tl">${esc(t.label)}</span><b>${left ? clock(left) : 'Done'}</b>
       ${left ? '' : `<button data-a="timer-more" data-id="${t.id}">+5 min</button>`}<button class="ib" data-a="timer-stop" data-id="${t.id}" aria-label="Stop timer">${icon('x')}</button></div>`;
   }).join('');
-  document.body.classList.toggle('has-timers', state.timers.length > 0);
+  document.body.classList.toggle('has-timers', shown.length > 0); ticking();
 }
 actions['timer-start'] = (d) => startTimer(d.label, +d.min * 60);
 actions['timer-stop'] = (d) => { state.timers = state.timers.filter((t) => t.id !== d.id); save(); drawTimers(); };
 actions['timer-more'] = (d) => { const t = state.timers.find((x) => x.id === d.id); if (t) { t.end = Date.now() + 300000; delete t.rang; save(); drawTimers(); } };
-setInterval(() => { if (state.timers.length) drawTimers(); }, 500);
+setInterval(() => { if (state.timers.length) drawTimers(); else ticking(); }, 500);
 
 /* ---------- keep the screen on while cooking or training ---------- */
 let lock = null, want = false;

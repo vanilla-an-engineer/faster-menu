@@ -1,6 +1,6 @@
 import { $, actions, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
 import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
-import { viewGym, afterGym } from './views-gym.js';
+import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
 
 const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, settings: viewSettings };
@@ -22,7 +22,7 @@ function render() {
     if (last) scrolls[visit] = leftAt;
     const known = history.state?.visit;
     if (known) { visit = known; top = scrolls[known] || 0; } else { visit = uid(); history.replaceState({ visit }, ''); }
-    leaveEdit();
+    leaveEdit(); leaveGym();
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
@@ -31,10 +31,11 @@ function render() {
   next.innerHTML = VIEWS[v](...args);
   if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
   app.replaceChildren(next.content);
+  document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
   if (v !== 'settings') tab = v === 'progress' || v === 'week' ? 'today' : v;
   const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
-  afterGym(app);
+  afterGym(app); drawTimers();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY;
