@@ -1646,7 +1646,6 @@ export const W = {
   'next': ['als Nächstes', 'следующая'],
   '{n} of {m} sets done': ['{n} von {m} Sätzen geschafft', 'сделано подходов: {n} из {m}'],
   'Continue': ['Weiter', 'Продолжить'],
-  '{n} {n:exercise/exercises}, {s} {s:set/sets}, about {m} min': ['{n} {n:Übung/Übungen}, {s} {s:Satz/Sätze}, etwa {m} Min.', '{n} {n:упражнение/упражнения/упражнений}, {s} {s:подход/подхода/подходов}, около {m} мин'],
   'Exercises': ['Übungen', 'Упражнения'],
   '{n} {n:round/rounds}': ['{n} {n:Runde/Runden}', '{n} {n:круг/круга/кругов}'],
   'Change your sport days': ['Sporttage ändern', 'Изменить дни спорта'],
@@ -2126,4 +2125,9 @@ export const W = {
   'Eat': ['Essen', 'Еда'],
   'To do': ['Zu tun', 'Дела'],
   'Body': ['Körper', 'Тело'],
+  'Next': ['Danach', 'Дальше'],
+  'Week {n}': ['Woche {n}', 'Неделя {n}'],
+  '{n} kcal left': ['Noch {n} kcal', 'Ещё {n} ккал'],
+  '{n} kcal over': ['{n} kcal zu viel', 'Лишних {n} ккал'],
+  '{n} {n:exercise/exercises}': ['{n} {n:Übung/Übungen}', '{n} {n:упражнение/упражнения/упражнений}'],
 };

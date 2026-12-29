@@ -41,7 +41,7 @@ function chore(date, trip, k) {
     return l.length ? { ...moved('shop', trip, tripReal(trip, date)), ic: 'shop', t: 'Shop', pics: left.map((x) => picFor(x.name)).filter(Boolean), meta: left.length ? tr('{n} left', { n: left.length }) : '', n: l.length - left.length, m: l.length, href: tripDay(trip, today()) === date ? `#/shop/${trip}` : '', done: !left.length, at: doneAt(`shop:${trip}:${date}:`), needed: left.some((x) => x.toBuy > 0) } : null;
   }
   const c = COOK[k], { n, total, open } = cookCount(k, date), dish = open.filter((x) => !x.pack);
-  return total ? { ...(c.fresh ? {} : moved('cook', k, cookReal(k, date))), ic: c.fresh ? 'flame' : 'cook', k, t: c.fresh ? c.name : 'Cook', pics: open.map((x) => x.pic).filter(Boolean), s: c.fresh ? '' : names((dish.length ? dish : open).map((x) => x.title)), meta: n ? `${n}/${total}` : tr(c.time), n, m: total, href: sessionDay(k, today()) === date ? `#/cook/${k}` : '', done: n >= total, big: !c.fresh, at: doneAt(`cook:${k}:${date}:`), needed: dish.length > 0 } : null;
+  return total ? { ...(c.fresh ? {} : moved('cook', k, cookReal(k, date))), ic: c.fresh ? 'flame' : 'cook', k, t: c.fresh ? c.name : 'Cook', pics: open.map((x) => x.pic).filter(Boolean), s: c.fresh ? '' : names((dish.length ? dish : open).map((x) => x.title)), meta: n ? `${n}/${total}` : tr(c.time), time: tr(c.time), n, m: total, href: sessionDay(k, today()) === date ? `#/cook/${k}` : '', done: n >= total, big: !c.fresh, at: doneAt(`cook:${k}:${date}:`), needed: dish.length > 0 } : null;
 }
 /** What a stretch of days holds. Finished shopping and cooking counts for the day you did it, also when that was early or late. */
 function plan(from, days, now) {
@@ -142,21 +142,29 @@ function firstLine(now) {
 
 /* ---------- what comes now, as one big card ---------- */
 const face = (k) => `<div class="cimg flat">${icon(k)}</div>`, minis = (l) => (l.length ? `<div class="cimg row5">${l.slice(0, 5).map((k) => pic(k)).join('')}</div>` : face('shop'));
-function nowCard(x, date) {
+function nowCard(x, foot) {
+  const v = x.slot === undefined ? null : valueOf(x.x);
   const mv = x.move && moveOf(...x.move), move = mv ? `<button class="btn ghost" data-a="move" ${mv}>${tr('Move')}</button>` : '', when = x.late || x.from, label = when ? tr('From {d}', { d: fmtDay(when, { weekday: 'long' }) }) : '';
   const go = (text, attrs, ic = '') => (/^href/.test(attrs) ? `<a class="btn go" ${attrs}>${ic ? icon(ic) : ''}${tr(text)}</a>` : `<button class="btn go" ${attrs}>${ic ? icon(ic) : ''}${tr(text)}</button>`);
-  if (x.slot !== undefined) return bigCard({ img: `<button class="cimg ${isPhoto(x.pic) ? 'ph' : ''}" data-a="meal" ${x.data} aria-label="${esc(tr('Show {x}', { x: tr(x.title) }))}">${x.pic ? `<img src="pics/l/${x.pic}.webp" alt="">` : icon('bowl')}</button>`, label: slotName(x.slot), title: x.title, sub: [x.x.det ? esc(tr(x.x.det)) : '', kcalOf(x.x)].filter(Boolean).join(' · '), warn: x.warn ? tr('Something is not at home') : '', btns: go('Ate it', `data-a="eat" ${x.data}`, 'check') + `<button class="btn ghost" data-a="swap" ${x.data}>${tr('Swap')}</button>` });
-  if (x.ic === 'shop') return bigCard({ img: minis(x.pics), label, title: 'Shop', sub: x.meta, btns: go('Open the list', `href="${x.href}"`) + move });
-  if (x.ic === 'cook' || x.ic === 'flame') return bigCard({ img: x.pics[0] ? `<a class="cimg ${isPhoto(x.pics[0]) ? 'ph' : ''}" href="${x.href}" aria-hidden="true" tabindex="-1"><img src="pics/l/${x.pics[0]}.webp" alt=""></a>` : face(x.ic), label, title: x.t, sub: [esc(x.s), x.meta].filter(Boolean).join(' · '), btns: go(x.n ? 'Continue' : 'Start', `href="${x.href}"`, 'play') + move });
-  if (x.live) return bigCard({ img: x.fig ? `<a class="cimg fig" href="${x.href}" tabindex="-1">${x.fig}</a>` : face('gym'), title: x.t, sub: x.s, btns: go('Continue', `href="${x.href}"`, 'play') });
-  if (x.ic === 'gym') return bigCard({ img: x.fig ? `<a class="cimg fig" href="#/gym" tabindex="-1">${x.fig}</a>` : face('gym'), label, title: x.t, sub: x.meta, btns: go('Start', `data-a="run-start" data-w="${x.w}"`, 'play') + move });
-  if (x.parts) return bigCard({ img: '', title: x.t, sub: '', body: `<div class="cchk">${thawRows(x)}</div>`, btns: '' });
-  if (x.a === 'sport-log') return bigCard({ img: face(x.ic), label, title: x.t, sub: '', btns: go('Log', `data-a="sport-log" ${x.data}`, 'check') + move });
+  if (x.slot !== undefined) return bigCard({ img: `<button class="cimg ${isPhoto(x.pic) ? 'ph' : ''}" data-a="meal" ${x.data} aria-label="${esc(tr('Show {x}', { x: tr(x.title) }))}">${x.pic ? `<img src="pics/l/${x.pic}.webp" alt="">` : icon('bowl')}</button>`, foot, label: slotName(x.slot), title: x.title, sub: x.x.det ? esc(tr(x.x.det)) : '', facts: v.kcal || v.sure ? [kcalOf(x.x), tr('{n} g protein', { n: v.protein })] : [], warn: x.warn ? tr('Something is not at home') : '', btns: go('Ate it', `data-a="eat" ${x.data}`, 'check') + `<button class="btn ghost" data-a="swap" ${x.data}>${tr('Swap')}</button>` });
+  if (x.ic === 'shop') return bigCard({ foot, img: minis(x.pics), label, title: 'Shop', facts: [x.meta, x.n ? tr('{n} of {m} done', x) : ''], btns: go('Open the list', `href="${x.href}"`) + move });
+  if (x.ic === 'cook' || x.ic === 'flame') return bigCard({ img: x.pics[0] ? `<a class="cimg ${isPhoto(x.pics[0]) ? 'ph' : ''}" href="${x.href}" aria-hidden="true" tabindex="-1"><img src="pics/l/${x.pics[0]}.webp" alt=""></a>` : face(x.ic), foot, label, title: x.t, sub: esc(x.s), facts: [x.time, x.n ? tr('{n} of {m} done', x) : ''], btns: go(x.n ? 'Continue' : 'Start', `href="${x.href}"`, 'play') + move });
+  if (x.live) return bigCard({ img: x.fig ? `<a class="cimg fig" href="${x.href}" tabindex="-1">${x.fig}</a>` : face('gym'), foot, title: x.t, facts: [x.s], btns: go('Continue', `href="${x.href}"`, 'play') });
+  if (x.ic === 'gym') return bigCard({ img: x.fig ? `<a class="cimg fig" href="#/gym" tabindex="-1">${x.fig}</a>` : face('gym'), foot, label, title: x.t, facts: [x.meta, tr('{n} {n:exercise/exercises}', { n: x.cnt })], btns: go('Start', `data-a="run-start" data-w="${x.w}"`, 'play') + move });
+  if (x.parts) return bigCard({ foot, title: x.t, body: `<div class="cchk">${thawRows(x)}</div>`, btns: '' });
+  if (x.a === 'sport-log') return bigCard({ foot, img: face(x.ic), label, title: x.t, btns: go('Log', `data-a="sport-log" ${x.data}`, 'check') + move });
   if (x.a === 'bed') return bigCard({ img: face('moon'), title: x.t, sub: x.meta, btns: go('Good night', `data-a="bed" ${x.data}`) });
-  return bigCard({ img: face(x.ic), title: x.t, sub: '', btns: go('Open', `href="${x.href}"`) });
+  return bigCard({ img: face(x.ic), title: x.t, foot, btns: go('Open', `href="${x.href}"`) });
+}
+/** The line at the bottom of the card: what comes after it. */
+function nextLine(x, tasks, date) {
+  if (!x) return '';
+  const y = x.slot !== undefined ? { ...x, t: x.title, s: kcalOf(x.x) } : x.a === 'bed' ? { ...x, s: x.meta } : x.ic === 'chart' ? x : choreItem(x, tasks.findIndex((z) => z.t === x.t && z.ic === x.ic), date);
+  const inner = `<small>${tr('Next')}</small><b>${esc(tr(y.t))}</b>${y.s ? `<span>${esc(y.s)}</span>` : ''}${icon('next')}`;
+  return y.href ? `<a class="nextl" href="${y.href}">${inner}</a>` : `<button class="nextl" data-a="${y.a}" ${y.data || ''}>${inner}</button>`;
 }
 /** The morning starts with one question: how did you sleep? */
-const dawnCard = (date, paste) => bigCard({ img: face('dawn'), title: 'Good morning', sub: tr('How did you sleep?'), btns: paste ? `<button class="btn go" data-a="paste">${icon('save')}${tr('From iPhone')}</button><button class="btn ghost" data-a="track" data-k="sleep" data-date="${date}">${tr('Type in')}</button>` : `<button class="btn go" data-a="track" data-k="sleep" data-date="${date}">${icon('bed')}${tr('Last night')}</button>` });
+const dawnCard = (date, paste, foot) => bigCard({ foot, img: face('dawn'), title: 'Good morning', sub: tr('How did you sleep?'), btns: paste ? `<button class="btn go" data-a="paste">${icon('save')}${tr('From iPhone')}</button><button class="btn ghost" data-a="track" data-k="sleep" data-date="${date}">${tr('Type in')}</button>` : `<button class="btn go" data-a="track" data-k="sleep" data-date="${date}">${icon('bed')}${tr('Last night')}</button>` });
 
 /* ---------- how far a day is: the ring at the top and the border in the week strip ---------- */
 /** How far a day is, by group: meals, things to do, body, each { n, m }. Skipped meals do not count, and what was finished counts for the day you did it. */
@@ -169,9 +177,9 @@ const share = ({ n, m }) => (m ? Math.min(100, (100 * n) / m) : 0), dash = (p) =
 /** Seven days as rings that fill up. */
 const dayStrip = (cells) => `<nav class="strip days">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}${c.s ? `, ${tr('{n} of {m} done', c.s)}` : ''}" class="${c.now ? 'now' : ''} ${c.s && c.s.n >= c.s.m ? 'full' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${c.s && share(c.s) ? `<circle class="v" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${dash(share(c.s))}"/>` : ''}</svg>${c.bottom}</b></a>`).join('')}</nav>`;
 
-/** The three rings of today. */
-const GROUPS = [['eat', 'Eat'], ['do', 'To do'], ['body', 'Body']];
-const dayRings = (date, g, late) => `<nav class="rings">${GROUPS.filter(([k]) => k !== 'eat' || g.eat.m).map(([k, t]) => { const x = g[k], full = x.n >= x.m; return `<button data-a="today-group" data-k="${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" class="${full ? 'full' : ''}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.500"/>${share(x) ? `<circle class="v" cx="24" cy="24" r="21.500" pathLength="100" stroke-dasharray="${dash(share(x))}"/>` : ''}</svg>${full ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}${k === 'do' && late ? '<i></i>' : ''}</span>${tr(t)}</button>`; }).join('')}</nav>`;
+/** The three rings of today: how far, and in a few words what is still open. */
+const GROUPS = [['eat', 'Eat', 'menu'], ['do', 'To do', 'list'], ['body', 'Body', 'body']];
+const dayRings = (date, g, say, late) => `<nav class="rings">${GROUPS.filter(([k]) => k !== 'eat' || g.eat.m).map(([k, t, ic]) => { const x = g[k], full = x.n >= x.m; return `<button data-a="today-group" data-k="${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" class="${full ? 'full' : ''}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.500"/>${share(x) ? `<circle class="v" cx="24" cy="24" r="21.500" pathLength="100" stroke-dasharray="${dash(share(x))}"/>` : ''}</svg>${full ? icon('check') : `${icon(ic)}<b>${x.n}<small>/${x.m}</small></b>`}${k === 'do' && late ? '<i></i>' : ''}</span>${tr(t)}<em>${esc(say[k] || tr('All done'))}</em></button>`; }).join('')}</nav>`;
 
 let tap = null; const seen = {};
 document.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
@@ -222,20 +230,24 @@ export function viewToday(arg) {
   // two days back for what is late, and up to two weeks on for what was done early
   const of = plan(L.addDays(mon, -2), 11, now), points = DAYS.map((_, i) => { const x = L.addDays(mon, i); return x > now ? null : score(x, of(x)); });
   const weekName = w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 });
-  let h = live ? `<header class="top"><button class="dayhead" data-a="week-open" aria-expanded="${weekOpen}"><h1>${tr('Today')}${icon(weekOpen ? 'up' : 'down')}</h1><p>${weekOpen ? `${fmtShort(date)} · ${weekName}` : fmtDay(date)}</p></button></header>` : `<header class="top"><div class="ttl"><h1>${upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${fmtDay(date, { day: 'numeric', month: 'long' })} · ${weekName}</p></div><a class="pill back" href="#/today">${tr('Today')}</a></header>`;
+  let h = live ? `<header class="top"><button class="dayhead" data-a="week-open" aria-expanded="${weekOpen}"><span><h1>${tr('Today')}</h1><p>${fmtDay(date)}</p></span><span class="pill">${icon('today')}${w > 0 && w < 9 ? (weekOpen ? weekName : tr('Week {n}', { n: w })) : ''}${icon(weekOpen ? 'up' : 'down')}</span></button></header>` : `<header class="top"><div class="ttl"><h1>${upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${fmtDay(date, { day: 'numeric', month: 'long' })} · ${weekName}</p></div><a class="pill back" href="#/today">${tr('Today')}</a></header>`;
   if (!live || weekOpen) h += `<div class="weeknav">${mon > L.mondayOf([now, L.addDays(state.start, -1)].sort()[0]) ? `<a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>` : '<span class="ib"></span>'}${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), s: points[i], on: x === date, now: x === now }; }))}${mon < L.mondayOf([now, L.addDays(state.start, 55)].sort()[1]) ? `<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a>` : '<span class="ib"></span>'}</div>`;
 
   const tasks = tasksOf(date, of), meals = w > 0 ? MEAL_SLOTS.map((_, i) => mealItem(i, date)) : [], extra = w > 0 && !ahead ? state.extra[date] || [] : [], hour = dayHour();
   const bed = live && bedRow(now), review = live && reviewRow(now), paste = live && pasteDue(now), early = live && hour < 12 && !state.habits[date]?.sleep;
-  let top = null;
+  let top = null, open = [];
   if (live) {
     const due = meals.find((x) => !x.over && hour >= FROM[x.slot] && hour < UNTIL[x.slot])?.x.from; // cooked fresh for the meal that is due: cooking comes before eating
-    top = early || bed?.n ? null : [...tasks.filter((x) => !x.done).map((x) => (x.ic === 'flame' && x.k === due ? { ...x, rank: 2.9 } : x)), ...meals.filter((x) => !x.over), ...[bed, review].filter(Boolean)].map((x) => ({ of: x, ...x, r: rankOf(x, hour) })).filter((x) => x.r < 50).sort((a, b) => a.r - b.r)[0] || null;
-    h += notice(now, w) + (early ? dawnCard(date, paste) : bed?.n ? `<section class="card alldone"><span class="p i">${icon('moon')}</span><h2>${tr('Good night')}</h2></section>` : top ? nowCard(top, date) : `<section class="card alldone"><span class="p i">${icon('check')}</span><h2>${tr('All done')}</h2></section>`);
+    open = [...tasks.filter((x) => !x.done).map((x) => (x.ic === 'flame' && x.k === due ? { ...x, rank: 2.9 } : x)), ...meals.filter((x) => !x.over), ...[bed, review].filter(Boolean)].map((x) => ({ of: x, ...x, r: rankOf(x, hour) })).filter((x) => x.r < 50).sort((a, b) => a.r - b.r); if (!early && !bed?.n) top = open.shift() || null;
+    const foot = nextLine(open[0], tasks, date);
+    h += notice(now, w) + (early ? dawnCard(date, paste, foot) : bed?.n ? `<section class="card alldone"><span class="p i">${icon('moon')}</span><h2>${tr('Good night')}</h2></section>` : top ? nowCard(top, foot) : `<section class="card alldone"><span class="p i">${icon('check')}</span><h2>${tr('All done')}</h2></section>`);
   }
   const sum = (l) => l.reduce((a, v) => ({ kcal: a.kcal + v.kcal, protein: a.protein + v.protein }), { kcal: 0, protein: 0 }), g = goal(), e = ahead ? sum(meals.filter((x) => !x.x.skip).map((x) => valueOf(x.x))) : eatenOn(date), meters = meter(e.kcal, g.kcal, 'kcal') + meter(e.protein, g.protein, 'g protein');
   const show = (k) => !live || group === k;
-  if (live) h += dayRings(date, groupsOf(date, tasks), tasks.some((x) => x.late && !x.done));
+  if (live) {
+    const rest = Math.round(g.kcal - e.kcal), nf = (n) => n.toLocaleString(locale());
+    h += dayRings(date, groupsOf(date, tasks), { eat: tr(rest < 0 ? '{n} kcal over' : '{n} kcal left', { n: nf(Math.abs(rest)) }), do: names(tasks.filter((x) => !x.done).map((x) => x.t)), body: names(counted(date).filter((x) => !reached(x, date)).map((x) => x.t)) }, tasks.some((x) => x.late && !x.done));
+  }
   if (meals.length && show('eat')) h += `<section class="glance">${ahead ? `<div class="nut plan">${meters}</div>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>`}<div class="tls">${[...meals.map((x) => ({ ...x, now: top?.slot === x.slot })), ...extra.map((x) => extraItem(x, date))].map(tile).join('')}</div>${live ? firstLine(now) : ''}</section>`;
   if (show('do')) {
     const jobs = [...tasks.map((x, i) => ({ ...choreItem(x, i, date), now: !!top && top.t === x.t && top.ic === x.ic && !x.done })), ...(paste && !early ? [{ ic: 'save', t: 'From iPhone', a: 'paste' }] : []), ...(review ? [{ ic: 'chart', t: review.t, href: review.href, now: top?.t === review.t }] : []), ...(bed ? [{ ic: 'moon', t: bed.t, s: bed.meta, a: 'bed', data: bed.data, done: !!bed.n, now: top?.a === 'bed' }] : [])];
