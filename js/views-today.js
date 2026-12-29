@@ -214,8 +214,8 @@ const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString(l
 /* ---------- the page ---------- */
 let weekOpen = false, group = '';
 export const leaveToday = () => { weekOpen = false; group = ''; };
-actions['week-open'] = () => { weekOpen = !weekOpen; commit(); };
-actions['today-group'] = (d) => { group = group === d.k ? '' : d.k; commit(); if (group) $('.glance')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
+actions['week-open'] = () => { weekOpen = !weekOpen; group = ''; commit(); }; // one thing open at a time, so the page still fits
+actions['today-group'] = (d) => { group = group === d.k ? '' : d.k; weekOpen = false; commit(); if (group) $('.glance')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
 /** Lower comes first. The first one becomes the big card. */
 function rankOf(x, h) {
   if (x.rank !== undefined) return x.rank;

@@ -127,10 +127,12 @@ const dlg = $('#sheet');
 let submit = null;
 export function sheet(html, onSubmit, cls = '') {
   submit = onSubmit || null; dlg.className = cls;
-  dlg.innerHTML = `<form method="dialog" class="sheet-in"><button type="button" class="ib close" data-a="close-sheet" aria-label="${tr('Close')}">${icon('x')}</button>${html}</form>`;
+  // the buttons and the big picture stay in place, only what comes after them scrolls
+  const [fixed] = /^(\s*<button[^>]*class="ib close left".*?<\/button>)?(\s*<div class="hero.*?<\/div>)?/s.exec(html);
+  dlg.innerHTML = `<form method="dialog" class="sheet-in" tabindex="-1" autofocus><button type="button" class="ib close" data-a="close-sheet" aria-label="${tr('Close')}">${icon('x')}</button>${fixed}${cls === 'tall' ? html.slice(fixed.length) : `<div class="sbody">${html.slice(fixed.length)}</div>`}</form>`;
   breakWords(dlg);
   if (!dlg.open) dlg.showModal();
-  dlg.scrollTop = 0; mountWheels(dlg);
+  mountWheels(dlg);
 }
 actions.menu = (d) => sheet(`<h2>${tr('More')}</h2>${menus[d.m](d).filter(Boolean).map(([ic, t, a, data = '', sub = '']) => { const inner = `${icon(ic)}<span class="txt"><span class="t">${esc(tr(t))}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>`; return `<div class="row">${a[0] === '#' ? `<a class="hit" href="${a}" data-a="close-sheet">${inner}</a>` : `<button type="button" class="hit" data-a="menu-do" data-do="${a}" ${data}>${inner}</button>`}</div>`; }).join('')}`);
 actions['menu-do'] = (d, el) => { closeSheet(); actions[d.do](d, el); };

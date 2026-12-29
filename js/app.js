@@ -49,12 +49,21 @@ function render() {
   if (FOOD.includes(v)) foodAt = `#/${v}${args[0] === 'home' ? '/home' : ''}`;
   const cur = FOOD.includes(v) ? 'food' : ME.includes(v) ? 'me' : v;
   tabs.innerHTML = TABS.map((x) => (x ? `<a href="${x[0] === 'food' ? foodAt : `#/${x[0]}`}" ${x[0] === cur ? 'aria-current="page"' : ''}>${icon(x[2])}<span>${x[0] === 'food' && lang() !== 'en' ? tr('#food') : tr(x[1])}</span></a>` : `<button data-a="add" aria-label="${tr('Add')}"><span>${icon('plus')}</span></button>`)).join('');
-  mountWheels(app); afterGym(app); drawTimers();
+  mountWheels(app); afterGym(app); drawTimers(); fit();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY; edge(); afterToday(app);
   keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run' && !state.gym.active?.paused));
 }
+/** A page that fits on the screen does not scroll or bounce. A little too long: the picture of the big card gives way first. */
+function fit() {
+  const root = document.documentElement, img = app.querySelector('.card > .cimg:not(.row5)'), f = document.activeElement, typing = app.contains(f) && f.matches('input:not([type="checkbox"]), textarea, select');
+  if (img) { img.style.height = img.style.display = ''; const v = app.dataset.view, over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) { const h = Math.floor(img.getBoundingClientRect().height) - over; if (h >= 72) img.style.height = `${h}px`; else img.style.display = v === 'today' && h >= 0 ? 'none' : ''; if (h < 72 && img.style.display !== 'none') img.style.height = '72px'; } }
+  root.classList.toggle('fits', !typing && !document.body.classList.contains('run') && app.getBoundingClientRect().height <= innerHeight + 0.5);
+}
+new ResizeObserver(fit).observe(app);
+for (const k of ['focusin', 'focusout']) app.addEventListener(k, () => setTimeout(fit));
+addEventListener('resize', fit);
 /** The title and the controls under it stay in place, only what comes after them scrolls. */
 function pinned(page) {
   const top = page.firstElementChild; if (!top?.matches('header.top')) return null;
