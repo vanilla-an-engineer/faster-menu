@@ -55,13 +55,15 @@ export function quiet(s, date, extra = []) {
   const cover = (g) => Math.min(g.z, night[1]) - Math.max(g.a, night[0]), best = gaps.filter((g) => g.z - g.a >= 3 * H && g.z - g.a <= 12 * H && cover(g) > 0).sort((x, y) => cover(y) - cover(x) || y.a - x.a)[0];
   return best || null;
 }
+/** Was "Going to bed" tapped for this night, and not already for the next one? */
+export const ofNight = (s, date) => s.bedAt && s.bedAt < parse(date).getTime() + 14 * H;
 /** What the form starts with, so most mornings need one tap. `now`: the time as a Date. `est`: worked out from the phone. */
 export function guess(s, date, today, now) {
   const old = s.sleep[date]; if (old) return { ...old };
   const last = Object.keys(s.sleep).filter((d) => d < date).sort().map((d) => s.sleep[d]).at(-1) || { bed: '23:00', up: '07:00' };
   const five = (d) => clock(Math.round((d.getHours() * 60 + d.getMinutes()) / 5) * 5), live = date === today, h = now.getHours();
   const q = quiet(s, date, live ? [now.getTime()] : []); if (q) { const bed = five(new Date(q.a)), up = five(new Date(q.z)); if (plausible(hoursOf(bed, up))) return { bed, up, est: true }; }
-  const bed = live && s.bedAt && now - s.bedAt > 0 && now - s.bedAt < 16 * 36e5 ? five(new Date(s.bedAt)) : last.bed;
+  const bed = live && ofNight(s, date) && now - s.bedAt > 0 && now - s.bedAt < 16 * 36e5 ? five(new Date(s.bedAt)) : last.bed;
   const up = live && h >= 4 && h < 11 && plausible(hoursOf(bed, five(now))) ? five(now) : last.up;
   return plausible(hoursOf(bed, up)) ? { bed, up } : { bed: last.bed, up: last.up };
 }

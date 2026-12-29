@@ -1995,6 +1995,8 @@ export const W = {
   'Up to date': ['Aktuell', 'Последняя версия'],
   'No connection': ['Keine Verbindung', 'Нет соединения'],
   'Eat': ['Essen', 'Еда'],
+  'Planned': ['Geplant', 'План'],
+  'Earlier': ['Früher', 'Раньше'],
   'Thaw now': ['Jetzt auftauen', 'Разморозить сейчас'],
   'From {d}': ['Von {d}', 'По плану: {d}'],
   'Log': ['Eintragen', 'Записать'],

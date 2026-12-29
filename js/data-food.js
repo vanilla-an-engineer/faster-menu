@@ -286,6 +286,8 @@ export const TIMES = {
   wed: [[0, 'a0'], [5, 'a1'], [6, 'd0'], [16, 'd1'], [18, 'c0'], [30, 'c1'], [31, 'b0'], [38, 'f0'], [42, 'b1'], [47, 'b2'], [53, 'b3'], [54, 'e0'], [58, 'e1'], [68, 'e2'], [70, 'p0'], [71, 'p1'], [72, 'p2'], [73, 'p3'], [76, 'q0'], [77, 'q1'], [78, 'q2'], [79, 'q3']],
 };
 
+/** For which meal of the next day each of these is: [slot, food that has to be at home]. */
+export const THAW_FOR = { 4: [[2, 'c_bburger'], [4, 'c_curry']], 5: [[2, 'c_curry'], [3, 'c_paprika'], [4, 'porkten']] };
 // "Move to fridge night before": weekday index of the evening -> what to move
 export const THAW = {
   4: ['Beef burger', 'Smaller curry box'],

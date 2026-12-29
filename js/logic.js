@@ -8,6 +8,10 @@ export const mondayOf = (s) => addDays(s, -dow(s));
 export const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 export const nextMonday = (s) => (dow(s) === 0 ? s : addDays(s, 7 - dow(s)));
 
+/** A day ends when you go to bed, not at midnight: until 4 in the morning it is still the day before. */
+export const DAY_START = 4;
+export const dayOf = (ms) => iso(new Date(ms - DAY_START * 36e5));
+
 /** 1-based plan week, 0 before the start, null when there is no start date. */
 export function planWeek(start, date) {
   if (!start) return null;
@@ -49,6 +53,16 @@ export function programState(p, done) {
 /** Rep target for a week; programs can alternate over a 2 or 3 week cycle. */
 export const repsFor = (item, week) => item.reps[(week - 1) % item.reps.length];
 export const isGymDay = (p, date) => p.days[dow(date)] === 'W';
+/** Is a workout still to do on a day? `done`: the dates of finished workouts, `now`: today.
+ *  A workout done early covers the next gym day of that week. One you missed stays for the day after, marked 'late'. */
+export function gymOpen(p, done, now, date) {
+  if (date < now || done.includes(date)) return '';
+  const week = (x, to) => { const l = []; for (let y = mondayOf(x); y <= to; y = addDays(y, 1)) l.push(y); return l; }, planned = (x) => week(x, x).filter((y) => isGymDay(p, y)).length;
+  const had = (x) => done.filter((y) => y >= mondayOf(x) && y <= now).length + week(x, addDays(x, -1)).filter((y) => y >= now && gymOpen(p, done, now, y)).length;
+  if (isGymDay(p, date)) return had(date) < planned(date) ? 'open' : '';
+  const last = addDays(date, -1);
+  return date === now && isGymDay(p, last) && !done.includes(last) && done.filter((y) => y >= mondayOf(last) && y <= last).length < planned(last) ? 'late' : '';
+}
 
 export function repRange(r) {
   const m = /^(\d+)–(\d+)(s?)$/.exec(r) || /^(\d+)()(s?)$/.exec(r);

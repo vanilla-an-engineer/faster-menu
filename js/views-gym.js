@@ -41,15 +41,16 @@ const sportIcon = (s) => SPORT_ICON[s] || 'body';
 /** Workouts and sport of a day, in the form the Today page lists them. */
 export function trainOn(date) {
   const g = state.gym, p = getProgram(g.program), now = today(), out = [], a = date === now && g.active, sport = state.sport[L.dow(date)], did = g.log.filter((x) => x.date === date), logged = state.sportLog.filter((x) => x.date === date);
+  const days = g.log.map((x) => x.date), open = (x) => { const o = L.gymOpen(p, days, now, x); return o === 'late' && L.planWeek(state.start, L.addDays(x, -1)) < 1 ? '' : o; };
   for (const x of did) out.push({ ic: 'gym', t: x.focus || 'Gym', s: x.min ? `${x.min} ${tr('min')}` : '', n: 1, m: 1, href: `#/gym/log/${x.id}`, done: true });
   if (a) { const n = a.items.reduce((s, i) => s + T.doneSets(i), 0), m = a.items.reduce((s, i) => s + i.sets.length, 0); out.push({ ic: 'gym', t: a.focus, s: `${a.paused ? `${tr('Paused')} · ` : ''}${tr('{n} of {m} sets done', { n, m })}`, n, m, href: '#/gym/run', live: true }); }
-  else if (!did.length && !g.deload && L.isGymDay(p, date) && date >= now) {
-    let ahead = 0; for (let x = now; x < date; x = L.addDays(x, 1)) if (L.isGymDay(p, x) && !g.log.some((y) => y.date === x)) ahead++;
+  else if (!did.length && !g.deload && open(date)) {
+    let ahead = 0; for (let x = now; x < date; x = L.addDays(x, 1)) if (open(x)) ahead++;
     const st = L.programState(p, g.done + ahead), w = p.workouts[st.workout];
-    if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym' });
+    if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym', ...(open(date) === 'late' ? { late: L.addDays(date, -1) } : {}) });
   }
   for (const x of logged) out.push({ ic: sportIcon(x.type), t: x.type, s: `${x.min} ${tr('min')}`, n: 1, m: 1, href: '#/gym/history', done: true });
-  if (sport && !logged.some((x) => x.type === sport)) out.push({ ic: sportIcon(sport), t: sport, a: 'sport-log', data: `data-type="${esc(sport)}" data-date="${date}"`, meta: tr('Log') });
+  if (sport && !logged.some((x) => x.type === sport)) out.push(date > now ? { ic: sportIcon(sport), t: sport } : { ic: sportIcon(sport), t: sport, a: 'sport-log', data: `data-type="${esc(sport)}" data-date="${date}"`, meta: tr('Log') });
   return out;
 }
 

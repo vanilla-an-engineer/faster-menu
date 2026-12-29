@@ -1,5 +1,5 @@
 import { state, save, saveFailed } from './store.js';
-import { iso, parse } from './logic.js';
+import { dayOf, parse } from './logic.js';
 import { isPhoto } from './pics.js';
 import { LANGS, dec, lang, locale, soft, tr } from './lang.js';
 import { mountWheels } from './wheel.js';
@@ -10,7 +10,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 
 // ?date=2027-01-04 pretends it is another day, only when testing on this computer
 const fake = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('date');
-export const today = () => fake || iso(new Date());
+export const today = () => fake || dayOf(Date.now());
 
 export const fmtDay = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString(locale(), o);
 export const fmtShort = (s) => fmtDay(s, { weekday: 'short', day: 'numeric', month: 'short' });

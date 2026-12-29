@@ -3,7 +3,7 @@ import { state } from './store.js';
 import * as L from './logic.js';
 import { SETUP, TEMPLATE, mergeSync, parseSync } from './sync.js';
 import { fillNights } from './sleep.js';
-import { clockNow, sleepSheet } from './views-sleep.js';
+import { clockNow, dayHour, sleepSheet } from './views-sleep.js';
 import { actions, area, commit, esc, fmtDay, head, icon, ring, sheet, toast, today } from './ui.js';
 import { tr } from './lang.js';
 
@@ -23,7 +23,7 @@ actions.paste = async () => {
 /** On the Today page once the shortcut has been used, while something it knows is still open. */
 export function pasteRow(now) {
   if (!state.sync || clockNow() - state.sync.t < 18e5) return '';
-  const h = state.habits, late = clockNow().getHours() >= 18; if (h[now]?.sleep && h[L.addDays(now, -1)]?.steps && !(late && !h[now]?.steps)) return '';
+  const h = state.habits, late = dayHour() >= 18; if (h[now]?.sleep && h[L.addDays(now, -1)]?.steps && !(late && !h[now]?.steps)) return '';
   return `<button class="btn ghost wide" data-a="paste">${icon('save')} ${tr('From iPhone')}</button>`;
 }
 export function viewSync() {

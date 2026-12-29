@@ -1,7 +1,8 @@
-import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, uid } from './ui.js';
+import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, today, uid } from './ui.js';
 import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { adopt } from './stock.js';
+import { tidyFuture } from './meals.js';
 import { afterToday, viewToday } from './views-today.js';
 import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
@@ -79,12 +80,12 @@ document.addEventListener('change', (e) => { const c = e.target.dataset?.c; if (
 document.addEventListener('input', (e) => { const l = e.target.dataset?.l; if (l) inputs[l]?.(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#app input')) e.target.blur(); });
 
-useLang(state.lang); adopt(state); noteUse();
+useLang(state.lang); adopt(state); tidyFuture(); noteUse();
 render(); drawTimers();
 document.addEventListener('visibilitychange', noteUse);
 // a new day while the app was in the background
-let day = new Date().toDateString();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && day !== (day = new Date().toDateString())) render(); });
+let day = today();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && day !== (day = today())) render(); });
 navigator.storage?.persist?.();
 
 startUpdates();

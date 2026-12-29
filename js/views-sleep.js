@@ -1,7 +1,7 @@
 // Sleep: the form for one night, "Going to bed" in the evening, and the page with the last two weeks.
 import { save, state } from './store.js';
 import * as L from './logic.js';
-import { GOAL_H, clock, guess, hm, hoursOf, mark, mins, nights, plausible, setNight, sinceNoon, usual } from './sleep.js';
+import { GOAL_H, clock, guess, hm, hoursOf, mark, mins, nights, ofNight, plausible, setNight, sinceNoon, usual } from './sleep.js';
 import { $, actions, commit, fmtDay, fmtShort, head, icon, inputs, sheet, toast, today } from './ui.js';
 import { tabs } from './views-more.js';
 import { tr } from './lang.js';
@@ -9,7 +9,9 @@ import { wheelTime } from './wheel.js';
 
 // ?time=23:30 pretends it is another time, only when testing on this computer
 const fake = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('time');
-export const clockNow = () => { const d = new Date(); if (fake) { const [y, m, dd] = today().split('-').map(Number); return new Date(y, m - 1, dd, Math.floor(mins(fake) / 60), mins(fake) % 60); } return d; };
+export const clockNow = () => { const d = new Date(); if (fake) { const [y, m, dd] = today().split('-').map(Number); return new Date(y, m - 1, dd + (mins(fake) < L.DAY_START * 60 ? 1 : 0), Math.floor(mins(fake) / 60), mins(fake) % 60); } return d; };
+/** The hour of the day that is still going on: 1 at night is 25. */
+export const dayHour = () => { const h = clockNow().getHours(); return h < L.DAY_START ? h + 24 : h; };
 
 /** Notes that the app was opened or left: the last use at night and the first in the morning frame the night. */
 export function noteUse() { mark(state, clockNow().getTime()); save(); }
@@ -30,7 +32,7 @@ export function sleepSheet(date) {
     <button class="btn">${tr('Save')}</button>${had ? `<button type="button" class="btn text" data-a="sleep-del" data-date="${date}">${tr('Delete')}</button>` : ''}`, (f) => {
     const h = f.bed && f.up ? hoursOf(f.bed, f.up) : 0; if (!plausible(h)) { toast('Check the times'); return false; }
     setNight(state, date, { bed: f.bed, up: f.up, q: +f.q });
-    if (date === today()) state.bedAt = null;
+    if (date === today() && ofNight(state, date)) state.bedAt = null;
   });
 }
 function show() {
@@ -45,7 +47,7 @@ actions['sleep-del'] = (d) => { delete state.sleep[d.date]; delete state.habits[
 /** A line on the Today page from 8 in the evening until 4: one tap notes the time, the morning form then knows it. */
 export function bedRow(now) {
   const t = clockNow(), h = t.getHours(); if (h >= 4 && h < 20) return null;
-  if (state.habits[h < 4 ? now : L.addDays(now, 1)]?.sleep) return null;
+  if (state.habits[L.addDays(now, 1)]?.sleep) return null;
   const on = state.bedAt && t - state.bedAt >= 0 && t - state.bedAt < 8 * 36e5, d = new Date(state.bedAt);
   return { ic: 'moon', t: on ? 'Good night' : 'Going to bed', a: 'bed', data: `aria-pressed="${!!on}"`, n: on ? 1 : 0, m: 1, meta: on ? clock(d.getHours() * 60 + d.getMinutes()) : '' };
 }

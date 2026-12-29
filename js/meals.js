@@ -53,7 +53,10 @@ function unbookMeal(date, i) {
   // take the cooking back too, unless another meal already ate from the same boxes
   for (const a of autos) { const e = state.home.log[a]; if (e?.auto && Object.entries(e.d).every(([k, n]) => n < 0 || S.has(state.home, k) >= n)) S.unbook(state.home, a); }
 }
+/** Nothing can be eaten on a day that has not come yet. */
+export const isAhead = (date) => date > today();
 export function setEaten(date, i, on) {
+  if (on && isAhead(date)) return;
   const m = (state.meals[date] ||= {}), x = meal(L.dow(date), i, date); if (!!m[i] === !!on || (on && x.skip)) return;
   if (on) { const { kcal, protein } = valueOf(x); m[i] = { kcal, protein }; bookMeal(date, i); } else { delete m[i]; unbookMeal(date, i); }
 }
@@ -63,8 +66,16 @@ export function setSwap(date, i, change) {
   const s = (state.swap[date] ||= {}); if (change) s[i] = change; else delete s[i];
   if (!Object.keys(s).length) delete state.swap[date];
 }
-export function addExtra(date, x) { (state.extra[date] ||= []).push(x); S.book(state.home, `extra:${x.id}`, x.name, minus(S.usesOf(x.ing)), date); }
+export function addExtra(date, x) { if (isAhead(date)) return; (state.extra[date] ||= []).push(x); S.book(state.home, `extra:${x.id}`, x.name, minus(S.usesOf(x.ing)), date); }
 export function delExtra(date, id) { state.extra[date] = (state.extra[date] || []).filter((x) => x.id !== id); if (!state.extra[date].length) delete state.extra[date]; S.unbook(state.home, `extra:${id}`); }
+
+/** Earlier versions let you tick meals of days to come. Takes these ticks back once, and the food with them. */
+export function tidyFuture() {
+  if (state.v >= 2) return; const last = [today(), L.iso(new Date())].sort().at(-1); state.v = 2;
+  for (const date of Object.keys(state.meals)) if (date > last) { for (const i of Object.keys(state.meals[date])) setEaten(date, +i, false); delete state.meals[date]; }
+  for (const date of Object.keys(state.extra)) if (date > last) for (const x of [...state.extra[date]]) delExtra(date, x.id);
+  for (const date of Object.keys(state.thaw)) if (date > last) delete state.thaw[date];
+}
 
 /* ---------- numbers ---------- */
 export const goal = () => ({ kcal: state.eatMore ? GOAL.more : GOAL.kcal, protein: GOAL.protein });

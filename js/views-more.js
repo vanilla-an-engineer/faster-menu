@@ -1,7 +1,7 @@
 import { state, exportAll, importAll } from './store.js';
 import * as L from './logic.js';
 import { adopt, blankHome, fmt, food } from './stock.js';
-import { eatenOn, goal } from './meals.js';
+import { eatenOn, goal, tidyFuture } from './meals.js';
 import { picFor } from './pics.js';
 import { hm } from './sleep.js';
 import { getProgram } from './views-gym.js';
@@ -90,5 +90,5 @@ actions.backup = async () => {
 };
 changes.restore = async (el) => {
   const f = el.files[0]; if (!f) return; const text = await f.text(); el.value = '';
-  confirmSheet('Load backup?', tr('Replaces everything with {x}.', { x: esc(f.name) }), 'Replace', async () => { try { await importAll(text); adopt(state); toast('Loaded'); } catch { toast('Not a backup file'); } });
+  confirmSheet('Load backup?', tr('Replaces everything with {x}.', { x: esc(f.name) }), 'Replace', async () => { try { await importAll(text); adopt(state); tidyFuture(); toast('Loaded'); } catch { toast('Not a backup file'); } });
 };

@@ -1,7 +1,7 @@
 // Everything is saved on this phone only: settings and logs in localStorage, photos in IndexedDB.
 const KEY = 'faster-menu';
 const blank = () => ({
-  v: 1, lang: 'en', start: null, lastBackup: null, eatMore: false,
+  v: 2, lang: 'en', start: null, lastBackup: null, eatMore: false,
   own: false, recent: [],            // may you type in things the app does not know; what you picked last
   meals: {}, mealEdits: {},
   swap: {}, weekly: {}, extra: {},   // changed meals on one date, on every such weekday, and food outside the menu

@@ -2,13 +2,13 @@
 import { state } from './store.js';
 import * as L from './logic.js';
 import * as S from './stock.js';
-import { COOK, DAYS, MEAL_SLOTS, THAW } from './data-food.js';
+import { COOK, DAYS, MEAL_SLOTS, THAW, THAW_FOR } from './data-food.js';
 import { actions, cog, commit, esc, fmtDay, fmtShort, ib, icon, logo, numberSheet, pic, ring, tick, toast, today } from './ui.js';
 import { picFor } from './pics.js';
-import { checkMeal, ctx, eatenOn, goal, meal, setEaten, valueOf } from './meals.js';
+import { checkMeal, ctx, eatenOn, goal, isAhead, meal, setEaten, tracking, valueOf } from './meals.js';
 import { cookCount, foods, num2, shopItems } from './views-food.js';
 import { trainOn } from './views-gym.js';
-import { bedRow, clockNow, sleepSheet } from './views-sleep.js';
+import { bedRow, dayHour, sleepSheet } from './views-sleep.js';
 import { GOAL_H, hm } from './sleep.js';
 import { pasteRow } from './views-sync.js';
 import { dayTop, dec, lang, locale, tr, upper } from './lang.js';
@@ -27,11 +27,11 @@ function chores(date) {
   const d = L.dow(date), out = [], trip = TRIP[d]; if (!state.start || date < L.addDays(state.start, -1)) return out;
   if (trip) {
     const l = shopItems(trip, `${trip}:${date}`).filter((x) => !x.cov), left = l.filter((x) => !x.on);
-    if (l.length) out.push({ ic: 'shop', t: 'Shop', s: names([...new Set(left.map((x) => x.name))]), meta: left.length ? tr('{n} left', { n: left.length }) : '', n: l.length - left.length, m: l.length, href: `#/shop/${trip}`, done: !left.length, at: doneAt(`shop:${trip}:${date}:`), needed: left.some((x) => x.toBuy > 0) });
+    if (l.length) out.push({ ic: 'shop', t: 'Shop', s: names([...new Set(left.map((x) => x.name))]), meta: left.length ? tr('{n} left', { n: left.length }) : '', n: l.length - left.length, m: l.length, href: L.tripDate(trip, today(), state.start) === date ? `#/shop/${trip}` : '', done: !left.length, at: doneAt(`shop:${trip}:${date}:`), needed: left.some((x) => x.toBuy > 0) });
   }
   for (const [k, c] of Object.entries(COOK)) if (c.day === d && !(c.fresh && date < state.start)) {
     const { n, total, open } = cookCount(k, date), dish = open.filter((x) => !x.pack);
-    if (total) out.push({ ic: c.fresh ? 'flame' : 'cook', t: c.fresh ? c.name : 'Cook', s: c.fresh ? '' : names((dish.length ? dish : open).map((x) => x.title)), meta: n ? `${n}/${total}` : tr(c.time), n, m: total, href: `#/cook/${k}`, done: n >= total, big: !c.fresh, at: doneAt(`cook:${k}:${date}:`), needed: dish.length > 0 });
+    if (total) out.push({ ic: c.fresh ? 'flame' : 'cook', t: c.fresh ? c.name : 'Cook', s: c.fresh ? '' : names((dish.length ? dish : open).map((x) => x.title)), meta: n ? `${n}/${total}` : tr(c.time), n, m: total, href: L.sessionDate(c.day, today(), state.start, c.fresh) === date ? `#/cook/${k}` : '', done: n >= total, big: !c.fresh, at: doneAt(`cook:${k}:${date}:`), needed: dish.length > 0 });
   }
   return out;
 }
@@ -44,25 +44,30 @@ function plan(from, days, now) {
     ...(L.planWeek(state.start, date) > 0 ? trainOn(date) : [])];
 }
 function thaw(date, late) {
-  const l = THAW[L.dow(date)]; if (!l || L.planWeek(state.start, date) < 1) return [];
-  const k = state.thaw[date] || {}, n = l.filter((_, i) => k[i]).length;
-  return [{ ic: 'snow', t: late ? 'Thaw now' : 'Thaw tonight', n, m: l.length, done: n === l.length, late, chips: l.map((x, i) => `<button class="pill ck" role="checkbox" aria-checked="${!!k[i]}" data-a="thaw" data-date="${date}" data-i="${i}"><span class="box">${tick}</span>${esc(tr(x))}</button>`).join('') }];
+  const d = L.dow(date), next = L.addDays(date, 1); if (!THAW[d] || L.planWeek(state.start, date) < 1) return [];
+  // only what tomorrow's meals still need, and what is really in the freezer
+  const l = THAW[d].map((x, i) => [x, i]).filter(([, i]) => { const [slot, food] = THAW_FOR[d][i]; return !meal(L.dow(next), slot, next).changed && (isAhead(date) || !tracking() || S.has(state.home, food) > 0); }); if (!l.length) return [];
+  const k = state.thaw[date] || {}, n = l.filter(([, i]) => k[i]).length;
+  if (isAhead(date)) return [{ ic: 'snow', t: 'Thaw tonight', s: names(l.map(([x]) => x)) }];
+  return [{ ic: 'snow', t: late ? 'Thaw now' : 'Thaw tonight', n, m: l.length, done: n === l.length, late, chips: l.map(([x, i]) => `<button class="pill ck" role="checkbox" aria-checked="${!!k[i]}" data-a="thaw" data-date="${date}" data-i="${i}"><span class="box">${tick}</span>${esc(tr(x))}</button>`).join('') }];
 }
-/** Small signs under each day of the week strip: only what still has to be done. */
-const marks = (list) => [...new Set(list.filter((x) => !x.done).map((x) => (x.ic === 'flame' ? 'cook' : x.ic)))].map((k) => `<i>${icon(k)}</i>`).join('');
+/** Small signs under each day of the week strip: only what still has to be done, three fit. */
+const marks = (list) => [...new Set(list.filter((x) => !x.done).map((x) => (x.ic === 'flame' ? 'cook' : x.ic)))].slice(0, 3).map((k) => `<i>${icon(k)}</i>`).join('');
 
 /* ---------- rows ---------- */
 function taskRow(x) {
   const inner = `${ring(x.ic, x.n || 0, x.m || 1)}<span class="txt"><span class="t">${esc(tr(x.t))}${x.late && !x.chips ? ` <span class="late">${tr('From {d}', { d: fmtDay(x.late, { weekday: 'long' }) })}</span>` : ''}</span>${x.chips ? `<span class="chks">${x.chips}</span>` : x.s ? `<span class="s">${esc(x.s)}</span>` : ''}</span>${x.meta ? `<span class="q">${esc(x.meta)}</span>` : ''}`;
   return x.href ? `<a class="row do" href="${x.href}">${inner}</a>` : x.a ? `<button class="row do" data-a="${x.a}" ${x.data}>${inner}</button>` : `<div class="row do">${inner}</div>`;
 }
-function mealRow(d, i, date, eaten) {
+/** Until when each meal of the day is usual, as an hour. */
+const UNTIL = [11, 12, 15, 18, 28];
+function mealRow(d, i, date, eaten, past) {
   const x = meal(d, i, date), v = valueOf(x), miss = !eaten && checkMeal(d, i, date) && foods(x.ing, true).some((y) => y[2]);
-  return `<div class="row meal ${eaten || x.skip ? 'on' : ''}"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}" data-date="${date}">${pic(x.pic)}<span class="txt"><span class="t">${esc(tr(x.short))}</span><span class="s">${x.skip ? tr('Skipped') : `${x.det ? `${v.sure ? '' : `${tr('over')} `}${v.kcal} ${tr('kcal')} · ${esc(tr(x.det))}` : num2(v)}`}</span></span>${miss ? `<span class="src warn" role="img" aria-label="${tr('Something is not at home')}">${icon('shop')}</span>` : ''}</button>
-    ${x.skip ? '' : `<button class="hitbox" role="checkbox" aria-checked="${!!eaten}" aria-label="${tr('{x} eaten', { x: tr(MEAL_SLOTS[i]) })}" data-a="eat" data-date="${date}" data-i="${i}"><span class="box">${tick}</span></button>`}</div>`;
+  return `<div class="row meal ${eaten || x.skip ? 'on' : ''}"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}" data-date="${date}">${pic(x.pic)}<span class="txt"><span class="t">${esc(tr(x.short))}${past ? ` <span class="late">${tr('Earlier')}</span>` : ''}</span><span class="s">${x.skip ? tr('Skipped') : `${x.det ? `${v.sure ? '' : `${tr('over')} `}${v.kcal} ${tr('kcal')} · ${esc(tr(x.det))}` : num2(v)}`}</span></span>${miss ? `<span class="src warn" role="img" aria-label="${tr('Something is not at home')}">${icon('shop')}</span>` : ''}</button>
+    ${x.skip || isAhead(date) ? '' : `<button class="hitbox" role="checkbox" aria-checked="${!!eaten}" aria-label="${tr('{x} eaten', { x: tr(MEAL_SLOTS[i]) })}" data-a="eat" data-date="${date}" data-i="${i}"><span class="box">${tick}</span></button>`}</div>`;
 }
 const extraRow = (x, date) => `<div class="row meal on">${pic(picFor(x.name) || x.ing.map(picFor).find(Boolean) || '')}<span class="txt"><span class="t">${esc(tr(x.name))}</span><span class="s">${x.amt ? `${esc(tr(x.amt))} · ` : ''}${num2(valueOf(x))}</span></span>${ib('x', tr('Remove {x}', { x: esc(tr(x.name)) }), 'extra-del', `data-date="${date}" data-id="${x.id}"`)}</div>`;
-const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString(locale())}</b> / ${max.toLocaleString(locale())} ${tr(unit)}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
+const meter = (n, max, unit, plan) => `<span class="${plan ? 'plan' : ''}"><span><b>${Math.round(n).toLocaleString(locale())}</b> / ${max.toLocaleString(locale())} ${tr(unit)}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
 /** Food that goes off soon and is not on today's menu anyway. */
 function firstChips(now) {
   const l = S.useFirst(ctx()).filter((x) => x.spare > 0 || x.next?.date !== now).slice(0, 3);
@@ -76,7 +81,7 @@ const TRACK = [
   { k: 'weight', ic: 'scale', t: 'Weight', label: 'Weight in kg, 3 mornings a week', wheel: (value, label) => wheelTenths({ lo: 40, hi: 200, value, label, unit: tr('kg') }), start: (d) => lastWeight(d) || 80, get: (d) => state.weigh[d], set: (d, v) => { if (v === null) delete state.weigh[d]; else state.weigh[d] = v; },
     due: (d) => weighed(d) < 3 && !state.weigh[L.addDays(d, -1)], rare: true }, // 3 mornings a week, not two in a row
   { k: 'creatine', ic: 'pill', t: 'Creatine', check: true, plan: true },
-  { k: 'steps', ic: 'steps', t: 'Steps', label: 'Steps, goal 10,000', whole: true, wheel: (value, label) => wheelThousands({ hi: 60000, value, label }), start: () => 8000, part: (v) => v / 10000, due: (d) => d < today() || clockNow().getHours() >= 18 },
+  { k: 'steps', ic: 'steps', t: 'Steps', label: 'Steps, goal 10,000', whole: true, wheel: (value, label) => wheelThousands({ hi: 60000, value, label }), start: () => 8000, part: (v) => v / 10000, due: (d) => d < today() || dayHour() >= 18 },
 ];
 const valOf = (x, date) => (x.get ? x.get(date) : state.habits[date]?.[x.k]);
 const filled = (x, date) => (x.check ? !!valOf(x, date) : (valOf(x, date) ?? null) !== null);
@@ -135,19 +140,21 @@ export function viewToday(arg) {
   // two days back for what is late, and up to two weeks on for what was done early
   const at = plan(L.addDays(mon, -2), 11, now), week = DAYS.map((_, i) => at(L.addDays(mon, i))), points = DAYS.map((_, i) => { const x = L.addDays(mon, i); return x > now ? null : score(x, week[i]); });
   let h = `<header class="top"><div class="ttl"><h1>${live ? tr('Today') : upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 })}</p></div>${right}</header>` + hint +
-    `<div class="weeknav"><a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), marks: x < now ? '' : marks(week[i]), s: points[i], on: x === date, now: x === now }; }))}<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a></div>`;
+    `<div class="weeknav">${mon > L.mondayOf([now, L.addDays(state.start, -1)].sort()[0]) ? `<a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>` : '<span class="ib"></span>'}${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), marks: x < now ? '' : marks(week[i]), s: points[i], on: x === date, now: x === now }; }))}${mon < L.mondayOf([now, L.addDays(state.start, 55)].sort()[1]) ? `<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a>` : '<span class="ib"></span>'}</div>`;
   if (date <= now) h += trackRow(date) + (live ? pasteRow(now) : '');
   if (w > 8) h += `<p class="alert">${icon('clock')}<span><b>${tr('8 weeks done')}</b>${tr('Your plan says stop here and take a break.')}</span></p>`;
   if (live && backupDue()) h += `<div class="alert">${icon('save')}<button data-a="backup"><b>${tr('Save a backup')}</b>${state.lastBackup ? tr('Last: {d}', { d: fmtShort(state.lastBackup) }) : tr('Your data is only on this phone.')}</button>${ib('x', 'Remind me tomorrow', 'backup-later')}</div>`;
-  if (state.eatMore || L.losingTooFast(state.weigh, now)) h += `<a class="alert" href="#/progress">${icon('up')}<span><b>${tr('Eat more: 2,200 kcal')}</b></span></a>`;
+  if (live && (state.eatMore || L.losingTooFast(state.weigh, now))) h += `<a class="alert" href="#/progress">${icon('up')}<span><b>${tr('Eat more: 2,200 kcal')}</b></span></a>`;
 
-  const last = L.addDays(date, -1), tasks = [...week[d], ...(live ? thaw(last, last).filter((x) => !x.done) : []), ...(date >= now ? thaw(date) : [])], open = tasks.filter((x) => !x.done), done = tasks.filter((x) => x.done);
+  const ahead = date > now, last = L.addDays(date, -1), tasks = [...week[d], ...(live ? thaw(last, last).filter((x) => !x.done) : []), ...(date >= now ? thaw(date) : [])], open = tasks.filter((x) => !x.done), done = tasks.filter((x) => x.done);
   open.sort((a, b) => !!b.live - !!a.live); // a workout you are in comes first
-  const first = live && w > 0 ? firstChips(now) : '', bed = live && bedRow(now), eaten = state.meals[date] || {}, isDone = (i) => eaten[i] || meal(d, i, date).skip, slots = w > 0 ? MEAL_SLOTS.map((_, i) => i) : [], extra = w > 0 ? state.extra[date] || [] : [];
+  const first = live && w > 0 ? firstChips(now) : '', bed = live && bedRow(now), eaten = state.meals[date] || {}, isDone = (i) => !ahead && (eaten[i] || meal(d, i, date).skip), slots = w > 0 ? MEAL_SLOTS.map((_, i) => i) : [], extra = w > 0 && !ahead ? state.extra[date] || [] : [];
   h += open.length || first || bed ? `<section class="list todo">${bed ? taskRow(bed) : ''}${open.map(taskRow).join('')}${first}</section>` : '';
   if (w > 0) {
-    const e = eatenOn(date), g = goal(), next = slots.filter((i) => !isDone(i));
-    h += `<section class="list eat"><h2>${tr('Eat')}<a class="nut" href="#/week" aria-label="${tr('This week')}">${meter(e.kcal, g.kcal, 'kcal')}${meter(e.protein, g.protein, 'g protein')}</a>${ib('plus', 'I ate something else', 'own', `data-date="${date}"`)}</h2>${next.map((i) => mealRow(d, i, date, false)).join('')}</section>`;
+    // a day to come shows what is planned; today the meal for this time of day comes first, what you did not tick before it goes last
+    const sum = (l) => l.reduce((a, v) => ({ kcal: a.kcal + v.kcal, protein: a.protein + v.protein }), { kcal: 0, protein: 0 }), e = ahead ? sum(slots.map((i) => meal(d, i, date)).filter((x) => !x.skip).map(valueOf)) : eatenOn(date), g = goal();
+    const next = slots.filter((i) => !isDone(i)), gone = (i) => live && dayHour() >= UNTIL[i], meters = meter(e.kcal, g.kcal, 'kcal', ahead) + meter(e.protein, g.protein, 'g protein', ahead);
+    h += `<section class="list eat"><h2>${tr(ahead ? 'Planned' : 'Eat')}${ahead ? `<span class="nut">${meters}</span>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>${ib('plus', 'I ate something else', 'own', `data-date="${date}"`)}`}</h2>${[...next.filter((i) => !gone(i)), ...next.filter(gone)].map((i) => mealRow(d, i, date, false, gone(i))).join('')}</section>`;
   }
   const n = done.length + slots.filter(isDone).length + extra.length, all = tasks.length + slots.length + extra.length;
   const pics = [...done.map((x) => `<span class="p dm">${icon(x.ic)}</span>`), ...slots.filter((i) => eaten[i]).map((i) => pic(meal(d, i, date).pic)), ...extra.map((x) => pic(picFor(x.name) || x.ing.map(picFor).find(Boolean) || ''))];
