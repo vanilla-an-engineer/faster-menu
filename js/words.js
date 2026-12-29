@@ -2123,4 +2123,7 @@ export const W = {
   'How did you sleep?': ['Wie hast du geschlafen?', 'Как спалось?'],
   'Type in': ['Eintippen', 'Ввести'],
   'Not eaten': ['Nicht gegessen', 'Не съедено'],
+  'Eat': ['Essen', 'Еда'],
+  'To do': ['Zu tun', 'Дела'],
+  'Body': ['Körper', 'Тело'],
 };

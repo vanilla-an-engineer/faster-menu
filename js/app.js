@@ -3,7 +3,7 @@ import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { adopt } from './stock.js';
 import { tidyFuture } from './meals.js';
-import { afterToday, viewToday } from './views-today.js';
+import { afterToday, leaveToday, viewToday } from './views-today.js';
 import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
@@ -34,7 +34,7 @@ function render() {
     if (last) scrolls[visit] = leftAt;
     const known = history.state?.visit;
     if (known) { visit = known; top = scrolls[known] || 0; } else { visit = uid(); history.replaceState({ visit }, ''); }
-    leaveEdit(); leaveGym();
+    leaveEdit(); leaveGym(); if (v !== 'today' || args[0]) leaveToday();
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
