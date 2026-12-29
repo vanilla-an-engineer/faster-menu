@@ -38,12 +38,16 @@ function render() {
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
-  // on a redraw the food pictures already on screen are reused, so they never flicker
-  const next = document.createElement('template'), old = {};
+  // on a redraw the pictures and figures already on screen are reused, so they never flicker
+  // They wait outside the template: a picture that enters another document is loaded again.
+  const next = document.createElement('template'), old = {}, keep = [];
   next.innerHTML = VIEWS[v](...args);
-  if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
+  if (!moved) {
+    const PICS = 'img[data-p], img[data-photo], .cimg > img, gym-move', key = (e) => `${e.tagName} ${['data-p', 'data-photo', 'fig', 'group', 'play'].map((a) => e.getAttribute(a)).join(' ')} ${e.closest('.cimg') ? `big ${e.getAttribute('src')}` : ''}`;
+    app.querySelectorAll(PICS).forEach((e) => (old[key(e)] ||= []).push(e)); next.content.querySelectorAll(PICS).forEach((e) => { const o = old[key(e)]?.shift(); if (o) { const slot = document.createElement('i'); e.replaceWith(slot); keep.push([slot, o]); } });
+  }
   const pin = pinned(next.content); app.dataset.view = v;
-  breakWords(next.content); app.replaceChildren(next.content);
+  breakWords(next.content); app.replaceChildren(next.content); for (const [slot, o] of keep) slot.replaceWith(o);
   document.documentElement.style.setProperty('--pin', `${pin?.offsetHeight || 0}px`);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
   if (FOOD.includes(v)) foodAt = `#/${v}${args[0] === 'home' ? '/home' : ''}`;

@@ -35,16 +35,18 @@ class GymMove extends HTMLElement {
     all.add(this); if (this.hasAttribute('play') && !still.matches) this.play(); else if (ready.has(this.id0())) this.still(); else if (seen) seen.observe(this); else later(this);
   }
   disconnectedCallback() { all.delete(this); seen?.unobserve(this); cancelAnimationFrame(this.raf); }
-  again() { if (this.isConnected && !(this.hasAttribute('play') && !still.matches)) later(this); }
+  again() { this.drawn = ''; if (this.isConnected && !(this.hasAttribute('play') && !still.matches)) later(this); }
   id0() { return `${this.key} ${this.group} ${dark.matches} ${this.clientWidth}`; }
   size(r) {
     r = Math.min(r, devicePixelRatio || 1); const w = Math.round(this.clientWidth * r), h = Math.round(this.clientHeight * r); if (!w || !h) return false;
     if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } return true;
   }
   still() {
-    if (!this.isConnected || !this.size(3)) return; const id = this.id0(), c = this.cv, x = c.getContext('2d'); let p = ready.get(id);
-    if (!p || p.width !== c.width || p.height !== c.height) { if (!S) return later(this); draw(x, c.width, c.height, this.key, this.group, MOVES[this.key].show ?? 0.8, 0, { ss: 2 }); if (c.width < 400) { p = document.createElement('canvas'); p.width = c.width; p.height = c.height; p.getContext('2d').drawImage(c, 0, 0); if (ready.size > 240) ready.clear(); ready.set(id, p); } return; }
-    x.clearRect(0, 0, c.width, c.height); x.drawImage(p, 0, 0);
+    if (!this.isConnected || !this.clientWidth) return; const id = this.id0(), want = `${id} ${this.clientHeight}`; if (this.drawn === want) return; // put back after a redraw of the page: the picture is still on it
+    if (!S && !ready.has(id)) return later(this); // keep the old picture until the new one can be drawn
+    if (!this.size(3)) return; const c = this.cv, x = c.getContext('2d'); let p = ready.get(id);
+    if (!p || p.width !== c.width || p.height !== c.height) { if (!S) return later(this); draw(x, c.width, c.height, this.key, this.group, MOVES[this.key].show ?? 0.8, 0, { ss: 2 }); if (c.width < 400) { p = document.createElement('canvas'); p.width = c.width; p.height = c.height; p.getContext('2d').drawImage(c, 0, 0); if (ready.size > 240) ready.clear(); ready.set(id, p); } this.drawn = want; return; }
+    x.clearRect(0, 0, c.width, c.height); x.drawImage(p, 0, 0); this.drawn = want;
   }
   play() {
     const c = clock[this.key], t = performance.now(), t0 = c && t - c.seen < 1000 ? c.t0 : t; let last = -99, n = 0, slow = 0; // a redrawn page goes on where it was

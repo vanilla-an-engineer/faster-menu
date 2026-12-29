@@ -28,7 +28,7 @@ const nextProgram = (id) => { const i = PROGRAMS.findIndex((p) => p.id === id); 
 export const photoSlot = (id) => `<img class="photo" data-photo="${esc(id)}" alt="">`;
 export const thumb = (e) => `<span class="thumb">${state.ex.photos[e.id] ? photoSlot(e.id) : hasFigure(e.fig) ? `<gym-move fig="${e.fig}" group="${e.group}" aria-hidden="true"></gym-move>` : icon('gym')}</span>`;
 export async function fillPhotos(root) {
-  for (const el of root.querySelectorAll('img[data-photo]')) { const p = await getPhoto(el.dataset.photo); if (p) el.src = p; else el.remove(); }
+  for (const el of root.querySelectorAll('img[data-photo]')) { const p = await getPhoto(el.dataset.photo); if (!p) el.remove(); else if (el.src !== p) el.src = p; }
 }
 const target = (item, week) => { const r = L.repsFor(item, week); return `${item.sets} × ${r.endsWith('s') ? `${r.slice(0, -1)} ${tr('sec')}` : r}`; };
 export const setsText = (sets) => {
