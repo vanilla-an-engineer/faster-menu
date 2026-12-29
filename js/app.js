@@ -54,7 +54,7 @@ function render() {
   if (FOOD.includes(v)) foodAt = `#/${v}${args[0] === 'home' ? '/home' : ''}`;
   const cur = FOOD.includes(v) ? 'food' : ME.includes(v) ? 'me' : v;
   tabs.innerHTML = TABS.map((x) => (x ? `<a href="${x[0] === 'food' ? foodAt : `#/${x[0]}`}" ${x[0] === cur ? 'aria-current="page"' : ''}>${icon(x[2])}<span>${x[0] === 'food' && lang() !== 'en' ? tr('#food') : tr(x[1])}</span></a>` : `<button data-a="add" aria-label="${tr('Add')}"><span>${icon('plus')}</span></button>`)).join('');
-  mountWheels(app); afterGym(app); drawTimers(); fit(); if (wasHigh) glide(wasHigh);
+  mountWheels(app); afterGym(app); drawTimers(); fit(); if (wasHigh) glide(wasHigh); app.querySelector('.rsets [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY; edge(); afterToday(app);
@@ -65,7 +65,7 @@ function fit() {
   const root = document.documentElement, card = app.dataset.view === 'today' && app.querySelector('.card'), img = !card && app.querySelector('.card > .cimg:not(.row5)'), f = document.activeElement, typing = app.contains(f) && f.matches('input:not([type="checkbox"]), textarea, select');
   if (card) { card.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0 && card.offsetHeight > 272) card.style.height = `${Math.max(272, card.offsetHeight - over)}px`; }
   if (img) { img.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) { const h = Math.floor(img.getBoundingClientRect().height) - over; img.style.height = `${Math.max(72, h)}px`; } }
-  root.classList.toggle('fits', !typing && !document.body.classList.contains('run') && app.getBoundingClientRect().height <= innerHeight + 0.5);
+  root.classList.toggle('fits', document.body.classList.contains('run') || !typing && app.getBoundingClientRect().height <= innerHeight + 0.5);
 }
 /** The next thing to do may need a lower or higher card: it grows or shrinks softly, and what is below follows. */
 function glide(from) {

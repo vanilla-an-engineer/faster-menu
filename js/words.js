@@ -2131,4 +2131,7 @@ export const W = {
   'Protein': ['Protein', 'Белок'],
   '{n} open': ['{n} offen', 'ещё {n}'],
   'Tick off': ['Abhaken', 'Отметить'],
+  'One set less': ['Ein Satz weniger', 'Убрать подход'],
+  'Set {n} is open again': ['Satz {n} ist wieder offen', 'Подход {n} снова открыт'],
+  'That is the last set': ['Das ist der letzte Satz', 'Это последний подход'],
 };

@@ -1,5 +1,5 @@
 // Offline support. Raise the version whenever a file changes, here and in js/update.js, so phones pick up the update.
-const V = 'faster-menu-30';
+const V = 'faster-menu-31';
 // Food pictures sit in their own cache, so a new app version does not download them again. Raise P only when a picture file changes.
 const P = 'faster-menu-pics-2';
 // The 3D figure of the gym part, also apart. Raise M when a file in model/ changes.

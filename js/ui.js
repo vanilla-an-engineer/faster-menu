@@ -43,7 +43,7 @@ const I = {
   home: '<path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z"/>', eye: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.500"/>', eyeoff: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4.500 19.500l15-15"/>',
   pause: '<path d="M9 6v12M15 6v12" stroke-width="2.800"/>',
   list: '<path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>', play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', skip: '<path d="M6 6v12l9-6zM18 6v12"/>',
-  loop: '<path d="m17 4 3 3-3 3M20 7H8a4 4 0 0 0-4 4M7 20l-3-3 3-3M4 17h12a4 4 0 0 0 4-4"/>', thermo: '<path d="M14 13.500V5.500a2 2 0 0 0-4 0v8a4 4 0 1 0 4 0zM12 9.500v7"/>', bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-5 7.500V20h-7v-1.500a8.500 8.500 0 0 1-5-7.500zM8 11a4 4 0 0 1 8 0"/>',
+  undo: '<path d="M9 5 4.500 9.500 9 14M5 9.500h9a5 5 0 0 1 0 10h-4"/>', loop: '<path d="m17 4 3 3-3 3M20 7H8a4 4 0 0 0-4 4M7 20l-3-3 3-3M4 17h12a4 4 0 0 0 4-4"/>', thermo: '<path d="M14 13.500V5.500a2 2 0 0 0-4 0v8a4 4 0 1 0 4 0zM12 9.500v7"/>', bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-5 7.500V20h-7v-1.500a8.500 8.500 0 0 1-5-7.500zM8 11a4 4 0 0 1 8 0"/>',
   body: '<circle cx="12" cy="5" r="2"/><path d="M12 8.500V14M7.500 10h9M12 14l-3 6M12 14l3 6"/>', layers: '<path d="m12 4 9 4.500-9 4.500-9-4.500zM3.500 13l8.500 4.300 8.500-4.300"/>', camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/>', save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/>', load: '<path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 19.500h14"/>', box: '<path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/>',
 };
 export const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
@@ -57,7 +57,7 @@ export const pic = (k) => (k ? `<img class="p" data-p="${k}" src="pics/s/${k}.we
 /** Small picture that opens the big one. */
 export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(tr(title))}" data-sub="${esc(tr(sub))}" aria-label="${esc(tr('Show {x}', { x: tr(title) }))}">${pic(k)}</button>` : pic(k));
 /** A big picture in a wide frame and the class of its frame: a photo fills it, an upright one stands whole in front of its own blur, cut-out food is always shown whole. */
-export const wideCls = (k) => (isTall(k) ? 'ph tall' : isPhoto(k) ? 'ph' : ''), wide = (k) => (isTall(k) ? `<img src="pics/l/${k}.webp" alt="">` : '') + `<img src="pics/l/${k}.webp" alt="">`;
+export const wideCls = (k) => (isTall(k) ? 'ph upright' : isPhoto(k) ? 'ph' : ''), wide = (k) => (isTall(k) ? `<img src="pics/l/${k}.webp" alt="">` : '') + `<img src="pics/l/${k}.webp" alt="">`;
 /** Big picture for the top of a sheet. */
 export const hero = (k) => (k ? `<div class="hero ${wideCls(k)}">${wide(k)}</div>` : '');
 /** Ingredients as small pictures with the amount below: [[picture, text, not enough at home]] */

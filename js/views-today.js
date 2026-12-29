@@ -100,7 +100,7 @@ const lastWeight = (date) => state.weigh[Object.keys(state.weigh).filter((d) => 
 /* ---------- the day at a glance: small tiles that always stand in the same place, green when done ---------- */
 /** x = { pic | ic, t, s, done, now, warn, quiet, part, href | a + data, check } */
 function tile(x) {
-  const cls = ['tl', x.pic === undefined ? 'sym' : '', x.done ? 'done' : '', x.now ? 'now' : '', x.quiet ? 'quiet' : '', x.warn ? 'warn' : ''].filter(Boolean).join(' ');
+  const cls = ['tcell', x.pic === undefined ? 'sym' : '', x.done ? 'done' : '', x.now ? 'now' : '', x.quiet ? 'quiet' : '', x.warn ? 'warn' : ''].filter(Boolean).join(' ');
   const inner = `<span class="tp">${x.pic === undefined ? icon(x.ic) : pic(x.pic)}${x.pic === undefined && !x.done && !x.plain ? `<svg class="fr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/>${x.part ? `<circle class="v" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="${dash(Math.min(100, 100 * x.part))}"/>` : ''}</svg>` : ''}${x.done && x.pic !== undefined ? `<i>${icon('check')}</i>` : ''}</span><b>${esc(tr(x.t))}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}`;
   const label = `aria-label="${esc([x.name || tr(x.t), x.s, x.done ? tr('done') : ''].filter(Boolean).join(', '))}"`;
   return x.href ? `<a class="${cls}" href="${x.href}" ${label}>${inner}</a>` : `<button type="button" class="${cls}" data-a="${x.a}" ${x.data || ''} ${x.check ? `role="checkbox" aria-checked="${!!x.done}"` : ''} ${label}>${inner}</button>`;
@@ -286,7 +286,7 @@ function plusPanel() {
   const meals = on ? MEAL_SLOTS.map((_, i) => { const x = mealItem(i, now); return x.x.skip ? x : { ...x, a: 'eat', check: true, warn: false }; }) : [];
   const sport = state.sportLog.filter((x) => x.date === now).reduce((a, x) => a + (+x.min || 0), 0), extra = on ? (state.extra[now] || []).length : 0;
   const row = (l, cls = 'round') => (l.length ? `<div class="tls ${cls}">${l.map(tile).join('')}</div>` : '');
-  return `<h2>${tr('Tick off')}${s ? ` <small>${s.n}/${s.m}</small>` : ''}</h2><section class="glance plus">${row(meals, '')}${row(tracked(now).map((x) => numberItem(x, now)))}${row(tasks.map((x, i) => choreItem(x, i, now)))}</section><h3>${tr('Add')}</h3><section class="glance">${row([
+  return `<h2>${tr('Tick off')}${s ? ` <small>${s.n}/${s.m}</small>` : ''}</h2><section class="glance dayall">${row(meals, '')}${row(tracked(now).map((x) => numberItem(x, now)))}${row(tasks.map((x, i) => choreItem(x, i, now)))}</section><h3>${tr('Add')}</h3><section class="glance">${row([
     ...(on ? [{ ic: 'menu', t: 'Something else', s: extra ? `+${extra}` : '', a: 'own', data: at, plain: true }] : []), { ic: 'swim', t: 'Sport', s: sport ? `${sport} ${tr('min')}` : '', a: 'sport-log', data: `data-type="Swim" ${at}`, plain: true, done: sport > 0 },
     { ic: 'tape', t: 'Waist', s: state.waist[now] ? `${dec(state.waist[now])} ${tr('cm')}` : '', a: 'waist', data: at, plain: true, done: !!state.waist[now] }, { ic: 'shop', t: 'To buy', a: 'item-add', data: `data-trip="${nextTrip(now)}"`, plain: true }, { ic: 'home', t: 'At home', a: 'food-add', plain: true }])}</section>`;
 }

@@ -9,6 +9,7 @@ import { range, wheel } from './wheel.js';
 import { dec, locale, tr, upper } from './lang.js';
 import { advance, gear, getEx, getProgram, photoSlot, pickEx, setsText, thumb } from './views-gym.js';
 
+const NOLOAD = /^(mat|bodyweight|bench|decline bench|captain's chair|ab wheel|dip bars|pull-up bar)$/i; // done with your own weight: no weight to choose unless you want one
 const g = () => state.gym, act = () => state.gym.active;
 export const historyOf = (ex, log = state.gym.log) => log.flatMap((x) => x.items.filter((i) => i.ex === ex && i.sets.some((s) => s.done)).map((i) => ({ ...i, date: x.date }))).reverse();
 export const stepOf = (ex) => state.gym.steps[ex] || T.stepFor(getEx(ex).equip);
@@ -49,26 +50,36 @@ export function viewRun() {
   a.later ||= []; a.t0 ||= Date.now();
   const { it, si, s, e } = here(), [n, all] = counts(a), last = historyOf(it.ex)[0], r = L.repRange(it.target), time = isTime(it), note = state.ex.notes[it.ex], prev = a.prev !== undefined && a.prev !== a.cur && a.items[a.prev] && T.isOpen(a.items[a.prev]) ? tr(getEx(a.items[a.prev].ex).name) : '';
   if (a.paused) return `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a></header><section class="rcard end">${ring('pause', n, all)}<h1>${tr('Paused')}</h1><p class="ptime" data-clock></p><p>${tr('{n} of {m} sets done', { n, m: all })}</p></section>
-    <button class="btn cta" data-a="run-pause">${icon('play')} ${tr('Continue')}</button><div class="btns cta2"><button class="btn ghost danger" data-a="run-cancel">${tr('Cancel workout')}</button>${n ? `<button class="btn ghost" data-a="run-finish">${tr('Finish')}</button>` : ''}</div>`;
-  const top = `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a><button class="rclock" data-a="run-pause" aria-label="${tr('Pause')}">${icon('pause')}<b data-clock></b></button><span>${n}/${all}<i> ${tr('sets')}</i></span><button class="btn small ${n === all ? '' : 'ghost'}" data-a="run-finish">${tr('Finish')}</button>${ib('list', 'All exercises', 'run-list')}</header>`;
-  const nav = `<nav class="rnav">${a.items.map((x, i) => { const d = T.doneSets(x); return `<button data-a="run-go" data-i="${i}" class="${d === x.sets.length ? 'dn' : d ? 'pt' : ''} ${x.ss ? 'ln' : ''}" ${i === a.cur ? 'aria-current="true"' : ''} aria-label="${esc(tr(getEx(x.ex).name))}, ${tr('{n} of {m} sets', { n: d, m: x.sets.length })}">${d === x.sets.length ? tick : i + 1}</button>`; }).join('')}</nav>`;
-  if (n === all) return `${top}${nav}<section class="rcard end"><span class="ring full">${icon('check')}</span><h1>${tr('All sets done')}</h1><p>${tr('Finish, or tap a number to add a set.')}</p></section>${restBox(a)}<button class="btn cta" data-a="run-finish">${tr('Finish workout')}</button>`;
+    <button class="btn go cta" data-a="run-pause">${icon('play')} ${tr('Continue')}</button><div class="btns cta2"><button class="btn ghost danger" data-a="run-cancel">${tr('Cancel workout')}</button>${n ? `<button class="btn ghost" data-a="run-finish">${tr('Finish')}</button>` : ''}</div>`;
+  const top = `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a><button class="rclock" data-a="run-pause" aria-label="${tr('Pause')}">${icon('pause')}<b data-clock></b></button><span>${n}/${all}<i> ${tr('sets')}</i></span><button class="btn small ${n === all ? 'go' : 'ghost'}" data-a="run-finish">${tr('Finish')}</button>${ib('list', 'All exercises', 'run-list')}</header>`;
+  const nav = `<nav class="rnav">${a.items.map((x, i) => { const d = T.doneSets(x); return `<button data-a="run-go" data-i="${i}" class="${d === x.sets.length ? 'dn' : d ? 'part' : ''} ${x.ss ? 'ln' : ''}" ${d ? `style="--p:${Math.round((100 * d) / x.sets.length)}%"` : ''} ${i === a.cur ? 'aria-current="true"' : ''} aria-label="${esc(tr(getEx(x.ex).name))}, ${tr('{n} of {m} sets', { n: d, m: x.sets.length })}">${d === x.sets.length ? tick : i + 1}</button>`; }).join('')}</nav>`;
+  const undo = a.last && a.items[a.last.i]?.sets[a.last.s]?.done ? `<button class="pill undo" data-a="run-back">${icon('undo')}${tr('Undo')}</button>` : '';
+  if (n === all && !a.look) return `${top}${nav}<section class="rcard end">${ring('check', 1, 1)}<h1>${tr('All sets done')}</h1><p>${tr('Finish, or tap a number to add a set.')}</p>${undo}</section><button class="btn go cta" data-a="run-finish">${tr('Finish workout')}</button>`;
   const partner = a.circuit ? tr('Round {n}', { n: si + 1 }) : it.ss ? tr('Superset with next') : a.items[a.cur - 1]?.ss ? tr('Superset') : '';
-  const spin = (k, val, unit, list) => `<div class="rstep">${wheel({ name: k, list, value: val, label: tr(unit), attrs: `data-l="run-val" data-c="run-val" data-k="${k}"`, cls: 'run' })}<span>${tr(unit)}</span></div>`;
+  const spin = (k, val, unit, list) => `<div class="rstep">${wheel({ name: k, list, value: val, label: tr(unit), attrs: `data-l="run-val" data-c="run-val" data-k="${k}"`, cls: 'run' })}<span>${tr(unit)}</span></div>`, bare = !it.load && NOLOAD.test(e.equip) && !it.sets.some((x) => x.kg);
   return `${top}${nav}
     <section class="rcard"><a class="rfig" href="#/gym/x/${encodeURIComponent(e.id)}" aria-label="${tr('How to do it')}">${state.ex.photos[e.id] ? photoSlot(e.id) : hasFigure(e.fig) ? `<gym-move play fig="${e.fig}" group="${e.group}" aria-hidden="true"></gym-move>` : icon('gym')}</a>
-      <div class="rname"><h1>${esc(tr(e.name))}</h1><p><b>${it.sets.length} × ${esc(words(it.target))}</b>${partner ? ` · ${partner}` : ''}</p><p>${last ? tr('Last: {d}', { d: esc(setsText(last.sets)) }) : tr('Not done before')}</p>${note ? `<p class="rnote">${icon('edit')}${esc(note)}</p>` : ''}</div></section>
-    <nav class="ract">${prev ? `<button class="pill again" data-a="run-again" aria-label="${tr('Once more')}: ${esc(prev)}">${icon('back')}<span>${tr('Once more')}</span></button>` : ''}<button class="pill" data-a="run-later">${tr('Later')}</button><button class="pill" data-a="run-swap">${tr('Swap')}</button>${ib('more', 'More for this exercise', 'run-more')}</nav>
-    <div class="rsets">${it.sets.map((x, i) => `<button data-a="run-set" data-s="${i}" class="${x.done ? 'dn' : ''}" ${i === si ? 'aria-current="true"' : ''} aria-label="${tr('Set {n}', { n: i + 1 })}${x.done ? `, ${tr('done')}` : ''}">${x.done ? `${x.pr ? icon('trophy') : ''}${x.kg ? `${kg(x.kg)}×` : ''}${x.reps ?? ''}` : tr('Set {n}', { n: i + 1 })}</button>`).join('')}<button class="plus" data-a="run-addset" aria-label="${tr('Add a set')}">${icon('plus')}</button></div>
-    <div class="rval">${spin('kg', s.kg, twoOf(it.ex) ? 'kg each' : 'kg', range(0, Math.max(100, stepOf(it.ex) * 120), stepOf(it.ex)))}${time ? `<div class="rstep hold"><b data-hold>${a.hold ? '' : s.reps || L.repRange(it.target).lo}</b><span>${tr(a.hold ? 'holding' : 'sec')}</span></div>` : spin('reps', s.reps, 'reps', range(1, 60))}</div>
-    <p class="rplates" data-plates>${platesText(it.ex, s.kg)}</p>
+      <div class="rname"><div class="rhead"><h1>${esc(tr(e.name))}</h1>${ib('more', 'More for this exercise', 'run-more')}</div><p><b>${it.sets.length} × ${esc(words(it.target))}</b>${partner ? ` · ${partner}` : ''}</p><p>${last ? tr('Last: {d}', { d: esc(setsText(last.sets)) }) : tr('Not done before')}</p>${note ? `<p class="rnote">${icon('edit')}${esc(note)}</p>` : ''}</div></section>
+    <nav class="ract">${undo}${prev ? `<button class="pill again" data-a="run-again" aria-label="${tr('Once more')}: ${esc(prev)}">${icon('back')}<span>${tr('Once more')}</span></button>` : ''}<button class="pill" data-a="run-later">${tr('Later')}</button><button class="pill" data-a="run-swap">${tr('Swap')}</button></nav>
+    <div class="rsets"><div>${it.sets.map((x, i) => `<button data-a="run-set" data-s="${i}" class="${x.done ? 'dn' : ''}" ${i === si ? 'aria-current="true"' : ''} aria-label="${tr('Set {n}', { n: i + 1 })}${x.done ? `, ${tr('done')}` : ''}">${x.done ? `${icon(x.pr ? 'trophy' : 'check')}${x.kg ? `${kg(x.kg)}×` : ''}${x.reps ?? ''}` : tr('Set {n}', { n: i + 1 })}</button>`).join('')}</div><button class="pm" data-a="run-delset" ${it.sets.length > 1 && T.isOpen(it) ? '' : 'disabled'} aria-label="${tr('One set less')}">${icon('minus')}</button><button class="pm" data-a="run-addset" ${it.sets.length < 12 ? '' : 'disabled'} aria-label="${tr('Add a set')}">${icon('plus')}</button></div>
+    <div class="rval ${bare ? 'bare' : ''}">${bare ? `<button class="rstep load" data-a="run-load">${icon('plus')}<span>${tr('kg')}</span></button>` : spin('kg', s.kg, twoOf(it.ex) ? 'kg each' : 'kg', range(0, Math.max(100, stepOf(it.ex) * 120), stepOf(it.ex)))}${time ? `<div class="rstep hold"><b data-hold>${a.hold ? '' : s.reps || L.repRange(it.target).lo}</b><span>${tr(a.hold ? 'holding' : 'sec')}</span></div>` : spin('reps', s.reps, 'reps', range(1, 60))}</div>
+    ${barFor(it.ex) && !bare ? `<p class="rplates" data-plates>${platesText(it.ex, s.kg)}</p>` : ''}
     ${restBox(a, it)}
-    ${s.done ? `<div class="btns cta2"><button class="btn ghost" data-a="run-undo">${tr('Undo set')}</button><button class="btn" data-a="run-next">${tr('Next set')}</button></div>` : time && !a.hold ? `<div class="btns cta2"><button class="btn ghost" data-a="run-done">${tr('Done')}</button><button class="btn" data-a="run-hold">${icon('play')} ${tr('Start {n} s', { n: r.lo })}</button></div>` : `<button class="btn cta" data-a="run-done">${icon('check')} ${time ? tr('Stop') : tr('Set {n} done', { n: si + 1 })}</button>`}`;
+    ${s.done ? `<div class="btns cta2"><button class="btn ghost" data-a="run-undo">${tr('Undo set')}</button><button class="btn go" data-a="run-next">${tr(n === all ? 'Done' : 'Next set')}</button></div>` : time && !a.hold ? `<div class="btns cta2"><button class="btn ghost" data-a="run-done">${tr('Done')}</button><button class="btn go" data-a="run-hold">${icon('play')} ${tr('Start {n} s', { n: r.lo })}</button></div>` : `<button class="btn go cta" data-a="run-done">${icon('check')} ${time ? tr('Stop') : tr('Set {n} done', { n: si + 1 })}</button>`}`;
+}
+/** What follows the set you are at: another exercise, the next set, or nothing. */
+function upNext(a) {
+  const { it, si, s, e } = here(); if (s.done) return null; s.done = true; const n = T.nextItem(a, a.cur); s.done = false;
+  if (n < 0) return { text: tr('That is the last set') };
+  return n === a.cur ? { e, text: tr('Set {n}', { n: Math.min(it.sets.length, si + 2) }) } : { e: getEx(a.items[n].ex), text: tr(getEx(a.items[n].ex).name) };
 }
 /** The strip above the big button: the rest countdown, or a tip for the weight. */
 function restBox(a, it) {
   const t = state.timers.find((x) => x.id === 'rest');
-  if (!t) { const tip = it && !T.doneSets(it) ? WHY[it.why]?.(it) : ''; return `<div class="rrest" data-rest="">${tip ? `<p>${icon(it.why === 'up' ? 'up' : 'scale')}${esc(tip)}</p>` : ''}</div>`; }
+  if (!t) {
+    const tip = it && !T.doneSets(it) && !(it.why === 'new' && NOLOAD.test(getEx(it.ex).equip)) ? WHY[it.why]?.(it) : '', next = upNext(a);
+    return `<div class="rrest" data-rest="">${tip ? `<p>${icon(it.why === 'up' ? 'up' : 'scale')}${esc(tip)}</p>` : ''}${!next ? '' : tip || !next.e ? `<p class="rnext">${next.e ? `<span>${tr('Next')}</span>` : ''}<b>${esc(next.text)}</b></p>` : `<div class="rthen">${thumb(next.e)}<span><small>${tr('Next')}</small><b>${esc(next.text)}</b></span></div>`}</div>`;
+  }
   const q = a.rated && a.items[a.rated.i]?.sets[a.rated.s];
   return `<div class="rrest on" data-rest="1"><div class="rt"><b data-left></b><span>${t.label === 'Rest' && a.moved ? tr('Rest, then this') : esc(tr(t.label))}</span><button data-a="rest-add" data-by="-15" aria-label="${tr('15 seconds less')}">−15</button><button data-a="rest-add" data-by="15" aria-label="${tr('15 seconds more')}">+15</button><button data-a="rest-skip">${tr('Skip')}</button></div><span class="bar"><i data-restbar></i></span>
     ${q ? `<div class="rir"><span>${tr('Reps left?')}</span>${[0, 1, 2, 3, 4].map((v) => `<button data-a="run-rir" data-v="${v}" aria-pressed="${q.rir === v}">${v === 4 ? '4+' : v}</button>`).join('')}</div>` : ''}</div>`;
@@ -109,7 +120,8 @@ actions['run-done'] = () => {
   if (isTime(it)) { if (a.hold) s.reps = Math.max(1, Math.round((Date.now() - a.hold) / 1000)); else s.reps ||= L.repRange(it.target).lo; delete a.hold; }
   if (!s.reps) return toast('Enter your reps first');
   s.done = true; s.at = Date.now(); a.later = a.later.filter((i) => i !== a.cur); const pr = markRecord(it, s);
-  a.rated = isTime(it) ? null : { i: a.cur, s: it.sets.indexOf(s) };
+  a.last = { i: a.cur, s: it.sets.indexOf(s) }; a.look = false;
+  a.rated = isTime(it) ? null : { ...a.last };
   const next = T.nextItem(a, a.cur), sec = T.restAfter(a, a.cur, next);
   if (sec) startTimer('Rest', sec, 'rest'); else { dropTimer('rest'); a.rated = null; }
   a.moved = next >= 0 && next !== a.cur; if (next >= 0) { a.prev = a.cur; a.cur = next; } a.set = null; commit();
@@ -117,16 +129,29 @@ actions['run-done'] = () => {
 };
 actions['run-hold'] = () => { act().hold = Date.now(); dropTimer('rest'); commit(); };
 actions['run-set'] = (d) => { const a = act(); a.set = +d.s; delete a.hold; commit(); };
-actions['run-next'] = () => { const a = act(); a.set = null; if (!T.isOpen(a.items[a.cur])) { const n = T.nextItem(a, a.cur); if (n >= 0) a.cur = n; } commit(); };
+actions['run-next'] = () => { const a = act(); a.set = null; a.look = false; if (!T.isOpen(a.items[a.cur])) { const n = T.nextItem(a, a.cur); if (n >= 0) a.cur = n; } commit(); };
+/** Takes back the set you just confirmed, wherever you are now. */
+actions['run-back'] = () => {
+  const a = act(), u = a.last, s = u && a.items[u.i]?.sets[u.s]; a.last = null; if (!s?.done) return commit();
+  s.done = false; delete s.pr; delete s.rir; delete s.at; go(u.i); a.set = u.s; a.prev = undefined; a.rated = null; a.look = false; dropTimer('rest'); commit(); toast(tr('Set {n} is open again', { n: u.s + 1 }));
+};
+/** One set less: the last one that is not done yet. */
+actions['run-delset'] = () => {
+  const { a, it } = here(), i = it.sets.findLastIndex((s) => !s.done); if (i < 0 || it.sets.length < 2) return;
+  it.sets.splice(i, 1); if (a.last?.i === a.cur && a.last.s > i) a.last.s--; if (a.rated?.i === a.cur && a.rated.s > i) a.rated.s--; a.set = null; delete a.hold;
+  if (!T.isOpen(it)) { const n = T.nextItem(a, a.cur); if (n >= 0) go(n); } commit();
+};
+actions['run-load'] = () => { here().it.load = true; commit(); };
 actions['run-undo'] = () => { const { a, s } = here(); s.done = false; delete s.pr; delete s.rir; delete s.at; a.rated = null; dropTimer('rest'); commit(); };
-actions['run-addset'] = () => { const { a, it } = here(), l = it.sets.at(-1); if (it.sets.length >= 12) return; it.sets.push({ kg: l.kg, reps: isTime(it) ? null : l.reps, done: false }); a.set = null; commit(); };
+actions['run-addset'] = () => { const { a, it } = here(), l = it.sets.at(-1); if (it.sets.length >= 12) return; it.sets.push({ kg: l.kg, reps: isTime(it) ? null : l.reps, done: false }); a.set = null; a.look = false; commit(); };
 actions['run-rir'] = (d) => { const a = act(), q = a.items[a.rated.i].sets[a.rated.s]; q.rir = q.rir === +d.v ? undefined : +d.v; commit(); };
 actions['rest-add'] = (d) => { const t = state.timers.find((x) => x.id === 'rest'); if (t) { t.end = Math.max(Date.now(), t.end) + +d.by * 1000; t.sec = Math.max(t.sec, (t.end - Date.now()) / 1000); delete t.rang; commit(); } };
 actions['rest-skip'] = () => { dropTimer('rest'); act().rated = null; commit(); };
 
 /* ---------- moving around: any order, machine taken, once more ---------- */
 function go(i) { const a = act(); if (a.cur !== i) a.prev = a.cur; a.cur = i; a.set = null; delete a.hold; }
-actions['run-go'] = (d) => { go(+d.i); if (document.getElementById('sheet').open) actions['close-sheet'](); commit(); };
+actions['run-go'] = (d) => { const a = act(), [n, all] = counts(a); go(+d.i); a.look = n === all; // everything done: look at this one, to add or take back a set
+  if (document.getElementById('sheet').open) actions['close-sheet'](); commit(); };
 actions['run-again'] = () => {
   const a = act(), i = a.prev; go(i); a.moved = false;
   const t = state.timers.find((x) => x.id === 'rest'), last = Math.max(0, ...a.items[i].sets.map((s) => s.at || 0)), need = Math.max(a.rest[0], 90); // the same muscles need more rest than a change of exercise
@@ -150,11 +175,11 @@ actions['run-swap-to'] = (d) => {
   if (T.doneSets(it)) { // keep what was done, and do the open sets on the new exercise
     it.sets = it.sets.filter((s) => s.done); it.ss = false; a.items.splice(a.cur + 1, 0, fresh); a.later = a.later.map((i) => (i > a.cur ? i + 1 : i)); if (a.rated?.i > a.cur) a.rated.i++; a.cur++;
   } else a.items[a.cur] = fresh;
-  a.prev = undefined; a.set = null; delete a.hold; a.later = a.later.filter((i) => i !== a.cur); actions['close-sheet'](); commit();
+  a.prev = undefined; a.last = null; a.set = null; delete a.hold; a.later = a.later.filter((i) => i !== a.cur); actions['close-sheet'](); commit();
 };
 actions['run-list'] = () => {
   const a = act();
-  sheet(`<h2>${esc(tr(a.focus))}</h2>${a.items.map((it, i) => { const e = getEx(it.ex), d = T.doneSets(it); return `<div class="row ${d === it.sets.length ? 'on' : ''}"><button type="button" class="hit" data-a="run-go" data-i="${i}">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${d ? esc(setsText(it.sets)) : a.later.includes(i) ? tr('Later') : esc(words(it.target))}</span></span><span class="q">${d}/${it.sets.length}</span></button></div>`; }).join('')}
+  sheet(`<h2>${esc(tr(a.focus))}</h2>${a.items.map((it, i) => { const e = getEx(it.ex), d = T.doneSets(it); return `<div class="row ${d === it.sets.length ? 'on' : ''} ${i === a.cur ? 'cur' : ''}"><button type="button" class="hit" data-a="run-go" data-i="${i}">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${d ? esc(setsText(it.sets)) : a.later.includes(i) ? tr('Later') : esc(words(it.target))}</span></span><span class="q">${d === it.sets.length ? icon('check') : ''}${d}/${it.sets.length}</span></button></div>`; }).join('')}
     <div class="btns"><button type="button" class="btn ghost" data-a="run-add">${icon('plus')} ${tr('Exercise')}</button><button type="button" class="btn ghost" data-a="run-warm5">${icon('clock')} ${tr('Warm-up 5 min')}</button></div><button type="button" class="btn text danger" data-a="run-cancel">${tr('Cancel workout')}</button>`);
 };
 actions['run-warm5'] = () => { act().rated = null; startTimer('Warm-up', 300, 'rest'); actions['close-sheet'](); commit(); };
@@ -172,7 +197,7 @@ actions['run-more'] = () => {
 actions['run-drop'] = () => {
   const { a, it } = here(); if (a.items.length < 2) return toast('This is the only exercise');
   if (T.doneSets(it)) it.sets = it.sets.filter((s) => s.done); else { if (a.items[a.cur - 1]) a.items[a.cur - 1].ss = a.items[a.cur - 1].ss && it.ss; a.items.splice(a.cur, 1); a.later = a.later.filter((i) => i !== a.cur).map((i) => (i > a.cur ? i - 1 : i)); a.cur = Math.min(a.cur, a.items.length - 1); a.rated = null; }
-  a.prev = undefined; a.set = null; if (!T.isOpen(a.items[a.cur])) { const n = T.nextItem(a, a.cur); if (n >= 0) a.cur = n; } actions['close-sheet'](); commit();
+  a.last = null; a.prev = undefined; a.set = null; if (!T.isOpen(a.items[a.cur])) { const n = T.nextItem(a, a.cur); if (n >= 0) a.cur = n; } actions['close-sheet'](); commit();
 };
 
 /* ---------- the end ---------- */
