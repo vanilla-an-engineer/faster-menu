@@ -2130,4 +2130,5 @@ export const W = {
   '{n} {n:exercise/exercises}': ['{n} {n:Übung/Übungen}', '{n} {n:упражнение/упражнения/упражнений}'],
   'Protein': ['Protein', 'Белок'],
   '{n} open': ['{n} offen', 'ещё {n}'],
+  'Tick off': ['Abhaken', 'Отметить'],
 };

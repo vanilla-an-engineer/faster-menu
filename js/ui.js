@@ -126,8 +126,21 @@ export const refresh = () => redraw();
 export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage may be full.'); redraw(); };
 
 const dlg = $('#sheet');
-let submit = null;
+let submit = null, home = null, child = false;
+/** A panel you work in, such as the plus: what you open from it comes back to it, and it stays open while you tick things off. render() gives its content. */
+export function panel(render) { home = null; sheet(render(), null, 'home'); home = render; }
+/** After a redraw of the page the open panel shows the new state too. Pictures already on it are kept, so they do not blink. */
+export function renewPanel() {
+  const box = $('.sbody', dlg); if (!home || child || !dlg.open || !box) return;
+  const next = document.createElement('template'), old = {}, keep = []; next.innerHTML = home(); breakWords(next.content);
+  for (const i of box.querySelectorAll('img[data-p]')) (old[i.dataset.p] ||= []).push(i);
+  for (const i of next.content.querySelectorAll('img[data-p]')) { const o = old[i.dataset.p]?.shift(); if (o) { const slot = document.createElement('i'); i.replaceWith(slot); keep.push([slot, o]); } }
+  box.replaceChildren(next.content); for (const [slot, o] of keep) slot.replaceWith(o);
+}
+/** Something was ticked: go back to the panel if this was opened from one, stay if this is the panel, else close. */
+export const doneHere = () => { if (!home || child) closeSheet(); };
 export function sheet(html, onSubmit, cls = '') {
+  child = !!home && dlg.open; if (!child) home = null;
   submit = onSubmit || null; dlg.className = cls;
   // the buttons and the big picture stay in place, only what comes after them scrolls
   const [fixed] = /^(\s*<button[^>]*class="ib close left".*?<\/button>)?(\s*<div class="hero.*?<\/div>)?/s.exec(html);
@@ -138,11 +151,13 @@ export function sheet(html, onSubmit, cls = '') {
 }
 actions.menu = (d) => sheet(`<h2>${tr('More')}</h2>${menus[d.m](d).filter(Boolean).map(([ic, t, a, data = '', sub = '']) => { const inner = `${icon(ic)}<span class="txt"><span class="t">${esc(tr(t))}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>`; return `<div class="row">${a[0] === '#' ? `<a class="hit" href="${a}" data-a="close-sheet">${inner}</a>` : `<button type="button" class="hit" data-a="menu-do" data-do="${a}" ${data}>${inner}</button>`}</div>`; }).join('')}`);
 actions['menu-do'] = (d, el) => { closeSheet(); actions[d.do](d, el); };
-export const closeSheet = () => { if (dlg.open) dlg.close(); dlg.innerHTML = ''; submit = null; };
+export const closeAll = () => { if (dlg.open) dlg.close(); dlg.innerHTML = ''; submit = home = null; child = false; };
+export const closeSheet = () => { if (home && child) panel(home); else closeAll(); };
 actions['close-sheet'] = closeSheet;
 actions.back = () => { if (history.length > 1) history.back(); else location.hash = location.hash.startsWith('#/gym') ? '#/gym/exercises' : '#/today'; };
 actions.pic = (d) => sheet(`${hero(d.k)}<h2>${esc(d.title)}</h2>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}`);
-dlg.addEventListener('click', (e) => { if (e.target === dlg) closeSheet(); });
+dlg.addEventListener('click', (e) => { if (e.target === dlg) closeAll(); });
+dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
 dlg.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = submit; if (!f) return closeSheet();

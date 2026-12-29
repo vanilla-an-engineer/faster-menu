@@ -1,4 +1,4 @@
-import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, today, uid } from './ui.js';
+import { $, actions, breakWords, changes, inputs, closeAll, drawTimers, icon, keepAwake, onRedraw, today, uid } from './ui.js';
 import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { adopt } from './stock.js';
@@ -85,7 +85,7 @@ function pinned(page) {
 const edge = () => document.body.classList.toggle('scrolled', scrollY > 2);
 let leftAt = 0; // last scroll position the person chose, noted before the page is swapped
 addEventListener('scroll', () => { edge(); if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
-addEventListener('hashchange', () => { if ($('#sheet').open) closeSheet(); render(); });
+addEventListener('hashchange', () => { if ($('#sheet').open) closeAll(); render(); });
 onRedraw(render);
 function useLang(l) { setLang(l); document.documentElement.lang = lang(); tabs.setAttribute('aria-label', tr('Main')); }
 actions.lang = (d) => { replaceLang(d.l); useLang(d.l); render(); };
