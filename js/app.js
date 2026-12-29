@@ -6,6 +6,7 @@ import { afterToday, viewToday } from './views-today.js';
 import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
+import { mountWheels } from './wheel.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
 import { noteUse, viewSleep } from './views-sleep.js';
 import { viewSync } from './views-sync.js';
@@ -44,7 +45,7 @@ function render() {
   if (v !== 'settings' && v !== 'sync') tab = ['progress', 'week', 'sleep'].includes(v) ? 'today' : v;
   const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${tr(l)}</span></a>`).join('');
-  afterGym(app); drawTimers();
+  mountWheels(app); afterGym(app); drawTimers();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY; edge(); afterToday(app);

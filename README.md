@@ -10,7 +10,9 @@ A small personal web app for shopping lists, a weekly menu, batch cooking and a 
 
 The app speaks English, German and Russian; the flag in the header switches. Everything is written, saved and worked out in English, and `tr()` from `js/lang.js` translates it when it is shown. `js/words.js` holds both translations of every text; `lang.test.js` names what is missing after you add one.
 
-The title and controls of a page stay in place and only the list below them scrolls (`pinned()` in `js/app.js`). Today, Menu, Cook, Gym and the week are meant to fit on one screen. The Today page (`js/views-today.js`) lists what is still to do. The ring in its header has one piece per thing done, and the week strip shows the same for each day (`score()`). Shopping and cooking disappear once finished, also when done ahead, and count for the day you did them (`plan()`). A new daily number is one more entry in its `TRACK` list.
+The title and controls of a page stay in place and only the list below them scrolls (`pinned()` in `js/app.js`). Today, Menu, Cook, Gym and the week are meant to fit on one screen. The Today page (`js/views-today.js`) lists what is still to do. The border of each day in the week strip fills up with every thing done (`score()`). Shopping and cooking disappear once finished, also when done ahead, and count for the day you did them (`plan()`). A new daily number is one more entry in its `TRACK` list.
+
+Everyday numbers are chosen on a wheel, so no keyboard is needed (`js/wheel.js`). The number sits in a hidden field that sends `input` while the wheel turns and `change` once it stands still, so `data-l`, `data-c` and forms work as with a typed field.
 
 `js/sleep.js` holds the sleep rules (hours, usual times, the first guess of the form) and `js/views-sleep.js` the form, the evening line "Going to bed" and the page with the last two weeks. A night belongs to the morning it ends on.
 

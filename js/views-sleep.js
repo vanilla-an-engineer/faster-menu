@@ -5,6 +5,7 @@ import { GOAL_H, clock, guess, hm, hoursOf, mark, mins, nights, plausible, setNi
 import { $, actions, commit, fmtDay, fmtShort, head, icon, inputs, sheet, toast, today } from './ui.js';
 import { tabs } from './views-more.js';
 import { tr } from './lang.js';
+import { wheelTime } from './wheel.js';
 
 // ?time=23:30 pretends it is another time, only when testing on this computer
 const fake = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('time');
@@ -22,9 +23,9 @@ const span = (bed, up) => { const a = (sinceNoon(bed) - 480) / 9.6, w = (hoursOf
 const total = (bed, up) => { const h = hoursOf(bed, up); return plausible(h) ? hm(h) : '–'; };
 export function sleepSheet(date) {
   const g = guess(state, date, today(), clockNow()), had = state.habits[date]?.sleep > 0;
-  const line = (ic, k, label) => `<div class="slrow">${icon(ic)}<button type="button" class="ib" data-a="sleep-adj" data-k="${k}" data-n="-15" aria-label="${tr(label)}: ${tr('15 minutes earlier')}">${icon('minus')}</button><input type="time" name="${k}" data-l="sleep" value="${g[k]}" required aria-label="${tr(label)}"><button type="button" class="ib" data-a="sleep-adj" data-k="${k}" data-n="15" aria-label="${tr(label)}: ${tr('15 minutes later')}">${icon('plus')}</button></div>`;
+  const col = (ic, k, label) => `<div><p>${icon(ic)}${tr(label)}</p>${wheelTime({ name: k, value: g[k], label: tr(label), attrs: 'data-l="sleep"' })}</div>`;
   sheet(`<h2>${tr('Sleep')}${date === today() ? '' : ` <small>${fmtShort(date)}</small>`}</h2><p class="slsum"><b data-sl="h" class="${hoursOf(g.bed, g.up) >= GOAL_H ? 'ok' : ''}">${total(g.bed, g.up)}</b><span>${tr('h')}</span></p>
-    <div class="night" aria-hidden="true"><i data-sl="bar" style="${span(g.bed, g.up)}"></i></div>${g.est ? `<p class="note est">${icon('eye')}${tr('Worked out from your phone. Check it.')}</p>` : ''}${line('moon', 'bed', 'Fell asleep')}${line('dawn', 'up', 'Woke up')}
+    <div class="night" aria-hidden="true"><i data-sl="bar" style="${span(g.bed, g.up)}"></i></div>${g.est ? `<p class="note est">${icon('eye')}${tr('Worked out from your phone. Check it.')}</p>` : ''}<div class="nightw">${col('moon', 'bed', 'Fell asleep')}${col('dawn', 'up', 'Woke up')}</div>
     <div class="faces" role="radiogroup" aria-label="${tr('How rested?')}">${FEEL.map((f, i) => `<label><input type="radio" name="q" value="${i + 1}" ${g.q === i + 1 ? 'checked' : ''} aria-label="${tr(f)}"><span>${face(i + 1)}</span></label>`).join('')}</div>
     <button class="btn">${tr('Save')}</button>${had ? `<button type="button" class="btn text" data-a="sleep-del" data-date="${date}">${tr('Delete')}</button>` : ''}`, (f) => {
     const h = f.bed && f.up ? hoursOf(f.bed, f.up) : 0; if (!plausible(h)) { toast('Check the times'); return false; }
@@ -37,7 +38,6 @@ function show() {
   const h = $('[data-sl="h"]', f); h.textContent = total(bed, up); h.classList.toggle('ok', hoursOf(bed, up) >= GOAL_H && plausible(hoursOf(bed, up))); $('[data-sl="bar"]', f).style.cssText = span(bed, up);
 }
 inputs.sleep = show;
-actions['sleep-adj'] = (d) => { const i = $(`#sheet [name="${d.k}"]`); i.value = clock(mins(i.value || '00:00') + +d.n); show(); };
 actions['sleep-edit'] = (d) => sleepSheet(d.date);
 actions['sleep-del'] = (d) => { delete state.sleep[d.date]; delete state.habits[d.date]?.sleep; actions['close-sheet'](); commit(); };
 

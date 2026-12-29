@@ -4,7 +4,8 @@ import * as L from './logic.js';
 import * as T from './training.js';
 import { EXERCISES, GROUPS, LOWER } from './data-gym.js';
 import { hasFigure } from './figures.js';
-import { actions, changes, commit, confirmSheet, dropTimer, esc, field, fmtDay, head, ib, icon, kg, num, onTick, pic, ring, sheet, startTimer, tick, tile, toast, today, uid } from './ui.js';
+import { actions, changes, inputs, commit, confirmSheet, dropTimer, esc, field, fmtDay, head, ib, icon, kg, num, onTick, pic, ring, sheet, startTimer, tick, tile, toast, today, uid, wheelField } from './ui.js';
+import { range, wheel } from './wheel.js';
 import { dec, locale, tr, upper } from './lang.js';
 import { advance, gear, getEx, getProgram, photoSlot, pickEx, setsText, thumb } from './views-gym.js';
 
@@ -53,13 +54,13 @@ export function viewRun() {
   const nav = `<nav class="rnav">${a.items.map((x, i) => { const d = T.doneSets(x); return `<button data-a="run-go" data-i="${i}" class="${d === x.sets.length ? 'dn' : d ? 'pt' : ''} ${x.ss ? 'ln' : ''}" ${i === a.cur ? 'aria-current="true"' : ''} aria-label="${esc(tr(getEx(x.ex).name))}, ${tr('{n} of {m} sets', { n: d, m: x.sets.length })}">${d === x.sets.length ? tick : i + 1}</button>`; }).join('')}</nav>`;
   if (n === all) return `${top}${nav}<section class="rcard end"><span class="ring full">${icon('check')}</span><h1>${tr('All sets done')}</h1><p>${tr('Finish, or tap a number to add a set.')}</p></section>${restBox(a)}<button class="btn cta" data-a="run-finish">${tr('Finish workout')}</button>`;
   const partner = a.circuit ? tr('Round {n}', { n: si + 1 }) : it.ss ? tr('Superset with next') : a.items[a.cur - 1]?.ss ? tr('Superset') : '';
-  const step = (k, val, unit, by) => `<div class="rstep"><button data-a="run-step" data-k="${k}" data-by="-${by}" aria-label="${tr('Less')}: ${tr(unit)}">${icon('minus')}</button><label><input data-c="run-val" data-k="${k}" inputmode="decimal" autocomplete="off" value="${dec(val)}" placeholder="–" aria-label="${tr(unit)}"><span>${tr(unit)}</span></label><button data-a="run-step" data-k="${k}" data-by="${by}" aria-label="${tr('More')}: ${tr(unit)}">${icon('plus')}</button></div>`;
+  const spin = (k, val, unit, list) => `<div class="rstep">${wheel({ name: k, list, value: val, label: tr(unit), attrs: `data-l="run-val" data-c="run-val" data-k="${k}"`, cls: 'run' })}<span>${tr(unit)}</span></div>`;
   return `${top}${nav}
     <section class="rcard"><a class="rfig" href="#/gym/x/${encodeURIComponent(e.id)}" aria-label="${tr('How to do it')}">${state.ex.photos[e.id] ? photoSlot(e.id) : hasFigure(e.fig) ? `<gym-move play fig="${e.fig}" group="${e.group}" aria-hidden="true"></gym-move>` : icon('gym')}</a>
       <div class="rname"><h1>${esc(tr(e.name))}</h1><p><b>${it.sets.length} × ${esc(words(it.target))}</b>${partner ? ` · ${partner}` : ''}</p><p>${last ? tr('Last: {d}', { d: esc(setsText(last.sets)) }) : tr('Not done before')}</p>${note ? `<p class="rnote">${icon('edit')}${esc(note)}</p>` : ''}</div></section>
     <nav class="ract">${prev ? `<button class="pill again" data-a="run-again" aria-label="${tr('Once more')}: ${esc(prev)}">${icon('back')}<span>${tr('Once more')}</span></button>` : ''}<button class="pill" data-a="run-later">${tr('Later')}</button><button class="pill" data-a="run-swap">${tr('Swap')}</button>${ib('more', 'More for this exercise', 'run-more')}</nav>
     <div class="rsets">${it.sets.map((x, i) => `<button data-a="run-set" data-s="${i}" class="${x.done ? 'dn' : ''}" ${i === si ? 'aria-current="true"' : ''} aria-label="${tr('Set {n}', { n: i + 1 })}${x.done ? `, ${tr('done')}` : ''}">${x.done ? `${x.pr ? icon('trophy') : ''}${x.kg ? `${kg(x.kg)}×` : ''}${x.reps ?? ''}` : tr('Set {n}', { n: i + 1 })}</button>`).join('')}<button class="plus" data-a="run-addset" aria-label="${tr('Add a set')}">${icon('plus')}</button></div>
-    <div class="rval">${step('kg', s.kg, twoOf(it.ex) ? 'kg each' : 'kg', stepOf(it.ex))}${time ? `<div class="rstep hold"><b data-hold>${a.hold ? '' : s.reps || L.repRange(it.target).lo}</b><span>${tr(a.hold ? 'holding' : 'sec')}</span></div>` : step('reps', s.reps, 'reps', 1)}</div>
+    <div class="rval">${spin('kg', s.kg, twoOf(it.ex) ? 'kg each' : 'kg', range(0, Math.max(100, stepOf(it.ex) * 120), stepOf(it.ex)))}${time ? `<div class="rstep hold"><b data-hold>${a.hold ? '' : s.reps || L.repRange(it.target).lo}</b><span>${tr(a.hold ? 'holding' : 'sec')}</span></div>` : spin('reps', s.reps, 'reps', range(1, 60))}</div>
     <p class="rplates" data-plates>${platesText(it.ex, s.kg)}</p>
     ${restBox(a, it)}
     ${s.done ? `<div class="btns cta2"><button class="btn ghost" data-a="run-undo">${tr('Undo set')}</button><button class="btn" data-a="run-next">${tr('Next set')}</button></div>` : time && !a.hold ? `<div class="btns cta2"><button class="btn ghost" data-a="run-done">${tr('Done')}</button><button class="btn" data-a="run-hold">${icon('play')} ${tr('Start {n} s', { n: r.lo })}</button></div>` : `<button class="btn cta" data-a="run-done">${icon('check')} ${time ? tr('Stop') : tr('Set {n} done', { n: si + 1 })}</button>`}`;
@@ -96,14 +97,10 @@ function setVal(k, v) {
   const { it, si, s } = here(); s[k] = v;
   if (k === 'kg') it.sets.forEach((x, i) => { if (i > si && !x.done) x.kg = v; }); // later sets follow
   if (s.done) markRecord(it, s);
-  const p = document.querySelector('#app [data-plates]'); if (p) p.textContent = platesText(it.ex, s.kg); save();
+  const p = document.querySelector('#app [data-plates]'); if (p) p.textContent = platesText(it.ex, s.kg);
 }
-actions['run-step'] = (d, el) => {
-  const i = el.parentElement.querySelector('input'), by = +d.by, now = num(i.value) || 0, size = Math.abs(by);
-  const v = Math.max(0, Math.round((d.k === 'kg' ? (by > 0 ? Math.floor(now / size + 1e-6) + 1 : Math.ceil(now / size - 1e-6) - 1) * size : now + by) * 100) / 100); // weights snap to the steps the gym has
-  i.value = dec(v); setVal(d.k, v);
-};
-changes['run-val'] = (el) => { const v = num(el.value); if (v !== null && (v < 0 || v > 1000)) { toast('Check that number'); el.value = dec(here().s[el.dataset.k]); return; } setVal(el.dataset.k, v); };
+inputs['run-val'] = (el) => setVal(el.dataset.k, num(el.value));
+changes['run-val'] = save;
 
 /* ---------- sets ---------- */
 const markRecord = (it, s) => { const earlier = act().items.filter((x) => x.ex === it.ex).map((x) => ({ sets: x.sets.filter((y) => y !== s && y.done) })), pr = T.record(T.best(historyOf(it.ex)) && T.best([...historyOf(it.ex), ...earlier]), s); if (pr) s.pr = pr; else delete s.pr; return pr; };
@@ -166,7 +163,7 @@ actions['run-add-it'] = (d) => { const a = act(), plank = PLANK.test(getEx(d.x).
 actions['run-more'] = () => {
   const { it, s, e } = here(), bar = T.barOf(e.equip), w = it.sets[0].kg || s.kg, warm = w ? T.warmups(w, barFor(it.ex), stepOf(it.ex)) : [];
   sheet(`<h2>${esc(tr(e.name))}</h2>${warm.length ? `<h3>${tr('Warm-up sets')}</h3><table>${warm.map((x) => `<tr><td><b>${kg(x.kg)} ${tr('kg')} × ${x.reps}</b></td><td>${esc(platesText(it.ex, x.kg))}</td></tr>`).join('')}</table>` : `<p class="nu">${tr('Enter a weight to see warm-up sets.')}</p>`}
-    <div class="two2">${field('Weight step, kg', 'step', dec(stepOf(it.ex)), 'inputmode="decimal"')}${bar ? field('Empty bar, kg', 'bar', dec(barFor(it.ex)), 'inputmode="decimal"') : ''}</div>${field('My note', 'note', state.ex.notes[it.ex] || '', `placeholder="${tr('Seat 4, narrow grip')}" autocomplete="off"`)}
+    <div class="two2">${wheelField('Weight step, kg', wheel({ name: 'step', list: [0.5, 1, 1.25, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 9, 10, 12.5, 15, 20], value: stepOf(it.ex), label: tr('Weight step, kg'), cls: 'low' }))}${bar ? wheelField('Empty bar, kg', wheel({ name: 'bar', list: range(0, 30, 0.5), value: barFor(it.ex), label: tr('Empty bar, kg'), cls: 'low' })) : ''}</div>${field('My note', 'note', state.ex.notes[it.ex] || '', `placeholder="${tr('Seat 4, narrow grip')}" autocomplete="off"`)}
     <button class="btn">${tr('Save')}</button><button type="button" class="btn text danger" data-a="run-drop">${tr('Leave out today')}</button>`, (f) => {
     const step = num(f.step), b = num(f.bar ?? ''); if (!(step > 0 && step <= 50) || (bar && !(b >= 0 && b <= 60))) { toast('Check that number'); return false; }
     state.gym.steps[it.ex] = step; if (bar) state.gym.bars[it.ex] = b; if (f.note.trim()) state.ex.notes[it.ex] = f.note.trim(); else delete state.ex.notes[it.ex];

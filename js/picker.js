@@ -8,6 +8,7 @@ import { entries, entry, find } from './search.js';
 import { valueOf } from './meals.js';
 import { picFor, splitFoods } from './pics.js';
 import { $, actions, breakWords, esc, hero, icon, ings, inputs, num, pic, sheet, toast } from './ui.js';
+import { half, range, setWheel, wheel } from './wheel.js';
 import { dec, tr } from './lang.js';
 
 // { title, act, foods, dishes, out, portions, foot(e), done(e, n, form), own(text) }; q what is typed, cat the chosen group, sel the open entry
@@ -17,7 +18,7 @@ const LABEL = { dish: 'Dishes', out: 'Eating out' };
 // in the shop foods come first, for a meal the dishes
 const cats = () => { const meals = [...(P.dishes ? ['dish'] : []), ...(P.out ? ['out'] : [])], food = P.foods ? SECTIONS.filter((s) => s !== OTHER) : []; return P.shop ? [...food, ...meals] : [...meals, ...food]; };
 /** The suggestions are the same everywhere. opts: see above. */
-export function pick(opts) { P = { foods: true, q: '', cat: '', sel: '', ...opts }; list(); $('#sheet .search').focus({ preventScroll: true }); }
+export function pick(opts) { P = { foods: true, q: '', cat: '', sel: '', ...opts }; list(); } // the keyboard stays away until the search field is tapped
 
 const lazy = (k) => pic(k).replace('decoding="sync"', 'loading="lazy" decoding="async"');
 function sub(e) {
@@ -49,11 +50,15 @@ actions['pick-back'] = () => { if (P.back) return P.back(); list(); };
 /* ---------- one food or dish: how much? ---------- */
 const numbers = (v) => `<div class="macros" data-macros>${[['kcal', 'kcal'], ['protein', 'protein'], ['carbs', 'carbs'], ['fat', 'fat']].map(([k, l]) => (v[k] === undefined ? '' : `<span><b>${Math.round(v[k])}${k === 'kcal' ? '' : ` ${tr('g')}`}</b>${tr(l)}</span>`)).join('')}</div>`;
 const worth = (e, n) => { if (e.k) return macros(e.k, n); const v = valueOf(e.x), t = e.x.kcal === undefined ? nutrition(e.x.ing) : {}; return { kcal: v.kcal * n, protein: v.protein * n, ...(t.carbs === undefined ? {} : { carbs: t.carbs * n, fat: t.fat * n }) }; };
-const stepSize = (e, n) => { if (!e.k) return 0.5; const { unit } = S.food(e.k); return unit === 'g' || unit === 'ml' ? (n < 50 ? 5 : n < 100 ? 10 : n < 500 ? 50 : 100) : 1; };
 function sizes(e, n) {
   if (!e.k) return [0.5, 1, 1.5, 2];
   const f = S.food(e.k); if (f.unit !== 'g' && f.unit !== 'ml') return f.pack ? [f.pack, f.pack * 2] : [];
   return P.shop ? S.sizesFor(e.k, f.pack || f.each) : [...new Set([0.5, 1, 1.5, 2].map((x) => Math.round(f.use * x)))];
+}
+/** Amounts to choose from: small steps for small amounts. whole: only whole pieces, as in a shop. */
+export function amounts(k, whole, zero) {
+  const { unit, use } = S.food(k), l = unit === 'g' || unit === 'ml' ? [...(use <= 15 ? range(1, 20) : [5, 10, 15, 20]), ...range(25, 100, 5), ...range(110, 500, 10), ...range(550, 2000, 50), ...range(2100, 5000, 100)] : unit || whole ? range(1, 60) : [...range(0.5, 5, 0.5), ...range(6, 60)];
+  return zero ? [0, ...l] : l;
 }
 const show = (e, n) => (e.k ? S.fmt(e.k, n) : `${dec(n).replace(/^0[.,]5$/, '½').replace(/[.,]5$/, '½')}×`);
 /** Opens the amount for an entry; also used to change an amount that is already there. */
@@ -64,7 +69,7 @@ function detail(e, n) {
   n ??= has ? 1 : !f ? 1 : P.shop ? f.pack || (f.unit === 'g' || f.unit === 'ml' ? f.each : f.use) : f.use;
   const l = ask ? sizes(e, n) : [];
   sheet(`<button type="button" class="ib close left" data-a="pick-back" aria-label="${tr('Back')}">${icon('back')}</button>${hero(e.pic)}<h2>${esc(tr(e.name))}</h2>${has ? '' : numbers(worth(e, n))}
-    ${ask ? `<div class="stepper"><button type="button" class="ib" data-a="pick-n" data-by="-1" aria-label="${tr('Less')}">${icon('minus')}</button><label><input name="n" data-l="pick-n" inputmode="decimal" autocomplete="off" value="${dec(n)}" aria-label="${tr('Amount')}"><span data-unit>${unitName(e, n)}</span></label><button type="button" class="ib" data-a="pick-n" data-by="1" aria-label="${tr('More')}">${icon('plus')}</button></div>` : ''}
+    ${ask ? wheel({ list: e.k ? amounts(e.k, P.shop) : range(0.5, 10, 0.5), value: n, text: half, label: tr('Amount'), unit: unitName(e, n), attrs: 'data-l="pick-n"' }) : ''}
     ${l.length ? `<div class="sizes">${l.map((x) => `<button type="button" class="pill" data-a="pick-n" data-n="${x}" aria-pressed="${x === n}">${show(e, x)}</button>`).join('')}</div>` : ''}
     ${P.foot?.(e) || ''}<button class="btn">${tr(P.act || 'Add')}</button>${P.del ? `<button type="button" class="btn text danger" data-a="pick-del">${tr('Remove')}</button>` : ''}
     ${e.x?.ing.length ? `<h3>${tr('Ingredients')}</h3>${ings(splitFoods(e.x.ing).map((t) => [picFor(t), t, false]))}` : ''}`, submit);
@@ -75,7 +80,7 @@ function amountIs(n) {
   for (const b of d.querySelectorAll('.sizes .pill')) b.setAttribute('aria-pressed', +b.dataset.n === n);
 }
 actions['pick-it'] = (d) => detail(entry(d.id));
-actions['pick-n'] = (d) => { const e = entry(P.sel), i = $('#sheet [name="n"]'), was = num(i.value) || 0, by = d.by && (+d.by > 0 ? stepSize(e, was) : -stepSize(e, was - 0.01)), n = Math.max(0, Math.round((d.n ? +d.n : was + by) * 100) / 100); i.value = dec(n); amountIs(n); };
+actions['pick-n'] = (d) => setWheel($('#sheet [name="n"]'), +d.n);
 inputs['pick-n'] = (el) => amountIs(num(el.value));
 actions['pick-del'] = () => P.del();
 function submit(f) {

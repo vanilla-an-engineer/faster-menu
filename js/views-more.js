@@ -7,7 +7,8 @@ import { hm } from './sleep.js';
 import { getProgram } from './views-gym.js';
 import { dec, locale, tr } from './lang.js';
 import { versionRow } from './update.js';
-import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, logo, num, pic, ring, seg, today, toast } from './ui.js';
+import { wheelTenths } from './wheel.js';
+import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, logo, numberSheet, pic, ring, seg, today, toast } from './ui.js';
 const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
 export const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist'], ['#/sleep', 'Sleep', 'Sleep']], cur);
@@ -49,15 +50,18 @@ function chart() {
 actions.pt = (d) => { document.getElementById('pt').textContent = d.text; };
 export function viewProgress() {
   const t = today(), avg = L.weeklyAverages(state.weigh), fast = L.losingTooFast(state.weigh, t), waist = Object.entries(state.waist).sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  const cell = (ic, c, v, unit, label) => `<label class="cell">${icon(ic)}<input data-c="${c}" data-date="${t}" inputmode="decimal" placeholder="–" value="${dec(v)}" aria-label="${tr(label)}"><span>${tr(unit)}</span></label>`;
-  return head('Weight', { back: '#/today' }) + tabs('#/progress') + `<section class="cells two">${cell('scale', 'weigh', state.weigh[t], 'kg today', 'Weight today in kg')}${cell('tape', 'waist', state.waist[t], 'cm waist', 'Waist today in cm')}</section>${chart()}
+  const cell = (ic, a, v, unit, label) => `<button class="cell" data-a="${a}" data-k="weight" data-date="${t}" aria-label="${tr(label)}${v ? `: ${dec(v)}` : ''}">${icon(ic)}<b>${v ? dec(v) : '–'}</b><span>${tr(unit)}</span></button>`;
+  return head('Weight', { back: '#/today' }) + tabs('#/progress') + `<section class="cells two">${cell('scale', 'track', state.weigh[t], 'kg today', 'Weight today in kg')}${cell('tape', 'waist', state.waist[t], 'cm waist', 'Waist today in cm')}</section>${chart()}
     ${avg.length ? `<section class="list"><h2>${tr('Weeks')}</h2><table>${avg.map((a, i) => { const p = avg[i - 1], c = p ? a.avg - p.avg : null; return `<tr><td>${day(a.week)}</td><td><b>${dec(a.avg.toFixed(1))} ${tr('kg')}</b></td><td>${c === null ? '' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${dec(Math.abs(c).toFixed(1))}`}</td></tr>`; }).reverse().join('')}</table></section>` : ''}
     ${waist.length ? `<section class="list"><h2>${tr('Waist')}</h2><table>${waist.map(([d, v]) => `<tr><td>${day(d)}</td><td><b>${kg(v)} ${tr('cm')}</b></td></tr>`).join('')}</table></section>` : ''}
     <section class="list"><div class="row"><button class="hit" role="switch" aria-checked="${state.eatMore}" data-a="eatmore"><span class="t">${tr('Eat 2,200 kcal')}</span><span class="sw"></span></button></div></section>
     <p class="note">${fast ? `<b>${tr('You are losing too fast.')}</b> ` : ''}${tr('Turn on if you lose over 0.7 kg a week for 2 weeks, or feel weak or dizzy. If dizziness stays, see a doctor.')}</p>`;
 }
 actions.eatmore = () => { state.eatMore = !state.eatMore; commit(); };
-changes.waist = (el) => { const v = num(el.value); if (v === null) delete state.waist[el.dataset.date]; else if (v < 40 || v > 250) toast('That number looks wrong'); else state.waist[el.dataset.date] = v; commit(); };
+actions.waist = (d) => {
+  const v = state.waist[d.date], last = Object.keys(state.waist).sort().map((k) => state.waist[k]).at(-1);
+  numberSheet({ title: tr('Waist'), wheel: wheelTenths({ lo: 50, hi: 170, value: v ?? last ?? 90, label: tr('Waist'), unit: tr('cm') }), had: v !== undefined, set: (n) => { if (n === null) delete state.waist[d.date]; else state.waist[d.date] = n; } });
+};
 
 /* ---------- settings ---------- */
 export function viewSettings() {

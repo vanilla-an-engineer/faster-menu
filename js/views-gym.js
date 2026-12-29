@@ -7,7 +7,8 @@ import * as T from './training.js';
 import { back, dayTop, dec, lang, locale, tr, upper } from './lang.js';
 import { historyOf, twoOf, viewLog, viewRun } from './workout.js';
 import { fold } from './search.js';
-import { $, actions, area, bar, breakWords, changes, inputs, cog, commit, confirmSheet, esc, field, fmtDay, head, ib, icon, kg, linkRow, num, ring, seg, select, sheet, tile, today, toast, uid } from './ui.js';
+import { $, actions, area, bar, breakWords, changes, inputs, cog, commit, confirmSheet, esc, field, fmtDay, head, ib, icon, kg, linkRow, num, ring, seg, select, sheet, tile, today, toast, uid, wheelField } from './ui.js';
+import { range, wheel } from './wheel.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const cap = upper;
@@ -94,8 +95,8 @@ actions['week-edit'] = () => {
   sheet(`<h2>${tr('Other sports')}</h2>${DAYS.map((d, i) => select(d, `d${i}`, opts, state.sport[i])).join('')}<button class="btn">${tr('Save')}</button>`, (f) => { state.sport = DAYS.map((_, i) => f[`d${i}`]); });
 };
 actions['sport-log'] = (d) => {
-  const types = ['Swim', 'Walk', 'Run', 'Bike', 'Football', 'Other sport'];
-  sheet(`<h2>${tr('Log sport')}</h2>${select('Sport', 'type', types.map((x) => [x, x]), d.type)}${field('Date', 'date', d.date, `type="date" max="${today()}" required`)}${field('Minutes', 'min', '', 'inputmode="numeric" required')}${field('Metres (optional)', 'dist', '', 'inputmode="numeric"')}${field('Note (optional)', 'note')}<button class="btn">${tr('Save')}</button>`, (f) => {
+  const types = ['Swim', 'Walk', 'Run', 'Bike', 'Football', 'Other sport'], last = state.sportLog.filter((x) => x.type === d.type).at(-1);
+  sheet(`<h2>${tr('Log sport')}</h2>${select('Sport', 'type', types.map((x) => [x, x]), d.type)}${field('Date', 'date', d.date, `type="date" max="${today()}" required`)}<div class="two2">${wheelField('Minutes', wheel({ name: 'min', list: range(5, 300, 5), value: last?.min || 30, label: tr('Minutes'), cls: 'low' }))}${wheelField('Metres (optional)', wheel({ name: 'dist', list: [...range(50, 3000, 50), ...range(3250, 10000, 250), ...range(11000, 100000, 1000)], label: tr('Metres (optional)'), cls: 'low' }))}</div>${field('Note (optional)', 'note')}<button class="btn">${tr('Save')}</button>`, (f) => {
     const min = num(f.min); if (!min || min <= 0 || min > 1000) { toast('Enter the minutes'); return false; }
     state.sportLog.push({ id: uid(), date: f.date, type: f.type, min, dist: num(f.dist) || '', note: f.note.trim() });
     state.sportLog.sort((x, y) => (x.date < y.date ? -1 : 1));
@@ -133,7 +134,7 @@ const editable = (id) => {
   const c = state.gym.custom.find((p) => p.id === id); if (c) return c;
   return (state.gym.edits[id] ||= clone(PROGRAMS.find((p) => p.id === id)));
 };
-const planForm = (p) => `${field('Name', 'name', tr(p.name), 'required')}${field('Weeks', 'weeks', p.weeks, 'inputmode="numeric" required')}${dayBoxes(p.days)}${field('Rest, seconds', 'rest', p.rest[0], 'inputmode="numeric"')}`;
+const planForm = (p) => `${field('Name', 'name', tr(p.name), 'required')}${wheelField('Weeks', wheel({ name: 'weeks', list: range(1, 52), value: p.weeks, label: tr('Weeks'), cls: 'low' }))}${dayBoxes(p.days)}${wheelField('Rest, seconds', wheel({ name: 'rest', list: range(5, 600, 5), value: p.rest[0], label: tr('Rest, seconds'), cls: 'low' }))}`;
 const readPlan = (f, p) => {
   const weeks = Math.round(num(f.weeks) || 0), days = readDays(f);
   if (!f.name.trim() || weeks < 1 || weeks > 52 || !days.includes('W')) { toast('Name, 1–52 weeks, 1 gym day'); return false; }
@@ -173,7 +174,7 @@ actions['exp-g'] = (d, el) => { X.g = X.g === d.g ? '' : d.g; for (const b of el
 actions['exp-it'] = (d) => X.done(d.x);
 const repsHint = '9–11, or 45–60s for time. 9–11 / 6–8 alternates by week.';
 const exRow = (id) => { const e = getEx(id); return `<input type="hidden" name="ex" value="${esc(id)}"><div class="row"><button type="button" class="hit" data-a="it-ex">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${esc(cap(tr(e.group)))}</span></span>${icon('loop')}</button></div>`; };
-const itForm = (it) => `${exRow(it.ex)}${field('Sets', 'sets', it.sets, 'inputmode="numeric" required')}<label class="fld"><span>${tr('Reps')}</span><input name="reps" value="${esc(it.reps.join(' / '))}" required><small>${tr(repsHint)}</small></label><label class="chk"><input type="checkbox" name="ss" ${it.ss ? 'checked' : ''}> ${tr('Superset with next')}</label>`;
+const itForm = (it) => `${exRow(it.ex)}${wheelField('Sets', wheel({ name: 'sets', list: range(1, 10), value: +it.sets, label: tr('Sets'), cls: 'low' }))}<label class="fld"><span>${tr('Reps')}</span><input name="reps" value="${esc(it.reps.join(' / '))}" required><small>${tr(repsHint)}</small></label><label class="chk"><input type="checkbox" name="ss" ${it.ss ? 'checked' : ''}> ${tr('Superset with next')}</label>`;
 const readIt = (f) => {
   const sets = Math.round(num(f.sets) || 0), reps = f.reps.split('/').map((r) => r.trim().replace(/\s*[-–]\s*/, '–')).filter(Boolean);
   if (sets < 1 || sets > 10 || !reps.length || !reps.every((r) => L.repRange(r))) { toast('Reps like 9–11 or 45–60s'); return null; }

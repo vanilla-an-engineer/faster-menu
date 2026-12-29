@@ -6,8 +6,9 @@ import { picFor, splitFoods } from './pics.js';
 import * as S from './stock.js';
 import { ALL } from './data-swaps.js';
 import { macros } from './nutrition.js';
-import { amountSheet, editLines, pick } from './picker.js';
+import { amounts, amountSheet, editLines, pick } from './picker.js';
 import { entry } from './search.js';
+import { busy, half, wheel } from './wheel.js';
 import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
 import { back, dayTop, dec, locale, tr, trStep, upper } from './lang.js';
 
@@ -101,22 +102,22 @@ function verdict(x, n) {
 }
 /** Opens under a row in the shop: every tap here counts as bought. */
 function adjuster(x, data) {
-  const { unit } = S.food(x.f), last = state.sizes[x.f], step = S.stepOf(x.f, x.n, last), down = S.stepOf(x.f, x.n - 1, last), word = unit === 'g' || unit === 'ml' ? tr(unit) : unit ? S.unitWord(unit, 5) : '';
-  return `<div class="adj"><div class="stepper"><button class="ib" data-a="adj" data-n="${Math.max(0, x.n - down)}" ${data} aria-label="${tr('Less')}">${icon('minus')}</button><label><input data-c="adj" data-l="adj" ${data} inputmode="decimal" autocomplete="off" value="${dec(x.n || '')}" aria-label="${esc(tr('Amount of {x}', { x: tr(x.name) }))}"><span>${word}</span></label><button class="ib" data-a="adj" data-n="${x.n + step}" ${data} aria-label="${tr('More')}">${icon('plus')}</button></div>
+  const { unit } = S.food(x.f), last = state.sizes[x.f], word = unit === 'g' || unit === 'ml' ? tr(unit) : unit ? S.unitWord(unit, 5) : '';
+  return `<div class="adj">${wheel({ list: amounts(x.f, true, true), value: x.n || 0, text: half, label: tr('Amount of {x}', { x: tr(x.name) }), unit: word, attrs: `data-c="adj" data-l="adj" ${data}`, cls: 'low' })}
     <div class="sizes">${S.sizesFor(x.f, x.toBuy || 0, last).map((n) => `<button class="pill" data-a="adj" data-size="1" data-n="${n}" ${data} aria-pressed="${x.on && n === x.n}">${S.fmt(x.f, n)}</button>`).join('')}</div>
     ${x.diff === undefined ? '' : `<p class="verd"><span>${tr('Need {a}', { a: S.fmt(x.f, x.toBuy) })}</span><span data-verdict>${verdict(x, x.n)}</span></p>`}</div>`;
 }
 const learn = (d, n) => { const x = shopItem(d); if (x && n > 0) state.sizes[x.f] = n; };
 actions.adj = (d) => { if (d.size) learn(d, +d.n); buy(d, +d.n); commit(); };
 inputs.adj = (el) => { const x = shopItem(el.dataset), v = el.closest('.adj').querySelector('[data-verdict]'); if (x && v) v.innerHTML = verdict(x, num(el.value) || 0); };
+/** Redraws the list once no finger is on a wheel, or the wheel would vanish under it. */
+const calm = () => setTimeout(() => (busy() ? calm() : commit()), 300);
 changes.adj = (el) => {
   const n = num(el.value); if (n === null || n < 0 || n > 1e5) { toast('Check that number'); return commit(); }
-  learn(el.dataset, n); buy(el.dataset, n); typed = Date.now(); save();
-  setTimeout(commit, 300); // redrawing at once would swallow the tap that left the field
+  learn(el.dataset, n); buy(el.dataset, n); typed = Date.now(); save(); calm();
 };
-/** A number with − and + around it. */
-const stepper = (k, n) => { const { unit } = S.food(k); return `<div class="stepper"><button type="button" class="ib" data-a="step-n" data-by="${unit === 'g' || unit === 'ml' ? -50 : -1}" aria-label="${tr('Less')}">${icon('minus')}</button><label><input name="n" inputmode="decimal" autocomplete="off" value="${dec(n)}" aria-label="${tr('Amount')}"><span>${unit ? (/^(g|ml)$/.test(unit) ? tr(unit) : S.unitWord(unit, 5)) : tr('pieces')}</span></label><button type="button" class="ib" data-a="step-n" data-by="${unit === 'g' || unit === 'ml' ? 50 : 1}" aria-label="${tr('More')}">${icon('plus')}</button></div>`; };
-actions['step-n'] = (d, el) => { const i = el.parentElement.querySelector('input'); i.value = dec(Math.max(0, Math.round(((num(i.value) || 0) + +d.by) * 100) / 100)); };
+/** How much of a food is at home. */
+const amountWheel = (k, n) => { const { unit } = S.food(k); return wheel({ list: amounts(k, false, true), value: n, text: half, label: tr('Amount'), unit: unit ? (/^(g|ml)$/.test(unit) ? tr(unit) : S.unitWord(unit, 5)) : tr('pieces') }); };
 const readN = (f) => { const n = num(f.n); if (n === null || n < 0 || n > 1e5) { toast('Check that number'); return null; } return n; };
 actions['buy-amt'] = (d) => { const id = `${d.key}|${d.id}`; edit.item = edit.item === id ? '' : id; commit(); };
 actions['hide-done'] = () => { state.shop.hideDone = !state.shop.hideDone; commit(); };
@@ -186,7 +187,7 @@ actions.food = ({ k }) => {
   const log = Object.values(state.home.log).filter((e) => e.d[k]).reverse().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 8);
   const sign = (e) => { const v = e.q ?? e.d[k]; return has ? '' : `${v > 0 ? '+' : '−'}${S.fmt(k, Math.abs(v))}`; };
   sheet(`${hero(f.pic || picFor(f.name))}<h2>${esc(tr(f.name))}</h2>${S.isOld(state.home, k, t) ? `<p class="alert">${icon('clock')}<span><b>${tr(risky(f) ? 'Too old' : 'Still good?')}</b>${tr('From {d}, not counted for meals.', { d: fmtShort(state.home.at[k]) })} ${tr(risky(f) ? 'Bin it, or tap Save if you froze it in time.' : 'Tap Save if it is fine.')}</span></p>` : ''}
-    ${has || !macros(k) ? '' : `<p class="nu">${foodInfo(k)}</p>`}${has ? '' : stepper(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${tr(has ? 'I have it' : 'Save')}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">${tr('Used up')}</button>${has ? '' : `<button type="button" class="btn ghost" data-a="food-out" data-bin="1" data-k="${esc(k)}">${tr('Bin it')}</button>`}` : ''}</div>${n && !has ? useIn(k) : ''}
+    ${has || !macros(k) ? '' : `<p class="nu">${foodInfo(k)}</p>`}${has ? '' : amountWheel(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${tr(has ? 'I have it' : 'Save')}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">${tr('Used up')}</button>${has ? '' : `<button type="button" class="btn ghost" data-a="food-out" data-bin="1" data-k="${esc(k)}">${tr('Bin it')}</button>`}` : ''}</div>${n && !has ? useIn(k) : ''}
     ${log.length ? `<table>${log.map((e) => `<tr><td>${fmtShort(e.at)}</td><td>${esc(tr(e.n))}</td><td><b>${sign(e)}</b></td></tr>`).join('')}</table>` : ''}`, (v) => {
     const c = has ? 1 : readN(v); if (c === null) return false;
     S.count(state.home, k, c, t, uid()); if (own) setKept(k, !!v.keep, c || n);

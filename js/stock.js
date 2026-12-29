@@ -282,11 +282,6 @@ export function sizesFor(k, need, last) {
   const { unit } = food(k), l = SIZES[k] || (unit === 'g' || unit === 'ml' ? GENERAL : []), ok = l.filter((n) => n >= need);
   return [...new Set([...(last ? [last * Math.max(1, Math.ceil(need / last))] : []), ...(ok.length ? ok : l.slice(-2))])].slice(0, 4).sort((a, b) => a - b);
 }
-/** How far − and + move. */
-export function stepOf(k, n, last) {
-  const f = food(k); if (f.pack) return last || f.pack;
-  return f.unit === 'g' || f.unit === 'ml' ? (n < 100 ? 10 : n < 500 ? 50 : 100) : 1;
-}
 /** Rounds a missing amount up to what a shop sells; `list` is the amount written on the list. */
 export function buyAmount(k, n, have = 0, list = 0) {
   const f = food(k);

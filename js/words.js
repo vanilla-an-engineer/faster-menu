@@ -2005,8 +2005,6 @@ export const W = {
   // sleep and the daily numbers
   'Fell asleep': ['Eingeschlafen', 'Уснул'],
   'Woke up': ['Aufgewacht', 'Проснулся'],
-  '15 minutes earlier': ['15 Minuten früher', 'на 15 минут раньше'],
-  '15 minutes later': ['15 Minuten später', 'на 15 минут позже'],
   'How rested?': ['Wie erholt?', 'Как отдохнул?'],
   'Tired': ['Müde', 'Устал'],
   'Okay': ['Geht so', 'Нормально'],

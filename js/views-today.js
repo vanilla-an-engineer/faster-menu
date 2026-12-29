@@ -3,7 +3,7 @@ import { state } from './store.js';
 import * as L from './logic.js';
 import * as S from './stock.js';
 import { COOK, DAYS, MEAL_SLOTS, THAW } from './data-food.js';
-import { actions, cog, commit, esc, field, fmtDay, fmtShort, ib, icon, logo, num, pic, ring, sheet, tick, toast, today } from './ui.js';
+import { actions, cog, commit, esc, fmtDay, fmtShort, ib, icon, logo, numberSheet, pic, ring, tick, toast, today } from './ui.js';
 import { picFor } from './pics.js';
 import { checkMeal, ctx, eatenOn, goal, meal, setEaten, valueOf } from './meals.js';
 import { cookCount, foods, num2, shopItems } from './views-food.js';
@@ -12,6 +12,7 @@ import { bedRow, clockNow, sleepSheet } from './views-sleep.js';
 import { GOAL_H, hm } from './sleep.js';
 import { pasteRow } from './views-sync.js';
 import { dayTop, dec, lang, locale, tr, upper } from './lang.js';
+import { wheelTenths, wheelThousands } from './wheel.js';
 
 let showDone = false;
 /** "Potatoes, broccoli, peppers": German nouns keep their capital. */
@@ -72,10 +73,10 @@ function firstChips(now) {
 const weighed = (date) => [0, 1, 2, 3, 4, 5, 6].filter((i) => { const x = L.addDays(L.mondayOf(date), i); return x !== date && state.weigh[x]; }).length;
 const TRACK = [
   { k: 'sleep', ic: 'bed', t: 'Sleep', part: (v) => v / GOAL_H, show: (v) => hm(v), open: (d) => sleepSheet(d) },
-  { k: 'weight', ic: 'scale', t: 'Weight', label: 'Weight in kg, 3 mornings a week', min: 30, max: 300, get: (d) => state.weigh[d], set: (d, v) => { if (v === null) delete state.weigh[d]; else state.weigh[d] = v; },
+  { k: 'weight', ic: 'scale', t: 'Weight', label: 'Weight in kg, 3 mornings a week', wheel: (value, label) => wheelTenths({ lo: 40, hi: 200, value, label, unit: tr('kg') }), start: (d) => lastWeight(d) || 80, get: (d) => state.weigh[d], set: (d, v) => { if (v === null) delete state.weigh[d]; else state.weigh[d] = v; },
     due: (d) => weighed(d) < 3 && !state.weigh[L.addDays(d, -1)], rare: true }, // 3 mornings a week, not two in a row
   { k: 'creatine', ic: 'pill', t: 'Creatine', check: true, plan: true },
-  { k: 'steps', ic: 'steps', t: 'Steps', label: 'Steps, goal 10,000', max: 200000, whole: true, part: (v) => v / 10000, due: (d) => d < today() || clockNow().getHours() >= 18 },
+  { k: 'steps', ic: 'steps', t: 'Steps', label: 'Steps, goal 10,000', whole: true, wheel: (value, label) => wheelThousands({ hi: 60000, value, label }), start: () => 8000, part: (v) => v / 10000, due: (d) => d < today() || clockNow().getHours() >= 18 },
 ];
 const valOf = (x, date) => (x.get ? x.get(date) : state.habits[date]?.[x.k]);
 const filled = (x, date) => (x.check ? !!valOf(x, date) : (valOf(x, date) ?? null) !== null);
@@ -88,13 +89,9 @@ const trackRow = (date) => `<section class="track" aria-label="${tr('Daily numbe
     <span class="tr"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25"/>${on && p > 0 ? `<circle class="v" cx="28" cy="28" r="25" stroke-dasharray="${(C * p).toFixed(1)} ${C}"/>` : ''}</svg>${icon(x.ic)}${due ? `<i>${icon('plus')}</i>` : ''}</span><b>${!on ? '' : x.check ? icon('check') : x.show ? x.show(v) : x.whole ? v.toLocaleString(locale()) : dec(v)}</b></button>`;
 }).join('')}</section>`;
 actions.track = (d) => {
-  const x = TRACK.find((y) => y.k === d.k); if (x.open) return x.open(d.date);
-  sheet(`<h2>${tr(x.t)}${d.date === today() ? '' : ` <small>${fmtShort(d.date)}</small>`}</h2>${field(x.label, 'v', dec(valOf(x, d.date)), `inputmode="${x.whole ? 'numeric' : 'decimal'}" autocomplete="off" ${x.whole ? '' : `placeholder="${dec(lastWeight(d.date))}"`}`)}<button class="btn">${tr('Save')}</button>`, (f) => {
-    const s = f.v.trim(), v = s ? num(x.whole ? s.replace(/[\s.,]/g, '') : s) ?? NaN : null;
-    if (v !== null && !(v >= (x.min || 0) && v <= x.max)) { toast('Check that number'); return false; }
-    if (x.set) x.set(d.date, v); else if (v === null) delete state.habits[d.date]?.[x.k]; else (state.habits[d.date] ||= {})[x.k] = v;
-  });
-  const i = document.querySelector('#sheet [name="v"]'); i.focus(); i.select();
+  const x = TRACK.find((y) => y.k === d.k), v = valOf(x, d.date); if (x.open) return x.open(d.date);
+  numberSheet({ title: `${tr(x.t)}${d.date === today() ? '' : ` <small>${fmtShort(d.date)}</small>`}`, note: x.label, wheel: x.wheel(v ?? x.start(d.date), tr(x.t)), had: (v ?? null) !== null,
+    set: (n) => { if (x.set) x.set(d.date, n); else if (n === null) delete state.habits[d.date]?.[x.k]; else (state.habits[d.date] ||= {})[x.k] = n; } });
 };
 const lastWeight = (date) => state.weigh[Object.keys(state.weigh).filter((d) => d < date).sort().at(-1)] ?? '';
 

@@ -2,6 +2,7 @@ import { state, save, saveFailed } from './store.js';
 import { iso, parse } from './logic.js';
 import { isPhoto } from './pics.js';
 import { LANGS, dec, lang, locale, soft, tr } from './lang.js';
+import { mountWheels } from './wheel.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (q, el = document) => el.querySelector(q);
@@ -125,7 +126,7 @@ export function sheet(html, onSubmit, cls = '') {
   dlg.innerHTML = `<form method="dialog" class="sheet-in"><button type="button" class="ib close" data-a="close-sheet" aria-label="${tr('Close')}">${icon('x')}</button>${html}</form>`;
   breakWords(dlg);
   if (!dlg.open) dlg.showModal();
-  dlg.scrollTop = 0;
+  dlg.scrollTop = 0; mountWheels(dlg);
 }
 export const closeSheet = () => { if (dlg.open) dlg.close(); dlg.innerHTML = ''; submit = null; };
 actions['close-sheet'] = closeSheet;
@@ -140,6 +141,15 @@ dlg.addEventListener('submit', async (e) => {
 });
 export const confirmSheet = (title, text, yes, fn, no = 'Cancel', extra = '') => sheet(`<h2>${tr(title)}</h2>${text ? `<p>${tr(text)}</p>` : ''}<div class="btns"><button class="btn danger">${tr(yes)}</button><button type="button" class="btn ghost" data-a="close-sheet">${tr(no)}</button></div>${extra}`, fn);
 export const field = (label, name, value = '', attrs = '') => `<label class="fld"><span>${tr(label)}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+/** A number wheel in a form, with its name above it like the other fields. */
+export const wheelField = (label, wheel) => `<div class="fld"><span>${tr(label)}</span>${wheel}</div>`;
+/** One number to fill in: a wheel, Save, and Remove when there is one already. */
+export function numberSheet({ title, note = '', wheel, had, set }) {
+  clear = () => { set(null); closeSheet(); commit(); };
+  sheet(`<h2>${title}</h2>${note ? `<p class="nu">${tr(note)}</p>` : ''}${wheel}<button class="btn">${tr('Save')}</button>${had ? `<button type="button" class="btn text danger" data-a="number-del">${tr('Remove')}</button>` : ''}`, (f) => { set(num(f.n)); });
+}
+let clear = null;
+actions['number-del'] = () => clear();
 export const area = (label, name, value = '', hint = '') => `<label class="fld"><span>${tr(label)}</span><textarea name="${name}" rows="${Math.min(9, Math.max(3, String(value).split('\n').length + 1))}">${esc(value)}</textarea>${hint ? `<small>${tr(hint)}</small>` : ''}</label>`;
 export const select = (label, name, opts, cur) => `<label class="fld"><span>${tr(label)}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>`;
 export const lines = (s) => String(s).split('\n').map((x) => x.trim()).filter(Boolean);
