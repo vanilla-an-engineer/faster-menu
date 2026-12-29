@@ -2128,10 +2128,6 @@ export const W = {
   'Next': ['Danach', 'Дальше'],
   'Week {n}': ['Woche {n}', 'Неделя {n}'],
   '{n} {n:exercise/exercises}': ['{n} {n:Übung/Übungen}', '{n} {n:упражнение/упражнения/упражнений}'],
-  '+ {n} more': ['+ {n} weitere', '+ ещё {n}'],
-  'All noted': ['Alles notiert', 'Всё записано'],
-  'Left': ['Übrig', 'Ещё'],
-  'Over': ['Zu viel', 'Лишних'],
-  'Still open': ['Noch offen', 'Не отмечено'],
   'Protein': ['Protein', 'Белок'],
+  '{n} open': ['{n} offen', 'ещё {n}'],
 };

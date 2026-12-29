@@ -1,4 +1,4 @@
-// The Today page: one big card with what comes now, and three rings for the whole day: meals, things to do, body. A tap on a ring shows what is in it, a tap on the title shows the week.
+// The Today page: one big card with what comes now, and the whole day as three rings in each other: meals, things to do, body. A tap on a ring or its line shows what is in it, the button at the top shows the week.
 import { state } from './store.js';
 import * as L from './logic.js';
 import * as S from './stock.js';
@@ -177,20 +177,21 @@ const share = ({ n, m }) => (m ? Math.min(100, (100 * n) / m) : 0), dash = (p) =
 /** Seven days as rings that fill up. */
 const dayStrip = (cells) => `<nav class="strip days">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}${c.s ? `, ${tr('{n} of {m} done', c.s)}` : ''}" class="${c.now ? 'now' : ''} ${c.s && c.s.n >= c.s.m ? 'full' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${c.s && share(c.s) ? `<circle class="v" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${dash(share(c.s))}"/>` : ''}</svg>${c.bottom}</b></a>`).join('')}</nav>`;
 
-/** The three rings of today: how far, and in a few words what is still open. */
+/** The day as one picture: three rings in each other, and next to them what they stand for. Both open the tiles of their group. */
 const GROUPS = [['eat', 'Eat'], ['do', 'To do'], ['body', 'Body']];
-const dayRings = (date, g, say, late) => `<nav class="rings">${GROUPS.filter(([k]) => k !== 'eat' || g.eat.m).map(([k, t]) => { const x = g[k], full = x.n >= x.m; return `<button data-a="today-group" data-k="${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" class="${full ? 'full' : ''}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><strong>${tr(t)}</strong><span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.500"/>${share(x) ? `<circle class="v" cx="24" cy="24" r="21.500" pathLength="100" stroke-dasharray="${dash(share(x))}"/>` : ''}</svg>${full ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}${k === 'do' && late ? '<i></i>' : ''}</span>${say[k].map((l) => `<em>${l}</em>`).join('')}</button>`; }).join('')}</nav>`;
-
-/* three short lines under each ring, all built the same: a word and its number */
-const pair = (t, v) => `<b>${esc(tr(t))}</b> ${esc(v)}`;
-const eatLines = (e, g) => { const rest = Math.round(g.kcal - e.kcal), nf = (n) => `${Math.round(n).toLocaleString(locale())} ${tr('kcal')}`; return [pair(rest < 0 ? 'Over' : 'Left', nf(Math.abs(rest))), pair('Eaten', nf(e.kcal)), pair('Protein', `${Math.round(e.protein)}/${tr('{n} g', { n: g.protein })}`)]; };
-function doLines(tasks, date) {
-  const l = tasks.map((x, i) => ({ ...choreItem(x, i, date), ...(x.ic === 'shop' && !x.late ? { s: String(x.m - x.n) } : {}) })).filter((x) => !x.done), n = l.length > 3 ? 2 : 3;
-  return l.length ? [...l.slice(0, n).map((x) => pair(x.t, x.s || '')), ...(l.length > n ? [tr('+ {n} more', { n: l.length - n })] : [])] : [tr('All done')];
+function dayRings(date, g, say) {
+  const l = GROUPS.filter(([k]) => k !== 'eat' || g.eat.m), part = (k) => (g[k].m ? share(g[k]) : 100), at = (k) => `data-a="today-group" data-k="${k}"`, all = l.every(([k]) => g[k].n >= g[k].m);
+  return `<section class="rings"><div class="pic3"><svg viewBox="0 0 128 128" aria-hidden="true">${l.map(([k], i) => `<g class="g-${k}" ${at(k)}><circle cx="64" cy="64" r="${57 - i * 16}"/>${part(k) ? `<circle class="v" cx="64" cy="64" r="${57 - i * 16}" pathLength="100" stroke-dasharray="${dash(part(k))}"/>` : ''}</g>`).join('')}</svg>${all ? icon('check') : ''}</div>
+    <div class="legend3">${l.map(([k, t]) => { const x = g[k]; return `<button ${at(k)} class="g-${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><i></i><strong>${tr(t)}</strong>${x.n >= x.m ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}</span>${say[k].map((y) => `<em>${y}</em>`).join('')}</button>`; }).join('')}</div></section>`;
 }
+/* the short lines next to the rings */
+const pair = (t, v) => `<b>${esc(tr(t))}</b> ${esc(v)}`;
+const eatLines = (e, g) => [pair('Eaten', `${Math.round(e.kcal).toLocaleString(locale())}/${g.kcal.toLocaleString(locale())} ${tr('kcal')}`), pair('Protein', `${Math.round(e.protein)}/${tr('{n} g', { n: g.protein })}`)];
+/** What is left to do, what is late first and in amber. */
+const doLines = (tasks) => { const l = tasks.filter((x) => !x.done), late = [...new Set(l.filter((x) => x.late).map((x) => tr(x.t)))], rest = [...new Set(l.filter((x) => !x.late).map((x) => tr(x.t)))].filter((x) => !late.includes(x)); return [l.length ? [...late.map((x) => `<u>${esc(x)}</u>`), ...rest.map(esc)].join(', ') : tr('All done')]; };
 function bodyLines(date) {
-  const v = (k) => { const x = TRACK.find((y) => y.k === k); return [x, valOf(x, date)]; }, [sleep, h] = v('sleep'), [water, ml] = v('water'), open = counted(date).filter((x) => !reached(x, date) && !['water', 'sleep'].includes(x.k));
-  return [pair('Sleep', h ? sleep.show(h) : '–'), pair('Water', `${dec((ml || 0) / 1000)}/${water.show(water.goal(date))}`), !open.length ? tr('All noted') : open.length > 1 ? pair('Still open', String(open.length)) : pair(open[0].t, '–')];
+  const water = TRACK.find((x) => x.k === 'water'), open = counted(date).filter((x) => !reached(x, date) && x.k !== 'water').length;
+  return [`${pair('Water', `${dec((valOf(water, date) || 0) / 1000)}/${water.show(water.goal(date))}`)}${open ? `, ${tr('{n} open', { n: open })}` : ''}`];
 }
 
 let tap = null; const seen = {};
@@ -198,14 +199,14 @@ document.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.cli
 /** After a redraw: when a ring has moved on, a spark flies from the finger to it and it grows on from where it was. */
 export function afterToday(root) {
   for (const btn of root.querySelectorAll('[data-ring]')) {
-    const id = btn.dataset.ring, el = btn.querySelector('span'), n = +btn.dataset.n, m = +btn.dataset.m, p = share({ n, m }), was = seen[id]; seen[id] = { n, p };
+    const id = btn.dataset.ring, el = root.querySelector('.pic3'), arc = el.querySelector(`.g-${btn.dataset.k} .v`), n = +btn.dataset.n, m = +btn.dataset.m, p = share({ n, m }), was = seen[id]; seen[id] = { n, p };
     if (!was || n <= was.n || matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
     const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, fly = tap && Date.now() - tap.t < 1500 ? 480 : 0, to = (px, py, k) => `translate(${px}px, ${py}px) scale(${k})`;
-    const dot = (frames, opt) => { const s = document.createElement('i'); s.className = 'spark'; document.body.append(s); const a = s.animate(frames, { fill: 'both', ...opt }); a.onfinish = a.oncancel = () => s.remove(); };
+    const dot = (frames, opt) => { const s = document.createElement('i'); s.className = 'spark'; s.style.background = getComputedStyle(arc).stroke; document.body.append(s); const a = s.animate(frames, { fill: 'both', ...opt }); a.onfinish = a.oncancel = () => s.remove(); };
     if (fly) dot([{ transform: to(tap.x, tap.y, 0.4), opacity: 0.4 }, { transform: to((tap.x + x) / 2 + 20, (tap.y + y) / 2 - 40, 1.2), opacity: 1, offset: 0.45 }, { transform: to(x, y, 0.7), opacity: 1 }], { duration: fly, easing: 'ease-in' });
-    el.querySelector('.v').animate([{ strokeDasharray: dash(Math.min(was.p, p)), strokeWidth: 4 }, { strokeWidth: 7, offset: 0.4 }, { strokeDasharray: dash(p), strokeWidth: 4 }], { duration: 700, delay: fly, easing: 'ease-out', fill: 'backwards' });
-    el.animate([{ transform: 'none' }, { transform: 'scale(1.1)', offset: 0.4 }, { transform: 'none' }], { duration: 450, delay: fly, easing: 'ease-out' });
-    if (n >= m) for (let i = 0; i < 12; i++) { const w = (i * Math.PI) / 6; dot([{ transform: to(x, y, 0), opacity: 0 }, { transform: to(x + Math.cos(w) * 44, y + Math.sin(w) * 44, 0.8), opacity: 1, offset: 0.4 }, { transform: to(x + Math.cos(w) * 78, y + Math.sin(w) * 78, 0), opacity: 0 }], { duration: 750, delay: fly + 500, easing: 'ease-out' }); } // the ring is full
+    arc.animate([{ strokeDasharray: dash(Math.min(was.p, p)), strokeWidth: 12 }, { strokeWidth: 15, offset: 0.4 }, { strokeDasharray: dash(p), strokeWidth: 12 }], { duration: 700, delay: fly, easing: 'ease-out', fill: 'backwards' });
+    el.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: 0.4 }, { transform: 'none' }], { duration: 450, delay: fly, easing: 'ease-out' });
+    if (n >= m) for (let i = 0; i < 12; i++) { const w = (i * Math.PI) / 6; dot([{ transform: to(x, y, 0), opacity: 0 }, { transform: to(x + Math.cos(w) * 66, y + Math.sin(w) * 66, 0.8), opacity: 1, offset: 0.4 }, { transform: to(x + Math.cos(w) * 100, y + Math.sin(w) * 100, 0), opacity: 0 }], { duration: 750, delay: fly + 500, easing: 'ease-out' }); } // the ring is full
   }
 }
 const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString(locale())}</b> / ${max.toLocaleString(locale())} ${tr(unit)}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
@@ -257,7 +258,7 @@ export function viewToday(arg) {
   const sum = (l) => l.reduce((a, v) => ({ kcal: a.kcal + v.kcal, protein: a.protein + v.protein }), { kcal: 0, protein: 0 }), g = goal(), e = ahead ? sum(meals.filter((x) => !x.x.skip).map((x) => valueOf(x.x))) : eatenOn(date), meters = meter(e.kcal, g.kcal, 'kcal') + meter(e.protein, g.protein, 'g protein');
   const show = (k) => !live || group === k;
   if (live) {
-    h += dayRings(date, groupsOf(date, tasks), { eat: eatLines(e, g), do: doLines(tasks, date), body: bodyLines(date) }, tasks.some((x) => x.late && !x.done));
+    h += dayRings(date, groupsOf(date, tasks), { eat: eatLines(e, g), do: doLines(tasks), body: bodyLines(date) });
   }
   if (meals.length && show('eat')) h += `<section class="glance">${ahead ? `<div class="nut plan">${meters}</div>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>`}<div class="tls">${[...meals.map((x) => ({ ...x, now: top?.slot === x.slot })), ...extra.map((x) => extraItem(x, date))].map(tile).join('')}</div>${live ? firstLine(now) : ''}</section>`;
   if (show('do')) {
