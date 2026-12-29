@@ -3,20 +3,22 @@ import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { adopt } from './stock.js';
 import { tidyFuture } from './meals.js';
-import { afterToday, viewToday } from './views-today.js';
+import { afterToday, leaveToday, viewToday } from './views-today.js';
 import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
 import { mountWheels } from './wheel.js';
-import { viewProgress, viewSettings, viewWeek } from './views-more.js';
+import { viewMe, viewProgress, viewSettings, viewWeek } from './views-more.js';
 import { noteUse, viewSleep } from './views-sleep.js';
 import { viewSync } from './views-sync.js';
 import { viewReview } from './views-review.js';
 
-const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, sync: viewSync, review: viewReview, settings: viewSettings };
-const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
+const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, sync: viewSync, review: viewReview, me: viewMe, settings: viewSettings };
+// each page belongs to one of four tabs; the plus in the middle notes something from everywhere
+const TABS = [['today', 'Today', 'today'], ['food', 'Food', 'menu'], null, ['gym', 'Gym', 'gym'], ['me', 'Me', 'body']], FOOD = ['menu', 'shop', 'cook'], ME = ['me', 'week', 'progress', 'sleep', 'review', 'sync', 'settings'];
+let foodAt = '#/menu';
 const app = $('#app'), tabs = $('#tabs');
-let last = '', tab = 'today';
+let last = '';
 // Every page opens at the top. Only the phone's own back gesture returns to where you were:
 // each visit gets its own id in the browser history, and only visits seen before have one.
 history.scrollRestoration = 'manual';
@@ -32,7 +34,7 @@ function render() {
     if (last) scrolls[visit] = leftAt;
     const known = history.state?.visit;
     if (known) { visit = known; top = scrolls[known] || 0; } else { visit = uid(); history.replaceState({ visit }, ''); }
-    leaveEdit(); leaveGym();
+    leaveEdit(); leaveGym(); if (v !== 'today') leaveToday();
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
@@ -44,9 +46,9 @@ function render() {
   breakWords(next.content); app.replaceChildren(next.content);
   document.documentElement.style.setProperty('--pin', `${pin?.offsetHeight || 0}px`);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
-  if (v !== 'settings' && v !== 'sync') tab = ['progress', 'week', 'sleep', 'review'].includes(v) ? 'today' : v;
-  const cur = tab;
-  tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${tr(l)}</span></a>`).join('');
+  if (FOOD.includes(v)) foodAt = `#/${v}${args[0] === 'home' ? '/home' : ''}`;
+  const cur = FOOD.includes(v) ? 'food' : ME.includes(v) ? 'me' : v;
+  tabs.innerHTML = TABS.map((x) => (x ? `<a href="${x[0] === 'food' ? foodAt : `#/${x[0]}`}" ${x[0] === cur ? 'aria-current="page"' : ''}>${icon(x[2])}<span>${x[0] === 'food' && lang() !== 'en' ? tr('#food') : tr(x[1])}</span></a>` : `<button data-a="add" aria-label="${tr('Add')}"><span>${icon('plus')}</span></button>`)).join('');
   mountWheels(app); afterGym(app); drawTimers();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });

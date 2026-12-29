@@ -69,7 +69,7 @@ export function viewReview(arg) {
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), p = planOf(), gym = state.gym.log.filter((x) => days.includes(x.date)).length, plan = state.gym.deload ? 0 : days.filter((d) => L.isGymDay(p, d)).length, sport = state.sportLog.filter((x) => days.includes(x.date)).length, u = usual(nights(state, end, 7));
   const line = (href, mark, t, sub, v) => linkRow({ href, left: mark, title: tr(t), sub, right: `<b class="big">${v ?? '–'}</b>` }), short = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
   const did = state.review.did[mon], a = did ? null : mon >= L.addDays(L.mondayOf(today()), -7) && (mon === reviewWeek() || end < today()) ? advice(mon) : null;
-  return head('Your week', { back: '#/today', sub: tr('{a} to {b}', { a: short(mon), b: short(end) }) }) + `<section class="list big rev">
+  return head('Your week', { back: 'history', sub: tr('{a} to {b}', { a: short(mon), b: short(end) }) }) + `<section class="list big rev">
     ${line('#/progress', ring('scale', diff !== null && diff < 0 ? 1 : 0, 1), 'Weight', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }), now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : null)}
     ${line(`#/week/${mon}`, ring('body', f.protein || 0, g.protein), 'Protein a day', tr('Goal {a}', { a: tr('{n} g', { n: g.protein }) }), f.protein === null ? null : tr('{n} g', { n: Math.round(f.protein) }))}
     ${line('#/gym/stats', ring('gym', gym, plan || 1), 'Training', sport ? `+ ${tr('Sport')}: ${sport}` : '', plan ? `${gym}/${plan}` : gym)}

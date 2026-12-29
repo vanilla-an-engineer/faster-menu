@@ -8,10 +8,24 @@ import { planOf } from './views-gym.js';
 import { dec, locale, tr } from './lang.js';
 import { versionRow } from './update.js';
 import { wheelTenths } from './wheel.js';
-import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, logo, numberSheet, pic, ring, seg, today, toast } from './ui.js';
+import { nights, usual } from './sleep.js';
+import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, linkRow, logo, numberSheet, pic, ring, today, toast } from './ui.js';
 const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
-export const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist'], ['#/sleep', 'Sleep', 'Sleep']], cur);
+/* ---------- me: how it is going, one line each ---------- */
+export function viewMe() {
+  const t = today(), mon = L.mondayOf(t), days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), w = L.weeklyAverages(state.weigh), now = w.at(-1), before = now && w.at(-2)?.week === L.addDays(now.week, -7) ? w.at(-2) : null, diff = before ? now.avg - before.avg : null;
+  const p = planOf(), gym = state.gym.log.filter((x) => days.includes(x.date)).length, plan = state.gym.deload ? 0 : days.filter((d) => L.isGymDay(p, d)).length, meals = days.reduce((s, d) => s + eatenOn(d).meals, 0), u = usual(nights(state, t, 7)), last = L.addDays(mon, -7);
+  const row = (ic, href, title, v, sub = '') => linkRow({ href, left: `<span class="p i">${icon(ic)}</span>`, title: tr(title), sub, right: `<b class="val">${v}</b>${icon('next')}` });
+  return head('Me', { right: langMenu() }) + `<section class="list big me">
+    ${row('scale', '#/progress', 'Weight', now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : '', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }))}
+    ${row('bed', '#/sleep', 'Sleep', u.h === null ? '' : `${hm(u.h)} ${tr('h')}`)}
+    ${row('gym', '#/gym/stats', 'Training', plan ? `${gym}/${plan}` : gym || '')}
+    ${row('chart', '#/week', 'This week', `${meals}/35`, tr('meals'))}
+    ${state.start && L.planWeek(state.start, last) > 0 ? row('list', '#/review', 'Weekly review', '') : ''}</section>
+    <section class="list me"><div class="row"><button class="hit" data-a="backup"><span class="p i">${icon('save')}</span><span class="txt"><span class="t">${tr('Save backup')}</span><span class="s">${state.lastBackup ? tr('Last: {d}', { d: day(state.lastBackup) }) : tr('Never saved')}</span></span></button></div>
+    ${row('gear', '#/settings', 'Settings', '')}</section>`;
+}
 /* ---------- the week in numbers ---------- */
 export function viewWeek(arg) {
   const t = today(), mon = L.mondayOf(/^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : t), days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), past = days.filter((d) => d <= t), g = goal();
@@ -21,7 +35,7 @@ export function viewWeek(arg) {
   const bin = {}; for (const e of Object.values(state.home.log)) if (e.waste && days.includes(e.at)) for (const [k, n] of Object.entries(e.waste)) bin[k] = (bin[k] || 0) + n;
   const kcal = avg(fed.map((e) => e.kcal)), prot = avg(fed.map((e) => e.protein)), nf = (v) => Math.round(v).toLocaleString(locale()), meals = eaten.reduce((s, e) => s + e.meals, 0), inPlan = !state.start || L.addDays(mon, 6) >= state.start;
   const cell = (mark, v, unit, note = '') => `<div class="stat">${mark}<b>${v ?? '–'}</b><span>${tr(unit)}</span>${note ? `<small>${note}</small>` : ''}</div>`, nav = (n, ic, label) => `<a class="ib" href="#/week/${L.addDays(mon, n)}" aria-label="${tr(label)}">${icon(ic)}</a>`;
-  return head('Week', { back: '#/today' }) + tabs('#/week') + `<div class="wk">${nav(-7, 'back', 'Week before')}<b>${tr('{a} to {b}', { a: day(mon), b: day(days[6]) })}</b>${days[6] < t ? nav(7, 'next', 'Week after') : '<span class="ib"></span>'}</div>` + (past.length && inPlan ? `<section class="stats">
+  return head('Week', { back: '#/me' }) + `<div class="wk">${nav(-7, 'back', 'Week before')}<b>${tr('{a} to {b}', { a: day(mon), b: day(days[6]) })}</b>${days[6] < t ? nav(7, 'next', 'Week after') : '<span class="ib"></span>'}</div>` + (past.length && inPlan ? `<section class="stats">
     ${cell(ring('menu', meals, 35), `${meals}/35`, 'meals')}${cell(ring('gym', gym, plan || 1), plan ? `${gym}/${plan}` : gym, 'workouts')}
     ${cell(ring('flame', kcal || 0, g.kcal), kcal === null ? null : nf(kcal), 'kcal a day', tr('Goal {a}', { a: nf(g.kcal) }))}${cell(ring('body', prot || 0, g.protein), prot === null ? null : tr('{n} g', { n: Math.round(prot) }), 'protein a day', tr('Goal {a}', { a: tr('{n} g', { n: g.protein }) }))}
     ${cell(icon('scale'), now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : null, 'average weight', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }))}${cell(icon('steps'), habit('steps') === null ? null : nf(habit('steps')), 'steps a day')}
@@ -52,7 +66,7 @@ actions.pt = (d) => { document.getElementById('pt').textContent = d.text; };
 export function viewProgress() {
   const t = today(), avg = L.weeklyAverages(state.weigh), fast = L.losingTooFast(state.weigh, t), waist = Object.entries(state.waist).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   const cell = (ic, a, v, unit, label) => `<button class="cell" data-a="${a}" data-k="weight" data-date="${t}" aria-label="${tr(label)}${v ? `: ${dec(v)}` : ''}">${icon(ic)}<b>${v ? dec(v) : '–'}</b><span>${tr(unit)}</span></button>`;
-  return head('Weight', { back: '#/today' }) + tabs('#/progress') + `<section class="cells two">${cell('scale', 'track', state.weigh[t], 'kg today', 'Weight today in kg')}${cell('tape', 'waist', state.waist[t], 'cm waist', 'Waist today in cm')}</section>${chart()}
+  return head('Weight', { back: '#/me' }) + `<section class="cells two">${cell('scale', 'track', state.weigh[t], 'kg today', 'Weight today in kg')}${cell('tape', 'waist', state.waist[t], 'cm waist', 'Waist today in cm')}</section>${chart()}
     ${avg.length ? `<section class="list"><h2>${tr('Weeks')}</h2><table>${avg.map((a, i) => { const p = avg[i - 1], c = p ? a.avg - p.avg : null; return `<tr><td>${day(a.week)}</td><td><b>${dec(a.avg.toFixed(1))} ${tr('kg')}</b></td><td>${c === null ? '' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${dec(Math.abs(c).toFixed(1))}`}</td></tr>`; }).reverse().join('')}</table></section>` : ''}
     ${waist.length ? `<section class="list"><h2>${tr('Waist')}</h2><table>${waist.map(([d, v]) => `<tr><td>${day(d)}</td><td><b>${kg(v)} ${tr('cm')}</b></td></tr>`).join('')}</table></section>` : ''}
     <section class="list"><div class="row"><button class="hit" role="switch" aria-checked="${state.eatMore}" data-a="eatmore"><span class="t">${tr('Eat 2,200 kcal')}</span><span class="sw"></span></button></div></section>

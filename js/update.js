@@ -4,7 +4,7 @@ import { $, actions, drawTimers, icon, onNote, refresh, toast } from './ui.js';
 import { state } from './store.js';
 import { tr } from './lang.js';
 
-export const VERSION = 24; // the same number as V in sw.js
+export const VERSION = 25; // the same number as V in sw.js
 const sw = navigator.serviceWorker, MIN = 60000;
 const before = sessionStorage.getItem('updating'); sessionStorage.removeItem('updating');
 const failed = before === String(VERSION); // the last switch did not work: do not try again by itself, or the app would reload for ever

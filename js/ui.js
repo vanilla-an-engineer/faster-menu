@@ -96,8 +96,11 @@ const FLAG = {
 const flag = (l) => `<svg class="flag" viewBox="0 0 60 40" aria-hidden="true">${FLAG[l]}</svg>`;
 /** The flag in the header: tap it to choose a language. */
 export const langMenu = () => `<details class="lang"><summary class="ib" aria-label="${tr('Language')}: ${LANGS[lang()]}">${flag(lang())}</summary><div class="lmenu">${Object.entries(LANGS).map(([k, n]) => `<button type="button" data-a="lang" data-l="${k}" lang="${k}" aria-pressed="${k === lang()}">${flag(k)}<span>${n}</span>${k === lang() ? icon('check') : ''}</button>`).join('')}</div></details>`;
-/** What stands at the right end of every main page: language and settings. */
-export const cog = () => `${langMenu()}<a class="ib" href="#/settings" aria-label="${tr('Settings')}">${icon('gear')}</a>`;
+/** The one big thing of a page: picture, title, a few words, and what to do about it. */
+export const bigCard = ({ img = '', label = '', title, sub = '', warn = '', body = '', btns = '' }) => `<section class="card">${img}<div class="cbody">${label ? `<p class="lab">${label}</p>` : ''}<h2>${esc(tr(title))}</h2>${sub ? `<p>${sub}</p>` : ''}${warn ? `<p class="no">${warn}</p>` : ''}${body}${btns ? `<div class="btns">${btns}</div>` : ''}</div></section>`;
+/** The ⋯ at the top right: everything you rarely need on a page, by name. menus.x(data) = [[icon, text, action or #link, data]] */
+export const menus = {};
+export const moreBtn = (k, data = '') => ib('more', 'More', 'menu', `data-m="${k}" ${data}`);
 export const bar = (n, total) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${total ? (100 * n) / total : 0}%"></i></div>`;
 export const head = (title, { sub = '', back = '', right = '' } = {}) => `
   <header class="top">${back === 'history' ? `<button class="ib" data-a="back" aria-label="${tr('Back')}">${icon('back')}</button>` : back ? `<a class="ib" href="${back}" aria-label="${tr('Back')}">${icon('back')}</a>` : ''}
@@ -129,6 +132,8 @@ export function sheet(html, onSubmit, cls = '') {
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0; mountWheels(dlg);
 }
+actions.menu = (d) => sheet(`<h2>${tr('More')}</h2>${menus[d.m](d).filter(Boolean).map(([ic, t, a, data = '', sub = '']) => { const inner = `${icon(ic)}<span class="txt"><span class="t">${esc(tr(t))}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>`; return `<div class="row">${a[0] === '#' ? `<a class="hit" href="${a}" data-a="close-sheet">${inner}</a>` : `<button type="button" class="hit" data-a="menu-do" data-do="${a}" ${data}>${inner}</button>`}</div>`; }).join('')}`);
+actions['menu-do'] = (d, el) => { closeSheet(); actions[d.do](d, el); };
 export const closeSheet = () => { if (dlg.open) dlg.close(); dlg.innerHTML = ''; submit = null; };
 actions['close-sheet'] = closeSheet;
 actions.back = () => { if (history.length > 1) history.back(); else location.hash = location.hash.startsWith('#/gym') ? '#/gym/exercises' : '#/today'; };

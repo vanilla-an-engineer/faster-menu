@@ -21,10 +21,9 @@ actions.paste = async () => {
   if (!take(text)) { byHand(); toast('Not from the shortcut'); }
 };
 /** On the Today page once the shortcut has been used, while something it knows is still open. */
-export function pasteRow(now) {
-  if (!state.sync || clockNow() - state.sync.t < 18e5) return '';
-  const h = state.habits, late = dayHour() >= 18; if (h[now]?.sleep && h[L.addDays(now, -1)]?.steps && !(late && !h[now]?.steps)) return '';
-  return `<button class="btn ghost wide" data-a="paste">${icon('save')} ${tr('From iPhone')}</button>`;
+export function pasteDue(now) {
+  if (!state.sync || clockNow() - state.sync.t < 18e5) return false;
+  const h = state.habits, late = dayHour() >= 18; return !(h[now]?.sleep && h[L.addDays(now, -1)]?.steps && !(late && !h[now]?.steps));
 }
 export function viewSync() {
   const s = state.sync, cell = (ic, n, unit) => `<div class="stat">${ring(ic, n ? 1 : 0, 1)}<b>${s ? n : '–'}</b><span>${tr(unit)}</span></div>`;

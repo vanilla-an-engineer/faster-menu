@@ -3,7 +3,6 @@ import { save, state } from './store.js';
 import * as L from './logic.js';
 import { GOAL_H, clock, guess, hm, hoursOf, mark, mins, nights, ofNight, plausible, setNight, sinceNoon, usual } from './sleep.js';
 import { $, actions, commit, fmtDay, fmtShort, head, icon, inputs, sheet, toast, today } from './ui.js';
-import { tabs } from './views-more.js';
 import { tr } from './lang.js';
 import { wheelTime } from './wheel.js';
 
@@ -67,7 +66,7 @@ function chart(list) {
 }
 export function viewSleep() {
   const now = today(), list = nights(state, now, 14), u = usual(list), noted = list.filter((x) => x.h).reverse(), cell = (ic, v, unit, note = '') => `<div class="stat">${icon(ic)}<b>${v ?? '–'}</b><span>${tr(unit)}</span>${note ? `<small>${note}</small>` : ''}</div>`;
-  return head('Sleep', { back: '#/today' }) + tabs('#/sleep') + (state.habits[now]?.sleep ? '' : `<button class="btn wide" data-a="sleep-edit" data-date="${now}">${icon('plus')} ${tr('Last night')}</button>`) + (noted.length ? `
+  return head('Sleep', { back: '#/me' }) + (state.habits[now]?.sleep ? '' : `<button class="btn wide" data-a="sleep-edit" data-date="${now}">${icon('plus')} ${tr('Last night')}</button>`) + (noted.length ? `
     <section class="stats three">${cell('bed', u.h === null ? null : `${hm(u.h)} ${tr('h')}`, 'a night', tr('Goal {a}', { a: `7–9 ${tr('h')}` }))}${cell('moon', u.bed, 'usually asleep')}${cell('dawn', u.up, 'usually up')}</section>${chart(list)}
     <section class="list">${noted.map((x) => `<div class="row"><button class="hit" data-a="sleep-edit" data-date="${x.date}"><span class="t">${fmtDay(x.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>${x.bed ? `<span class="s">${x.bed} – ${x.up}</span>` : ''}<b class="slh ${x.h >= GOAL_H ? 'ok' : ''}">${x.auto ? '~' : ''}${hm(x.h)}</b><span class="slq">${x.q ? face(x.q) : ''}</span></button></div>`).join('')}</section>` : `<p class="note">${tr('Nothing here yet.')}</p>`) + `<section class="list"><a class="row link" href="#/sync">${icon('loop')}<span class="t">${tr('Fill in from iPhone')}</span>${icon('next')}</a></section>`;
 }
