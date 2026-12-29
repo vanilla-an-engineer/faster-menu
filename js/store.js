@@ -10,6 +10,7 @@ const blank = () => ({
   stock: { low: {}, bought: {}, custom: [] },
   home: { have: {}, at: {}, log: {}, short: {} },
   cook: { ticks: {}, edits: {}, run: {} },
+  sleep: {}, bedAt: null,             // nights by the morning they end on, and when "Going to bed" was tapped
   thaw: {}, timers: [], habits: {}, weigh: {}, waist: {},
   sport: ['', 'Swim', '', 'Walk', '', 'Swim', ''], sportLog: [],
   gym: { program: 'b1', done: 0, deload: false, edits: {}, custom: [], log: [], active: null, steps: {}, bars: {} },

@@ -3,13 +3,14 @@ import * as L from './logic.js';
 import { blankHome, fmt, food } from './stock.js';
 import { eatenOn, goal } from './meals.js';
 import { picFor } from './pics.js';
+import { hm } from './sleep.js';
 import { getProgram } from './views-gym.js';
 import { dec, locale, tr } from './lang.js';
 import { versionRow } from './update.js';
 import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, logo, num, pic, ring, seg, today, toast } from './ui.js';
 const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
-const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist']], cur);
+export const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist'], ['#/sleep', 'Sleep', 'Sleep']], cur);
 /* ---------- the week in numbers ---------- */
 export function viewWeek(arg) {
   const t = today(), mon = L.mondayOf(/^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : t), days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), past = days.filter((d) => d <= t), g = goal();
@@ -23,7 +24,7 @@ export function viewWeek(arg) {
     ${cell(ring('menu', meals, 35), `${meals}/35`, 'meals')}${cell(ring('gym', gym, plan || 1), plan ? `${gym}/${plan}` : gym, 'workouts')}
     ${cell(ring('flame', kcal || 0, g.kcal), kcal === null ? null : nf(kcal), 'kcal a day', tr('Goal {a}', { a: nf(g.kcal) }))}${cell(ring('body', prot || 0, g.protein), prot === null ? null : tr('{n} g', { n: Math.round(prot) }), 'protein a day', tr('Goal {a}', { a: tr('{n} g', { n: g.protein }) }))}
     ${cell(icon('scale'), now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : null, 'average weight', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }))}${cell(icon('steps'), habit('steps') === null ? null : nf(habit('steps')), 'steps a day')}
-    ${cell(icon('bed'), habit('sleep') === null ? null : `${dec(habit('sleep').toFixed(1))} ${tr('h')}`, 'sleep a night')}${cell(icon('swim'), `${sport} ${tr('min')}`, 'swim and other sport')}</section>
+    ${cell(icon('bed'), habit('sleep') === null ? null : `${hm(habit('sleep'))} ${tr('h')}`, 'sleep a night')}${cell(icon('swim'), `${sport} ${tr('min')}`, 'swim and other sport')}</section>
     <section class="list"><h2>${tr('Thrown away')}</h2>${Object.entries(bin).map(([k, n]) => `<div class="row">${pic(food(k).pic || picFor(food(k).name))}<span class="t">${esc(tr(food(k).name))}</span><span class="q">${fmt(k, n)}</span></div>`).join('') || `<p class="note under">${tr('Nothing.')}</p>`}</section>
     <p class="note">${tr('Averages use only days you logged. Calories are estimates.')}</p>` : `<p class="note">${tr('Nothing here yet.')}</p>`);
 }

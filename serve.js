@@ -13,4 +13,4 @@ createServer(async (req, res) => {
     const data = await readFile(file);
     res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(data);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(4173, '127.0.0.1', () => console.log('http://localhost:4173'));
+}).listen(+process.argv[2] || 4173, '127.0.0.1', function () { console.log(`http://localhost:${this.address().port}`); });
