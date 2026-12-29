@@ -33,16 +33,21 @@ export const setsText = (sets) => {
   return d.map((s) => `${s.kg ? `${kg(s.kg)} ${tr('kg')}` : ''}${s.kg && s.reps ? ' × ' : ''}${s.reps || ''}` || tr('done')).join(', ');
 };
 
-/* ---------- tiles on the Today page ---------- */
+/* ---------- training on the Today page ---------- */
 const SPORT_ICON = { Swim: 'swim', Walk: 'steps' };
 const sportIcon = (s) => SPORT_ICON[s] || 'body';
-export function gymTiles(date) {
-  const p = getProgram(state.gym.program), out = [], sport = state.sport[L.dow(date)], logged = state.sportLog.filter((x) => x.date === date);
-  const did = state.gym.log.find((x) => x.date === date);
-  if (did) out.push(tile({ href: '#/gym/history', mark: ring('gym', 1, 1), title: 'Gym' }));
-  else if (!state.gym.deload && L.isGymDay(p, date) && date >= today()) out.push(tile({ href: '#/gym', mark: ring('gym', 0, 1), title: 'Gym' }));
-  for (const s of logged) out.push(tile({ href: '#/gym/history', mark: ring(sportIcon(s.type), 1, 1), title: `${s.min} ${tr('min')}` }));
-  if (sport && !logged.some((s) => s.type === sport)) out.push(tile({ a: 'sport-log', data: `data-type="${esc(sport)}" data-date="${date}"`, mark: ring(sportIcon(sport), 0, 1), title: esc(sport) }));
+/** Workouts and sport of a day, in the form the Today page lists them. */
+export function trainOn(date) {
+  const g = state.gym, p = getProgram(g.program), now = today(), out = [], a = date === now && g.active, sport = state.sport[L.dow(date)], did = g.log.filter((x) => x.date === date), logged = state.sportLog.filter((x) => x.date === date);
+  for (const x of did) out.push({ ic: 'gym', t: x.focus || 'Gym', s: x.min ? `${x.min} ${tr('min')}` : '', n: 1, m: 1, href: `#/gym/log/${x.id}`, done: true });
+  if (a) { const n = a.items.reduce((s, i) => s + T.doneSets(i), 0), m = a.items.reduce((s, i) => s + i.sets.length, 0); out.push({ ic: 'gym', t: a.focus, s: `${a.paused ? `${tr('Paused')} · ` : ''}${tr('{n} of {m} sets done', { n, m })}`, n, m, href: '#/gym/run', live: true }); }
+  else if (!did.length && !g.deload && L.isGymDay(p, date) && date >= now) {
+    let ahead = 0; for (let x = now; x < date; x = L.addDays(x, 1)) if (L.isGymDay(p, x) && !g.log.some((y) => y.date === x)) ahead++;
+    const st = L.programState(p, g.done + ahead), w = p.workouts[st.workout];
+    if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym' });
+  }
+  for (const x of logged) out.push({ ic: sportIcon(x.type), t: x.type, s: `${x.min} ${tr('min')}`, n: 1, m: 1, href: '#/gym/history', done: true });
+  if (sport && !logged.some((x) => x.type === sport)) out.push({ ic: sportIcon(sport), t: sport, a: 'sport-log', data: `data-type="${esc(sport)}" data-date="${date}"`, meta: tr('Log') });
   return out;
 }
 
@@ -67,7 +72,7 @@ export function viewGym(a, b, c) {
     h += bar(st.done, st.total) + (p.workouts.length > 1 && !live ? `<nav class="chips">${p.workouts.map((x, i) => `<button class="pill" aria-pressed="${i === wi}" data-a="run-pick" data-w="${i}">${esc(tr(x.name))}${i === st.workout ? ` · ${tr('next')}` : ''}</button>`).join('')}</nav>` : '') +
       (live ? `<a class="gcard" href="#/gym/run"><span><b>${esc(tr(live.focus))}</b><small>${live.paused ? `${tr('Paused')} · ` : ''}${tr('{n} of {m} sets done', { n: live.items.reduce((s, i) => s + T.doneSets(i), 0), m: live.items.reduce((s, i) => s + i.sets.length, 0) })}</small></span><span class="btn small">${icon('play')} ${tr('Continue')}</span></a><button class="btn text danger wide" data-a="run-cancel">${tr('Cancel workout')}</button>`
         : `<button class="gcard" data-a="run-start" data-w="${wi}"><span><b>${esc(tr(w.focus))}</b><small>${tr('{n} {n:exercise/exercises}, {s} {s:set/sets}, about {m} min', { n: w.items.length, s: sets, m: T.minutes(w, p.circuit, p.rest || [60, 90]) })}</small></span><span class="btn small">${icon('play')} ${tr('Start')}</span></button>`) +
-      `<section class="list"><h2>${tr('Exercises')}${p.circuit ? `<span class="q">${icon('loop')} ${tr('{n} {n:round/rounds}', { n: w.items[0]?.sets || 2 })}</span>` : ''}</h2>${exList(w, st.week)}</section>`;
+      `<section class="list plain"><h2>${tr('Exercises')}${p.circuit ? `<span class="q">${icon('loop')} ${tr('{n} {n:round/rounds}', { n: w.items[0]?.sets || 2 })}</span>` : ''}</h2><div class="exs">${exStrip(w, st.week)}</div></section>`;
   }
   return h + `<button class="week" data-a="week-edit" aria-label="${tr('Change your sport days')}">${weekCells(g.deload ? '' : p.days, true)}</button>
     <section class="tiles four">${tile({ a: 'sport-log', data: `data-type="Swim" data-date="${today()}"`, mark: `<span class="ring">${icon('swim')}</span>`, title: 'Log swim' })}${tile({ href: '#/gym/programs', mark: `<span class="ring">${icon('layers')}</span>`, title: 'Programs' })}${tile({ href: '#/gym/exercises', mark: `<span class="ring">${icon('body')}</span>`, title: 'Exercises' })}${tile({ href: '#/gym/stats', mark: `<span class="ring">${icon('chart')}</span>`, title: 'Progress' })}</section>`;
@@ -76,6 +81,8 @@ let pickW = -1; // another workout than the next one, chosen on the gym page
 export const leaveGym = () => { pickW = -1; };
 actions['run-pick'] = (d) => { pickW = +d.w; commit(); };
 const weekCells = (days, sport) => DAYS.map((d, i) => `<span class="${sport && i === L.dow(today()) ? 'now' : ''}"><i>${dayTop(d, i, 1)}</i>${days[i] === 'W' ? icon('gym') : ''}${sport && state.sport[i] ? icon(sportIcon(state.sport[i])) : ''}</span>`).join('');
+/** The same as small cards side by side, so the gym page fits on one screen. */
+const exStrip = (w, week) => w.items.map((it, i) => { const e = getEx(it.ex); return `<a class="${it.ss || w.items[i - 1]?.ss ? 'ln' : ''}" href="#/gym/x/${encodeURIComponent(e.id)}">${thumb(e)}<b>${esc(target(it, week))}</b><span>${esc(tr(e.name))}</span></a>`; }).join('');
 const exList = (w, week) => w.items.map((it, i) => {
   const e = getEx(it.ex), linked = it.ss || w.items[i - 1]?.ss;
   return `<a class="row link ex ${linked ? 'ss' : ''}" href="#/gym/x/${encodeURIComponent(e.id)}">${thumb(e)}<span class="t">${esc(tr(e.name))}</span><span class="q">${esc(target(it, week))}</span></a>`;

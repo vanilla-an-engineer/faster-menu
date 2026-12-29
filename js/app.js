@@ -1,7 +1,8 @@
 import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, uid } from './ui.js';
 import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
-import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
+import { viewToday } from './views-today.js';
+import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
@@ -33,7 +34,9 @@ function render() {
   const next = document.createElement('template'), old = {};
   next.innerHTML = VIEWS[v](...args);
   if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
+  const pin = pinned(next.content); app.dataset.view = v;
   breakWords(next.content); app.replaceChildren(next.content);
+  document.documentElement.style.setProperty('--pin', `${pin?.offsetHeight || 0}px`);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
   if (v !== 'settings') tab = v === 'progress' || v === 'week' ? 'today' : v;
   const cur = tab;
@@ -41,11 +44,19 @@ function render() {
   afterGym(app); drawTimers();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
-  last = here; leftAt = scrollY;
+  last = here; leftAt = scrollY; edge();
   keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run' && !state.gym.active?.paused));
 }
+/** The title and the controls under it stay in place, only what comes after them scrolls. */
+function pinned(page) {
+  const top = page.firstElementChild; if (!top?.matches('header.top')) return null;
+  const pin = document.createElement('div'); pin.className = 'pin'; top.before(pin); pin.append(top);
+  while (pin.nextElementSibling?.matches('.weeknav, .strip, .seg, .bar, .barrow, .search, .chips, .wk')) pin.append(pin.nextElementSibling);
+  return pin;
+}
+const edge = () => document.body.classList.toggle('scrolled', scrollY > 2);
 let leftAt = 0; // last scroll position the person chose, noted before the page is swapped
-addEventListener('scroll', () => { if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
+addEventListener('scroll', () => { edge(); if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
 addEventListener('hashchange', () => { if ($('#sheet').open) closeSheet(); render(); });
 onRedraw(render);
 function useLang(l) { setLang(l); document.documentElement.lang = lang(); tabs.setAttribute('aria-label', tr('Main')); }

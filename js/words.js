@@ -1398,4 +1398,12 @@ export const W = {
   'Download failed': ['Download fehlgeschlagen', 'Не удалось загрузить'],
   'Up to date': ['Aktuell', 'Последняя версия'],
   'No connection': ['Keine Verbindung', 'Нет соединения'],
+  'Eat': ['Essen', 'Еда'],
+  'Thaw now': ['Jetzt auftauen', 'Разморозить сейчас'],
+  'From {d}': ['Von {d}', 'По плану: {d}'],
+  'Log': ['Eintragen', 'Записать'],
+  'Daily numbers': ['Tageswerte', 'Показатели дня'],
+  'Steps': ['Schritte', 'Шаги'],
+  'Sleep': ['Schlaf', 'Сон'],
+  'Food safety': ['Sicher kochen', 'Безопасность еды'],
 };

@@ -77,6 +77,8 @@ export const stepRow = ({ on, open, data, title, more, small = '', left = '', ri
   const box = `<button class="hitbox" role="checkbox" aria-checked="${!!on}" aria-label="${title}" data-a="step" ${data}><span class="box">${tick}</span></button>`;
   return `<div class="row check step ${on ? 'on' : ''} ${cls}">${left || box}<button class="hit" data-a="${more ? 'step-open' : 'step'}" ${data} ${more ? `aria-expanded="${!!open}"` : ''}><span class="t">${title}${small ? `<small>${small}</small>` : ''}</span>${more ? icon(open ? 'up' : 'down') : ''}</button>${right}${left ? box : ''}</div>${open && more ? `<p class="more ${left ? 'in' : ''}">${more}</p>` : ''}`;
 };
+/** "Done 3/8": finished things fold into this line. */
+export const doneRow = (n, all, a, open) => (n ? `<button class="row do donerow" data-a="${a}" aria-expanded="${!!open}"><span class="box" aria-checked="true">${tick}</span><span class="t">${n === all ? tr('All done') : `${tr('Done')} ${n}/${all}`}</span>${icon(open ? 'up' : 'down')}</button>` : '');
 /** One line that opens another page. */
 export const linkRow = ({ href, title, sub = '', left = '', right = '' }) => `
   <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right ? `<span class="q">${right}</span>` : ''}</a>`;
@@ -99,7 +101,7 @@ export const head = (title, { sub = '', back = '', right = '' } = {}) => `
   <div class="ttl"><h1>${tr(title)}</h1>${sub ? `<p>${tr(sub)}</p>` : ''}</div>${right}</header>`;
 export const seg = (items, cur) => `<nav class="seg">${items.map(([href, label, name]) => `<a href="${href}" aria-label="${tr(name)}" ${href === cur ? 'aria-current="page"' : ''}>${tr(label)}</a>`).join('')}</nav>`;
 /** Seven day buttons: cells = [{ href, top, bottom, on, now }] */
-export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}" class="${c.now ? 'now' : ''} ${c.done ? 'dn' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span>${c.bottom ? `<b>${c.bottom}</b>` : ''}</a>`).join('')}</nav>`;
+export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}" class="${c.now ? 'now' : ''} ${c.done ? 'dn' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span>${c.bottom ? `<b>${c.bottom}</b>` : ''}${c.marks === undefined ? '' : `<span class="marks">${c.marks}</span>`}</a>`).join('')}</nav>`;
 
 /* ---------- actions, sheets, messages ---------- */
 export const actions = {};   // data-a   -> click
