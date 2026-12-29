@@ -178,8 +178,20 @@ const share = ({ n, m }) => (m ? Math.min(100, (100 * n) / m) : 0), dash = (p) =
 const dayStrip = (cells) => `<nav class="strip days">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}${c.s ? `, ${tr('{n} of {m} done', c.s)}` : ''}" class="${c.now ? 'now' : ''} ${c.s && c.s.n >= c.s.m ? 'full' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${c.s && share(c.s) ? `<circle class="v" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${dash(share(c.s))}"/>` : ''}</svg>${c.bottom}</b></a>`).join('')}</nav>`;
 
 /** The three rings of today: how far, and in a few words what is still open. */
-const GROUPS = [['eat', 'Eat', 'menu'], ['do', 'To do', 'list'], ['body', 'Body', 'body']];
-const dayRings = (date, g, say, late) => `<nav class="rings">${GROUPS.filter(([k]) => k !== 'eat' || g.eat.m).map(([k, t, ic]) => { const x = g[k], full = x.n >= x.m; return `<button data-a="today-group" data-k="${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" class="${full ? 'full' : ''}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.500"/>${share(x) ? `<circle class="v" cx="24" cy="24" r="21.500" pathLength="100" stroke-dasharray="${dash(share(x))}"/>` : ''}</svg>${full ? icon('check') : `${icon(ic)}<b>${x.n}<small>/${x.m}</small></b>`}${k === 'do' && late ? '<i></i>' : ''}</span>${tr(t)}<em>${esc(say[k] || tr('All done'))}</em></button>`; }).join('')}</nav>`;
+const GROUPS = [['eat', 'Eat'], ['do', 'To do'], ['body', 'Body']];
+const dayRings = (date, g, say, late) => `<nav class="rings">${GROUPS.filter(([k]) => k !== 'eat' || g.eat.m).map(([k, t]) => { const x = g[k], full = x.n >= x.m; return `<button data-a="today-group" data-k="${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" class="${full ? 'full' : ''}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><strong>${tr(t)}</strong><span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.500"/>${share(x) ? `<circle class="v" cx="24" cy="24" r="21.500" pathLength="100" stroke-dasharray="${dash(share(x))}"/>` : ''}</svg>${full ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}${k === 'do' && late ? '<i></i>' : ''}</span>${say[k].map((l) => `<em>${l}</em>`).join('')}</button>`; }).join('')}</nav>`;
+
+/* a few short lines under each ring: numbers stand out, words stay quiet */
+const strong = (s) => esc(s).replace(/\d[\d.,:\s]*\d|\d/g, '<b>$&</b>');
+const eatLines = (kcal, protein, nf) => [strong(tr(kcal < 0 ? '{n} kcal over' : '{n} kcal left', { n: nf(Math.abs(kcal)) })), protein > 0 ? strong(tr('+ {n} g protein', { n: protein })) : tr('Protein reached')];
+function doLines(tasks, date) {
+  const l = tasks.map((x, i) => ({ ...choreItem(x, i, date), late: x.late, ...(x.ic === 'shop' && !x.late ? { s: String(x.m - x.n) } : {}) })).filter((x) => !x.done), n = l.length > 3 ? 2 : 3;
+  return l.length ? [...l.slice(0, n).map((x) => (x.late ? `<u>${esc(tr(x.t))}</u> ${esc(x.s)}` : `<u>${esc(tr(x.t))}</u>${x.s ? ` ${esc(x.s)}` : ''}`)), ...(l.length > n ? [tr('+ {n} more', { n: l.length - n })] : [])] : [tr('All done')];
+}
+function bodyLines(date) {
+  const v = (k) => { const x = TRACK.find((y) => y.k === k); return [x, valOf(x, date)]; }, [sleep, h] = v('sleep'), [water, ml] = v('water'), open = counted(date).filter((x) => !reached(x, date) && !['water', 'sleep'].includes(x.k)), todo = (t) => `<u>${tr(t)}</u> ${tr('open')}`;
+  return [h ? `<u>${tr('Sleep')}</u> ${esc(sleep.show(h))}` : todo('Sleep'), `<u>${tr('Water')}</u> ${dec((ml || 0) / 1000)}/${esc(water.show(water.goal(date)))}`, !open.length ? tr('All noted') : open.length > 1 ? tr('{n} more open', { n: open.length }) : todo(open[0].t)];
+}
 
 let tap = null; const seen = {};
 document.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
@@ -246,7 +258,7 @@ export function viewToday(arg) {
   const show = (k) => !live || group === k;
   if (live) {
     const rest = Math.round(g.kcal - e.kcal), nf = (n) => n.toLocaleString(locale());
-    h += dayRings(date, groupsOf(date, tasks), { eat: tr(rest < 0 ? '{n} kcal over' : '{n} kcal left', { n: nf(Math.abs(rest)) }), do: names(tasks.filter((x) => !x.done).map((x) => x.t)), body: names(counted(date).filter((x) => !reached(x, date)).map((x) => x.t)) }, tasks.some((x) => x.late && !x.done));
+    h += dayRings(date, groupsOf(date, tasks), { eat: eatLines(rest, Math.round(g.protein - e.protein), nf), do: doLines(tasks, date), body: bodyLines(date) }, tasks.some((x) => x.late && !x.done));
   }
   if (meals.length && show('eat')) h += `<section class="glance">${ahead ? `<div class="nut plan">${meters}</div>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>`}<div class="tls">${[...meals.map((x) => ({ ...x, now: top?.slot === x.slot })), ...extra.map((x) => extraItem(x, date))].map(tile).join('')}</div>${live ? firstLine(now) : ''}</section>`;
   if (show('do')) {

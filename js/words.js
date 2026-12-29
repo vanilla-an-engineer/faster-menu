@@ -2130,4 +2130,10 @@ export const W = {
   '{n} kcal left': ['Noch {n} kcal', 'Ещё {n} ккал'],
   '{n} kcal over': ['{n} kcal zu viel', 'Лишних {n} ккал'],
   '{n} {n:exercise/exercises}': ['{n} {n:Übung/Übungen}', '{n} {n:упражнение/упражнения/упражнений}'],
+  '+ {n} g protein': ['+ {n} g Protein', '+ {n} г белка'],
+  'Protein reached': ['Protein geschafft', 'Белок набран'],
+  '+ {n} more': ['+ {n} weitere', '+ ещё {n}'],
+  'All noted': ['Alles notiert', 'Всё записано'],
+  'open': ['offen', 'не отмечен'],
+  '{n} more open': ['Noch {n} offen', 'Не отмечено: {n}'],
 };
