@@ -37,6 +37,7 @@ function render() {
     leaveEdit(); leaveGym();
   }
   // keep the cursor in the same field when the page is redrawn
+  const wasHigh = !moved && v === 'today' ? app.querySelector('.card')?.offsetHeight : 0;
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
   // on a redraw the pictures and figures already on screen are reused, so they never flicker
   // They wait outside the template: a picture that enters another document is loaded again.
@@ -53,7 +54,7 @@ function render() {
   if (FOOD.includes(v)) foodAt = `#/${v}${args[0] === 'home' ? '/home' : ''}`;
   const cur = FOOD.includes(v) ? 'food' : ME.includes(v) ? 'me' : v;
   tabs.innerHTML = TABS.map((x) => (x ? `<a href="${x[0] === 'food' ? foodAt : `#/${x[0]}`}" ${x[0] === cur ? 'aria-current="page"' : ''}>${icon(x[2])}<span>${x[0] === 'food' && lang() !== 'en' ? tr('#food') : tr(x[1])}</span></a>` : `<button data-a="add" aria-label="${tr('Add')}"><span>${icon('plus')}</span></button>`)).join('');
-  mountWheels(app); afterGym(app); drawTimers(); fit();
+  mountWheels(app); afterGym(app); drawTimers(); fit(); if (wasHigh) glide(wasHigh);
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY; edge(); afterToday(app);
@@ -62,9 +63,14 @@ function render() {
 /** A page that fits on the screen does not scroll or bounce. A little too long: the picture of the big card gives way first. On Today the card has one height for everything, only a small phone makes it lower. */
 function fit() {
   const root = document.documentElement, card = app.dataset.view === 'today' && app.querySelector('.card'), img = !card && app.querySelector('.card > .cimg:not(.row5)'), f = document.activeElement, typing = app.contains(f) && f.matches('input:not([type="checkbox"]), textarea, select');
-  if (card) { card.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) card.style.height = `${Math.max(272, card.offsetHeight - over)}px`; }
+  if (card) { card.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0 && card.offsetHeight > 272) card.style.height = `${Math.max(272, card.offsetHeight - over)}px`; }
   if (img) { img.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) { const h = Math.floor(img.getBoundingClientRect().height) - over; img.style.height = `${Math.max(72, h)}px`; } }
   root.classList.toggle('fits', !typing && !document.body.classList.contains('run') && app.getBoundingClientRect().height <= innerHeight + 0.5);
+}
+/** The next thing to do may need a lower or higher card: it grows or shrinks softly, and what is below follows. */
+function glide(from) {
+  const card = app.querySelector('.card'), to = card?.offsetHeight; if (!to || Math.abs(to - from) < 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 300, easing: 'cubic-bezier(.3, .7, .2, 1)' }).onfinish = () => { for (const m of card.querySelectorAll('gym-move')) m.again(); }; // drawn sharp for its final size
 }
 new ResizeObserver(fit).observe(app);
 for (const k of ['focusin', 'focusout']) app.addEventListener(k, () => setTimeout(fit));
