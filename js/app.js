@@ -6,9 +6,10 @@ import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
-import { viewSleep } from './views-sleep.js';
+import { noteUse, viewSleep } from './views-sleep.js';
+import { viewSync } from './views-sync.js';
 
-const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, settings: viewSettings };
+const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, sync: viewSync, settings: viewSettings };
 const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
 const app = $('#app'), tabs = $('#tabs');
 let last = '', tab = 'today';
@@ -39,7 +40,7 @@ function render() {
   breakWords(next.content); app.replaceChildren(next.content);
   document.documentElement.style.setProperty('--pin', `${pin?.offsetHeight || 0}px`);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
-  if (v !== 'settings') tab = ['progress', 'week', 'sleep'].includes(v) ? 'today' : v;
+  if (v !== 'settings' && v !== 'sync') tab = ['progress', 'week', 'sleep'].includes(v) ? 'today' : v;
   const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${tr(l)}</span></a>`).join('');
   afterGym(app); drawTimers();
@@ -76,8 +77,9 @@ document.addEventListener('change', (e) => { const c = e.target.dataset?.c; if (
 document.addEventListener('input', (e) => { const l = e.target.dataset?.l; if (l) inputs[l]?.(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#app input')) e.target.blur(); });
 
-useLang(state.lang);
+useLang(state.lang); noteUse();
 render(); drawTimers();
+document.addEventListener('visibilitychange', noteUse);
 // a new day while the app was in the background
 let day = new Date().toDateString();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && day !== (day = new Date().toDateString())) render(); });

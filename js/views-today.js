@@ -10,6 +10,7 @@ import { cookCount, foods, num2, shopItems } from './views-food.js';
 import { trainOn } from './views-gym.js';
 import { bedRow, clockNow, sleepSheet } from './views-sleep.js';
 import { GOAL_H, hm } from './sleep.js';
+import { pasteRow } from './views-sync.js';
 import { dayTop, dec, lang, locale, tr, upper } from './lang.js';
 
 let showDone = false;
@@ -136,7 +137,7 @@ export function viewToday(arg) {
   const at = plan(L.addDays(mon, -2), 11, now), week = DAYS.map((_, i) => at(L.addDays(mon, i))), points = DAYS.map((_, i) => { const x = L.addDays(mon, i); return x > now ? null : score(x, week[i]); });
   let h = `<header class="top">${points[d] ? dayRing(date, points[d]) : ''}<div class="ttl"><h1>${live ? tr('Today') : upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 })}</p></div>${right}</header>` + hint +
     `<div class="weeknav"><a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), marks: x < now ? '' : marks(week[i]), s: points[i], on: x === date, now: x === now }; }))}<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a></div>`;
-  if (date <= now) h += trackRow(date);
+  if (date <= now) h += trackRow(date) + (live ? pasteRow(now) : '');
   if (w > 8) h += `<p class="alert">${icon('clock')}<span><b>${tr('8 weeks done')}</b>${tr('Your plan says stop here and take a break.')}</span></p>`;
   if (live && backupDue()) h += `<div class="alert">${icon('save')}<button data-a="backup"><b>${tr('Save a backup')}</b>${state.lastBackup ? tr('Last: {d}', { d: fmtShort(state.lastBackup) }) : tr('Your data is only on this phone.')}</button>${ib('x', 'Remind me tomorrow', 'backup-later')}</div>`;
   if (state.eatMore || L.losingTooFast(state.weigh, now)) h += `<a class="alert" href="#/progress">${icon('up')}<span><b>${tr('Eat more: 2,200 kcal')}</b></span></a>`;

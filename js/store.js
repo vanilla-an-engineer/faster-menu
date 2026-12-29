@@ -11,6 +11,7 @@ const blank = () => ({
   home: { have: {}, at: {}, log: {}, short: {} },
   cook: { ticks: {}, edits: {}, run: {} },
   sleep: {}, bedAt: null,             // nights by the morning they end on, and when "Going to bed" was tapped
+  signs: [], marks: [], sync: null,    // charger and alarm times from the iPhone shortcut, uses of this app, and the last paste
   thaw: {}, timers: [], habits: {}, weigh: {}, waist: {},
   sport: ['', 'Swim', '', 'Walk', '', 'Swim', ''], sportLog: [],
   gym: { program: 'b1', done: 0, deload: false, edits: {}, custom: [], log: [], active: null, steps: {}, bars: {} },

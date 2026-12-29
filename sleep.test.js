@@ -15,7 +15,7 @@ test('usual times average around midnight, and old entries without times count f
 test('the form starts with a good guess', () => {
   const at = (d, h, m) => new Date(2027, 0, d, h, m), day = '2027-01-07';
   assert.deepEqual(guess(s, '2027-01-05', day, at(7, 8, 0)), s.sleep['2027-01-05']);
-  assert.deepEqual(guess({ ...s, bedAt: at(6, 23, 12).getTime() }, day, day, at(7, 6, 48)), { bed: '23:10', up: '06:50' });
+  assert.deepEqual(guess({ ...s, bedAt: at(6, 23, 12).getTime() }, day, day, at(7, 6, 48)), { bed: '23:10', up: '06:50', est: true });
   assert.deepEqual(guess(s, day, day, at(7, 15, 0)), { bed: '00:20', up: '08:00' }); // afternoon: last night's times
   assert.deepEqual(guess({ ...s, bedAt: at(5, 23, 0).getTime() }, day, day, at(7, 9, 0)), { bed: '00:20', up: '09:00' }); // a tap from days ago does not count
   assert.deepEqual(guess({ sleep: {}, habits: {} }, day, day, at(7, 21, 0)), { bed: '23:00', up: '07:00' });

@@ -14,6 +14,8 @@ The title and controls of a page stay in place and only the list below them scro
 
 `js/sleep.js` holds the sleep rules (hours, usual times, the first guess of the form) and `js/views-sleep.js` the form, the evening line "Going to bed" and the page with the last two weeks. A night belongs to the morning it ends on.
 
+A web app cannot read Apple Health, so an iPhone shortcut copies the data and the app reads it from the clipboard (`js/sync.js`, `js/views-sync.js`; the setup steps are in Settings, Fill in from iPhone). Two automations write the time to `faster-menu.txt` whenever the charger is plugged in or out or the alarm rings. `quiet()` in `js/sleep.js` takes these times, the times this app was used and the "Going to bed" tap, and picks the longest quiet stretch of the night. What you typed is never overwritten by a lower number of steps or another weight.
+
 `js/meals.js` decides what you eat on a day (plan, edits, swaps, extra food). `js/nutrition.js` estimates calories and protein from standard food tables, and `js/data-swaps.js` holds the meals you can swap in.
 
 Food photos come from [TheMealDB](https://www.themealdb.com) and [TheCocktailDB](https://www.thecocktaildb.com). Rice cakes and edamame are public domain photos from Wikimedia Commons. The protein and creatine tubs were drawn for this app. `js/pics.js` decides which picture belongs to which food.
