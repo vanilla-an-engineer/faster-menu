@@ -35,8 +35,11 @@ export function restAfter({ items, circuit, rest = [60, 90] }, cur, next) {
 /** Estimated one-rep max (Epley). */
 export const e1rm = (kg, reps) => (kg > 0 && reps > 0 ? (reps === 1 ? kg : kg * (1 + reps / 30)) : 0);
 const down = (v, step) => Math.max(step, Math.floor(v / step + 1e-9) * step);
-export const barOf = (equip) => (/EZ bar/.test(equip) ? 10 : /Barbell/.test(equip) ? 20 : 0);
-export const stepFor = (equip) => (/Barbell|EZ bar/.test(equip) ? 2.5 : /[Dd]umbbell/.test(equip) ? 2 : /Cable|Machine|machine/.test(equip) ? 5 : 2.5);
+// also the German and Russian words, for exercises you add yourself
+const EZ = /EZ bar|SZ|EZ-/, BAR = /Barbell|langhantel|штанг/i, DB = /dumbbell|kurzhantel|гантел/i, STACK = /cable|machine|kabel|maschine|gerät|тренаж|блок/i;
+export const TWO = /Dumbbells|Kurzhanteln|Гантели/i;
+export const barOf = (equip) => (EZ.test(equip) ? 10 : BAR.test(equip) ? 20 : 0);
+export const stepFor = (equip) => (EZ.test(equip) || BAR.test(equip) ? 2.5 : DB.test(equip) ? 2 : STACK.test(equip) ? 5 : 2.5);
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 /** Plates for one side of the bar; `off` is what the plates cannot make. */
 export function plates(kg, bar) {

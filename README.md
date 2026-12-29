@@ -8,6 +8,8 @@ A small personal web app for shopping lists, a weekly menu, batch cooking and a 
 
 `js/stock.js` holds the home stock: ticking an item on a list adds food, finishing a cooking task swaps raw food for boxes, and ticking a meal takes food off. The lists are then the plan's needs minus what is at home.
 
+The app speaks English, German and Russian; the flag in the header switches. Everything is written, saved and worked out in English, and `tr()` from `js/lang.js` translates it when it is shown. `js/words.js` holds both translations of every text; `lang.test.js` names what is missing after you add one.
+
 `js/meals.js` decides what you eat on a day (plan, edits, swaps, extra food). `js/nutrition.js` estimates calories and protein from standard food tables, and `js/data-swaps.js` holds the meals you can swap in.
 
 Food photos come from [TheMealDB](https://www.themealdb.com) and [TheCocktailDB](https://www.thecocktaildb.com). Rice cakes and edamame are public domain photos from Wikimedia Commons. The protein and creatine tubs were drawn for this app. `js/pics.js` decides which picture belongs to which food.

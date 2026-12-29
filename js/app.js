@@ -1,4 +1,6 @@
-import { $, actions, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
+import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
+import { lang, setLang, tr } from './lang.js';
+import { replaceLang, state } from './store.js';
 import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
@@ -30,11 +32,11 @@ function render() {
   const next = document.createElement('template'), old = {};
   next.innerHTML = VIEWS[v](...args);
   if (!moved) { app.querySelectorAll('img[data-p]').forEach((i) => (old[i.dataset.p] ||= []).push(i)); next.content.querySelectorAll('img[data-p]').forEach((i) => { const o = old[i.dataset.p]?.shift(); if (o) i.replaceWith(o); }); }
-  app.replaceChildren(next.content);
+  breakWords(next.content); app.replaceChildren(next.content);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
   if (v !== 'settings') tab = v === 'progress' || v === 'week' ? 'today' : v;
   const cur = tab;
-  tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
+  tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${tr(l)}</span></a>`).join('');
   afterGym(app); drawTimers();
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
@@ -45,6 +47,10 @@ let leftAt = 0; // last scroll position the person chose, noted before the page 
 addEventListener('scroll', () => { if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
 addEventListener('hashchange', () => { if ($('#sheet').open) closeSheet(); render(); });
 onRedraw(render);
+function useLang(l) { setLang(l); document.documentElement.lang = lang(); tabs.setAttribute('aria-label', tr('Main')); }
+actions.lang = (d) => { replaceLang(d.l); useLang(d.l); render(); };
+document.addEventListener('click', (e) => { for (const m of document.querySelectorAll('details.lang[open]')) if (!m.contains(e.target)) m.open = false; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const m of document.querySelectorAll('details.lang[open]')) m.open = false; });
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('#tabs [aria-current]')?.getAttribute('href') === location.hash) scrollTo({ top: 0, behavior: 'smooth' }); // tap the open tab again: back to the top
@@ -57,6 +63,7 @@ document.addEventListener('change', (e) => { const c = e.target.dataset?.c; if (
 document.addEventListener('input', (e) => { const l = e.target.dataset?.l; if (l) inputs[l]?.(e.target); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#app input')) e.target.blur(); });
 
+useLang(state.lang);
 render(); drawTimers();
 // a new day while the app was in the background
 let day = new Date().toDateString();

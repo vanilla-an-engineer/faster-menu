@@ -41,11 +41,30 @@ const FOODS = [
   [/berr(y|ies)\b/, 'berries'], [/edamame/, 'edamame'], [/lentils?\b/, 'lentils'], [/\bbeans?\b/, 'beans'], [/noodles?\b/, 'noodles'], [/pickles?\b|gherkins?\b/, 'pickles'], [/sauerkraut/, 'sauerkraut'], [/cocoa/, 'cocoa'], [/\bpasta\b|\bpenne\b/, 'pasta'],
   [/\boats?\b|porridge/, 'oats'], [/\brice\b/, 'rice'], [/\boil\b/, 'oil'], [/paprika/, 'paprika'], [/cumin/, 'cumin'], [/curry powder/, 'curry'], [/chill?i/, 'chilli'], [/\bsalt\b/, 'salt'],
 ];
+// The same in German and Russian, for food you type yourself. The words are matched between spaces, see `spaced`.
+// Some of them must win over the English words above, for example "2 Paprika" is a vegetable in German.
+const DISHES_FIRST = [
+  [/beeren?\S*(shake|smoothie)|(ягод|клубни|малин|черни)\S* (коктейл|шейк|смузи)/, 'berryshake'], [/kirsch\S*(shake|smoothie)|вишн\S* (коктейл|шейк|смузи)/, 'cherryshake'], [/orangen\S*(shake|smoothie)|апельсин\S* (коктейл|шейк|смузи)/, 'orangeshake'], [/birnen\S*(shake|smoothie)|груш\S* (коктейл|шейк|смузи)/, 'pearshake'],
+  [/(kakao|schoko)\S*(shake|smoothie)|(какао|шоколад)\S* (коктейл|шейк|смузи)/, 'cocoashake'], [/манго\S* (коктейл|шейк|смузи)/, 'mangoshake'], [/коктейл|шейк|смузи/, 'bananashake'],
+];
+const DISHES_MORE = [
+  [/омлет/, 'omelette'], [/rührei|болтунь|яичниц|скрэмбл/, 'scrambled'], [/шакшук|eier in tomaten|яйца в томат/, 'tomatoeggs'], [/pfannkuchen|панкейк|блин|олад/, 'pancakes'], [/döner|шаурм|кебаб|шашлык|гирос/, 'kebab'], [/suppe| суп/, 'soup'], [/бургер|котлет/, 'burger'],
+  [/карри(?! порош)/, 'currydish'], [/чили кон карне|чили с /, 'beefchilli'], [/kartoffelspalten|wedges|картоф\S* дольк/, 'wedges'], [/(hähnchen|hühn|кури)\S* .*(wrap|ролл|рап )/, 'chickenwrap'], [/(nudeln|паста|спагетти|макарон\S*) (mit|с) /, 'pastadish'], [/(hähnchen|hühn|huhn|куриц|кури)\S* .*( reis | рис)/, 'chickenrice'],
+];
+const FOODS_FIRST = [[/paprikaschote|болгарск\S* пер|сладк\S* пер|\d (rote |gelbe |grüne |bunte )?paprikas? (?!chicken|pulver)|\d (\S+ )?пер[еёц]/, 'peppers']];
+const FOODS_MORE = [
+  [/kreatin|креатин/, 'creatine'], [/eiweißpulver|proteinpulver|протеин/, 'protein'], [/reiswaffel|рисов\S* (хлеб|галет)/, 'ricecake'], [/kokos|кокос/, 'coconut'], [/soja(milch|drink)|соев\S* (молок|напит)/, 'soymilk'], [/sojaso|соев\S* соус/, 'soysauce'], [/hüttenkäse|körniger frischkäse|творог/, 'cottage'], [/скир/, 'skyr'], [/jogh?urt|йогурт/, 'yoghurt'],
+  [/ (ei|eier|eiern) | яй?[ци]| яич/, 'egg'], [/putenhack|truthahnhack|фарш\S* .*инд|инд\S* фарш/, 'turkeymince'], [/ pute| truthahn|индей|индюш/, 'turkey'], [/brühe| fond |бульон/, 'stock'], [/schenkel|keule|б[её]др/, 'thigh'], [/hähnchen|hühnchen| huhn |hühner|куриц|курин|грудк/, 'breast'], [/hack |hackfleisch|фарш/, 'beefmince'], [/ rind|говяд|говяж|стейк/, 'beef'], [/schwein|свин/, 'porkten'], [/schinken|ветчин/, 'ham'],
+  [/fladenbrot| пит[аыу] |лаваш/, 'pita'], [/тортиль|леп[её]ш/, 'wrap'], [/brot |brote |хлеб|тост/, 'rye'], [/dosentomat|dosen? (\S+ )?tomat|tomaten .*dose|(gehackte|passierte) tomat|(томат|помидор)\S* .*(банк|консерв|собственн)|(консервир\S*|банк\S*) (томат|помидор)/, 'cantomato'], [/tomate|помидор|томат/, 'tomato'], [/kartoffel|картоф|картош/, 'potato'], [/karotte|möhre|морков/, 'carrot'], [/zwiebel| лук/, 'onion'], [/knoblauch|чеснок|чеснок/, 'garlic'],
+  [/(essig|gewürz)gurke|saure gurken?|(марин|сол[её]н)\S* огур|корнишон/, 'pickles'], [/gurke|огур/, 'cucumber'], [/salat|салат/, 'salad'], [/brokkoli|брокколи/, 'broccoli'], [/pfeffer| пер[еёц]/, 'pepper'], [/banane|банан/, 'banana'], [/ birne|груш/, 'pear'], [/orange|apfelsine|апельсин/, 'orange'], [/манго/, 'mango'], [/kirsch|вишн|черешн/, 'cherries'], [/beere|ягод|малин|клубник|черник|голубик/, 'berries'], [/эдамам/, 'edamame'], [/linse|чечевиц/, 'lentils'], [/bohne|фасол/, 'beans'],
+  [/(mie|asia|reis|glas) ?nudel|ramen|лапш/, 'noodles'], [/кваш\S* капуст/, 'sauerkraut'], [/kakao|какао/, 'cocoa'], [/nudel|spaghetti| паст|спагетти|макарон/, 'pasta'], [/hafer|овсян|геркулес/, 'oats'], [/reis | рис/, 'rice'], [/öl |^(?!.*сливоч).* масл/, 'oil'], [/паприк/, 'paprika'], [/kreuzkümmel|кумин| зир[аы] /, 'cumin'], [/карри|curry/, 'curry'], [/чили/, 'chilli'], [/ salz | сол[ьи] /, 'salt'],
+];
+const spaced = (s) => ` ${s.replace(/[^\p{L}\d]+/gu, ' ').trim()} `;
 const first = (rules, s) => rules.find(([re]) => re.test(s))?.[1] || '';
 /** Picture for any food or dish written in words, or '' when there is none. */
-export const picFor = (text) => { const s = String(text).toLowerCase(); return first(DISHES, s) || first(FOODS, s); };
+export const picFor = (text) => { const s = String(text).toLowerCase(), t = spaced(s); return first(DISHES_FIRST, t) || first(DISHES, s) || first(DISHES_MORE, t) || foodKey(s); };
 /** The plain food a line is about, never a dish. */
-export const foodKey = (text) => first(FOODS, String(text).toLowerCase());
+export const foodKey = (text) => { const s = String(text).toLowerCase(), t = spaced(s); return first(FOODS_FIRST, t) || first(FOODS, s) || first(FOODS_MORE, t); };
 /** "Salt, pepper" is two foods, "150 g pork tenderloin, thawed" is one. */
 export const splitFoods = (list) => list.flatMap((x) => { const p = String(x).split(/,\s*/); return p.length > 1 && p.every(picFor) ? p.map((y) => y[0].toUpperCase() + y.slice(1)) : [x]; });
 

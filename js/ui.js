@@ -1,6 +1,7 @@
 import { state, save, saveFailed } from './store.js';
 import { iso, parse } from './logic.js';
 import { isPhoto } from './pics.js';
+import { LANGS, dec, lang, locale, soft, tr } from './lang.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (q, el = document) => el.querySelector(q);
@@ -10,10 +11,10 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 const fake = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('date');
 export const today = () => fake || iso(new Date());
 
-export const fmtDay = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString('en-GB', o);
+export const fmtDay = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString(locale(), o);
 export const fmtShort = (s) => fmtDay(s, { weekday: 'short', day: 'numeric', month: 'short' });
 export const num = (v) => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
-export const kg = (v) => (Math.round(v * 100) / 100).toString();
+export const kg = (v) => dec(Math.round(v * 100) / 100);
 
 /* ---------- icons ---------- */
 const I = {
@@ -50,11 +51,11 @@ export const logo = '<svg class="logo" viewBox="17 23 66 54" role="img" aria-lab
 /** Small picture. Foods without one show a plain bowl. */
 export const pic = (k) => (k ? `<img class="p" data-p="${k}" src="pics/s/${k}.webp" alt="" decoding="sync">` : `<span class="p">${icon('bowl')}</span>`);
 /** Small picture that opens the big one. */
-export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="Show ${esc(title)}">${pic(k)}</button>` : pic(k));
+export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(tr(title))}" data-sub="${esc(tr(sub))}" aria-label="${esc(tr('Show {x}', { x: tr(title) }))}">${pic(k)}</button>` : pic(k));
 /** Big picture for the top of a sheet. */
 export const hero = (k) => (k ? `<div class="hero ${isPhoto(k) ? 'ph' : ''}"><img src="pics/l/${k}.webp" alt=""></div>` : '');
 /** Ingredients as small pictures with the amount below: [[picture, text, not enough at home]] */
-export const ings = (list, open) => `<div class="ings">${list.map(([k, t, miss]) => `<div${miss ? ' class="miss"' : ''}>${open ? picBtn(k, t) : pic(k)}<span>${esc(t)}</span>${miss ? '<b>Not enough</b>' : ''}</div>`).join('')}</div>`;
+export const ings = (list, open) => `<div class="ings">${list.map(([k, t, miss]) => `<div${miss ? ' class="miss"' : ''}>${open ? picBtn(k, t) : pic(k)}<span>${esc(tr(t))}</span>${miss ? `<b>${tr('Not enough')}</b>` : ''}</div>`).join('')}</div>`;
 
 /** An icon inside a circle that fills up as things get done. */
 export const ring = (k, n, total) => {
@@ -69,7 +70,7 @@ export const checkRow = ({ on, a, data = '', title, qty = '', right = '', cls = 
 /** "Short step | details" -> [short, details] */
 export const splitStep = (s) => { const [a, ...b] = String(s).split(' | '); return [a.trim(), b.join(' | ').trim()]; };
 /** Steps of a meal: short lines, tap one for its details. The first is open. */
-export const stepList = (steps) => `<ol class="steps">${steps.map((s, i) => { const [a, b] = splitStep(s); return `<li>${b ? `<details name="step" ${i ? '' : 'open'}><summary>${esc(a)}${icon('down')}</summary><p>${esc(b)}</p></details>` : esc(a)}</li>`; }).join('')}</ol>`;
+export const stepList = (steps) => `<ol class="steps">${steps.map((s, i) => { const [a, b] = splitStep(s); return `<li>${b ? `<details name="step" ${i ? '' : 'open'}><summary>${esc(tr(a))}${icon('down')}</summary><p>${esc(tr(b))}</p></details>` : esc(tr(a))}</li>`; }).join('')}</ol>`;
 /** One cooking step: the circle ticks it, the text opens its details. */
 export const stepRow = ({ on, open, data, title, more, small = '', left = '', right = '', cls = '' }) => {
   const box = `<button class="hitbox" role="checkbox" aria-checked="${!!on}" aria-label="${title}" data-a="step" ${data}><span class="box">${tick}</span></button>`;
@@ -78,14 +79,24 @@ export const stepRow = ({ on, open, data, title, more, small = '', left = '', ri
 /** One line that opens another page. */
 export const linkRow = ({ href, title, sub = '', left = '', right = '' }) => `
   <a class="row link" href="${href}">${left}<span class="txt"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right ? `<span class="q">${right}</span>` : ''}</a>`;
-export const tile = ({ href = '', a = '', data = '', mark, title }) => (href ? `<a class="tile" href="${href}">${mark}<span>${title}</span></a>` : `<button class="tile" data-a="${a}" ${data}>${mark}<span>${title}</span></button>`);
-export const ib = (k, label, a, data = '', on = false) => `<button class="ib ${on ? 'act' : ''}" data-a="${a}" ${data} aria-label="${label}" ${on ? 'aria-pressed="true"' : ''}>${icon(k)}</button>`;
-export const cog = `<a class="ib" href="#/settings" aria-label="Settings">${icon('gear')}</a>`;
+export const tile = ({ href = '', a = '', data = '', mark, title }) => (href ? `<a class="tile" href="${href}">${mark}<span>${tr(title)}</span></a>` : `<button class="tile" data-a="${a}" ${data}>${mark}<span>${tr(title)}</span></button>`);
+export const ib = (k, label, a, data = '', on = false) => `<button class="ib ${on ? 'act' : ''}" data-a="${a}" ${data} aria-label="${tr(label)}" ${on ? 'aria-pressed="true"' : ''}>${icon(k)}</button>`;
+/** Small flags, drawn here because Windows has no flag emoji. */
+const FLAG = {
+  en: '<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40M60 0 0 40"/><path stroke="#C8102E" stroke-width="3" d="m0 0 60 40M60 0 0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="8" d="M30 0v40M0 20h60"/>',
+  de: '<path d="M0 0h60v14H0z"/><path fill="#D00" d="M0 13.300h60v13.400H0z"/><path fill="#FFCE00" d="M0 26.700h60V40H0z"/>',
+  ru: '<path fill="#fff" d="M0 0h60v14H0z"/><path fill="#0039A6" d="M0 13.300h60v13.400H0z"/><path fill="#D52B1E" d="M0 26.700h60V40H0z"/>',
+};
+const flag = (l) => `<svg class="flag" viewBox="0 0 60 40" aria-hidden="true">${FLAG[l]}</svg>`;
+/** The flag in the header: tap it to choose a language. */
+export const langMenu = () => `<details class="lang"><summary class="ib" aria-label="${tr('Language')}: ${LANGS[lang()]}">${flag(lang())}</summary><div class="lmenu">${Object.entries(LANGS).map(([k, n]) => `<button type="button" data-a="lang" data-l="${k}" lang="${k}" aria-pressed="${k === lang()}">${flag(k)}<span>${n}</span>${k === lang() ? icon('check') : ''}</button>`).join('')}</div></details>`;
+/** What stands at the right end of every main page: language and settings. */
+export const cog = () => `${langMenu()}<a class="ib" href="#/settings" aria-label="${tr('Settings')}">${icon('gear')}</a>`;
 export const bar = (n, total) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${total ? (100 * n) / total : 0}%"></i></div>`;
 export const head = (title, { sub = '', back = '', right = '' } = {}) => `
-  <header class="top">${back === 'history' ? `<button class="ib" data-a="back" aria-label="Back">${icon('back')}</button>` : back ? `<a class="ib" href="${back}" aria-label="Back">${icon('back')}</a>` : ''}
-  <div class="ttl"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</header>`;
-export const seg = (items, cur) => `<nav class="seg">${items.map(([href, label, name]) => `<a href="${href}" aria-label="${name}" ${href === cur ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+  <header class="top">${back === 'history' ? `<button class="ib" data-a="back" aria-label="${tr('Back')}">${icon('back')}</button>` : back ? `<a class="ib" href="${back}" aria-label="${tr('Back')}">${icon('back')}</a>` : ''}
+  <div class="ttl"><h1>${tr(title)}</h1>${sub ? `<p>${tr(sub)}</p>` : ''}</div>${right}</header>`;
+export const seg = (items, cur) => `<nav class="seg">${items.map(([href, label, name]) => `<a href="${href}" aria-label="${tr(name)}" ${href === cur ? 'aria-current="page"' : ''}>${tr(label)}</a>`).join('')}</nav>`;
 /** Seven day buttons: cells = [{ href, top, bottom, on, now }] */
 export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}" class="${c.now ? 'now' : ''} ${c.done ? 'dn' : ''}" ${c.on ? 'aria-current="page"' : ''}><span>${c.top}</span>${c.bottom ? `<b>${c.bottom}</b>` : ''}</a>`).join('')}</nav>`;
 
@@ -93,6 +104,11 @@ export const strip = (cells) => `<nav class="strip">${cells.map((c) => `<a href=
 export const actions = {};   // data-a   -> click
 export const changes = {};   // data-c   -> value changed
 export const inputs = {};    // data-l   -> while typing
+/** Lets long German and Russian words break in the right place. */
+export function breakWords(root) {
+  if (lang() === 'en') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (/\p{L}{9}/u.test(n.data) && !n.parentElement?.closest('textarea,option')) n.data = soft(n.data); }
+}
 let redraw = () => {};
 export const onRedraw = (f) => { redraw = f; };
 export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage may be full.'); redraw(); };
@@ -101,7 +117,8 @@ const dlg = $('#sheet');
 let submit = null;
 export function sheet(html, onSubmit) {
   submit = onSubmit || null;
-  dlg.innerHTML = `<form method="dialog" class="sheet-in"><button type="button" class="ib close" data-a="close-sheet" aria-label="Close">${icon('x')}</button>${html}</form>`;
+  dlg.innerHTML = `<form method="dialog" class="sheet-in"><button type="button" class="ib close" data-a="close-sheet" aria-label="${tr('Close')}">${icon('x')}</button>${html}</form>`;
+  breakWords(dlg);
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
 }
@@ -116,15 +133,15 @@ dlg.addEventListener('submit', async (e) => {
   const ok = await f(Object.fromEntries(new FormData(e.target)), e.target);
   if (ok !== false) { closeSheet(); commit(); }
 });
-export const confirmSheet = (title, text, yes, fn) => sheet(`<h2>${title}</h2>${text ? `<p>${text}</p>` : ''}<div class="btns"><button class="btn danger">${yes}</button><button type="button" class="btn ghost" data-a="close-sheet">Cancel</button></div>`, fn);
-export const field = (label, name, value = '', attrs = '') => `<label class="fld"><span>${label}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
-export const area = (label, name, value = '', hint = '') => `<label class="fld"><span>${label}</span><textarea name="${name}" rows="${Math.min(9, Math.max(3, String(value).split('\n').length + 1))}">${esc(value)}</textarea>${hint ? `<small>${hint}</small>` : ''}</label>`;
-export const select = (label, name, opts, cur) => `<label class="fld"><span>${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+export const confirmSheet = (title, text, yes, fn) => sheet(`<h2>${tr(title)}</h2>${text ? `<p>${tr(text)}</p>` : ''}<div class="btns"><button class="btn danger">${tr(yes)}</button><button type="button" class="btn ghost" data-a="close-sheet">${tr('Cancel')}</button></div>`, fn);
+export const field = (label, name, value = '', attrs = '') => `<label class="fld"><span>${tr(label)}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+export const area = (label, name, value = '', hint = '') => `<label class="fld"><span>${tr(label)}</span><textarea name="${name}" rows="${Math.min(9, Math.max(3, String(value).split('\n').length + 1))}">${esc(value)}</textarea>${hint ? `<small>${tr(hint)}</small>` : ''}</label>`;
+export const select = (label, name, opts, cur) => `<label class="fld"><span>${tr(label)}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>`;
 export const lines = (s) => String(s).split('\n').map((x) => x.trim()).filter(Boolean);
 
 let tt;
 export function toast(msg) {
-  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  const el = $('#toast'); el.textContent = tr(msg); el.classList.add('show');
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
@@ -160,8 +177,8 @@ export function drawTimers() {
   const run = document.body.classList.contains('run'), shown = state.timers.filter((t) => !(run && t.id === 'rest'));
   el.innerHTML = shown.map((t) => {
     const left = Math.max(0, Math.ceil((t.end - now) / 1000));
-    return `<div class="tm ${left ? '' : 'done'}" ${left ? '' : 'role="alert"'}><span class="tl">${esc(t.label)}</span><b>${left ? clock(left) : 'Done'}</b>
-      ${left ? '' : `<button data-a="timer-more" data-id="${t.id}">+5 min</button>`}<button class="ib" data-a="timer-stop" data-id="${t.id}" aria-label="Stop timer">${icon('x')}</button></div>`;
+    return `<div class="tm ${left ? '' : 'done'}" ${left ? '' : 'role="alert"'}><span class="tl">${esc(tr(t.label))}</span><b>${left ? clock(left) : tr('Done')}</b>
+      ${left ? '' : `<button data-a="timer-more" data-id="${t.id}">${tr('+5 min')}</button>`}<button class="ib" data-a="timer-stop" data-id="${t.id}" aria-label="${tr('Stop timer')}">${icon('x')}</button></div>`;
   }).join('');
   document.body.classList.toggle('has-timers', shown.length > 0); ticking();
 }

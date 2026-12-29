@@ -1,7 +1,7 @@
 // Everything is saved on this phone only: settings and logs in localStorage, photos in IndexedDB.
 const KEY = 'faster-menu';
 const blank = () => ({
-  v: 1, start: null, lastBackup: null, eatMore: false,
+  v: 1, lang: 'en', start: null, lastBackup: null, eatMore: false,
   meals: {}, mealEdits: {},
   swap: {}, weekly: {}, extra: {},   // changed meals on one date, on every such weekday, and food outside the menu
   sizes: {},                         // the pack you bought last time, per food
@@ -29,6 +29,7 @@ export let saveFailed = false;
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch { saveFailed = true; }
 }
+export function replaceLang(l) { state.lang = l; save(); }
 export function replaceState(next) { state = merge(blank(), next); save(); }
 
 /* ---------- photos ---------- */
@@ -75,7 +76,7 @@ export async function importAll(text) {
   const data = JSON.parse(text);
   if (data?.app !== 'faster-menu' || typeof data.state !== 'object') throw new Error('not a backup');
   for (const id of Object.keys(state.ex.photos)) await delPhoto(id);
-  replaceState(data.state); state.ex.photos = {};
+  replaceState({ ...data.state, lang: state.lang }); state.ex.photos = {}; // the language stays the one in use
   for (const [id, p] of Object.entries(data.photos || {})) if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) await setPhoto(id, p);
   save();
 }

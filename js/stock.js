@@ -3,6 +3,7 @@
 import { COOK, MENU, TRIPS } from './data-food.js';
 import { foodKey, splitFoods } from './pics.js';
 import { addDays, daysBetween, dow } from './logic.js';
+import { dec, lang, tr } from './lang.js';
 
 /* ---------- foods ---------- */
 // key: name, shop section, unit ('' = pieces, 'has' = only have it or not), days it keeps, usual use, one piece in g or ml, one pack in units, what a pack is called
@@ -36,29 +37,38 @@ export function food(k) {
 export const FOOD_KEYS = Object.keys(F);
 const round = (n) => Math.round(n * 100) / 100;
 
+/** The word after an amount: 1 slice, 3 slices, 3 Scheiben. */
+export const unitWord = (u, n) => (lang() === 'en' ? (n > 1 ? (u === 'loaf' ? 'loaves' : `${u}s`) : u) : tr(`#${u}`, { n }));
 /** Amount in words: 400 g, 1.5 kg, 2½, 3 slices. */
 export function fmt(k, n) {
   const { unit } = food(k), r = round(n);
-  if (unit === 'has') return n > 0 ? 'Yes' : 'None';
-  if (unit === 'g' || unit === 'ml') return r >= 1000 ? `${round(r / 1000)} ${unit === 'g' ? 'kg' : 'L'}` : `${Math.round(r)} ${unit}`;
-  const whole = Math.floor(r), part = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[round(r - whole)], s = part ? `${whole || ''}${part}` : `${round(r)}`;
-  return unit ? `${s} ${unit}${r > 1 ? 's' : ''}` : s;
+  if (unit === 'has') return tr(n > 0 ? 'Yes' : 'None');
+  if (unit === 'g' || unit === 'ml') return r >= 1000 ? `${dec(round(r / 1000))} ${tr(unit === 'g' ? 'kg' : 'L')}` : `${Math.round(r)} ${tr(unit)}`;
+  const whole = Math.floor(r), part = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[round(r - whole)], s = part ? `${whole || ''}${part}` : dec(round(r));
+  return unit ? `${s} ${unitWord(unit, r)}` : s;
 }
 
 /** The same in packs, as you see it in a shop: 1 loaf, 2 bags. */
 export function shopFmt(k, n) {
   const { unit, pack, word } = food(k), p = pack && n / pack;
   if (unit === 'has') return '';
-  return word && p >= 1 && Number.isInteger(p) ? `${p} ${p > 1 ? (word === 'loaf' ? 'loaves' : `${word}s`) : word}` : fmt(k, n);
+  return word && p >= 1 && Number.isInteger(p) ? `${p} ${unitWord(word, p)}` : fmt(k, n);
 }
 
 /* ---------- reading amounts ---------- */
 const NUM = '(\\d+(?:[.,]\\d+)?|½|¼|¾)(?:\\s*[–-]\\s*(\\d+(?:[.,]\\d+)?))?';
 const WORDS = 'kg|g|ml|cl|dl|litres?|liters?|l|tsp|tbsp|scoops?|slices?|cloves?|cans?|tins?|bags?|packs?|packets?|loaf|loaves|jars?|bulbs?|bottles?|pots?|tubs?|boxes|box';
+// German and Russian words for the same amounts, turned into the English ones above before reading
+const WORD = new Map(Object.entries({
+  kg: 'кг килограмм килограмма', g: 'г гр грамм граммов грамма gramm', ml: 'мл миллилитров milliliter', l: 'л литр литра литров', tsp: 'tl teelöffel чл', tbsp: 'el esslöffel стл', scoop: 'messlöffel', slice: 'scheibe scheiben ломтик ломтика ломтиков кусок куска кусков кусочек кусочка кусочков',
+  clove: 'zehe zehen зубчик зубчика зубчиков', can: 'dose dosen банка банки банок банку', bag: 'beutel tüte tüten пакет пакета пакетов пакетик пакетика', pack: 'packung packungen päckchen pck pckg пачка пачки пачек пачку упаковка упаковки упаковок упаковку уп', loaf: 'laib laibe буханка буханки буханок буханку',
+  jar: 'glas gläser', bulb: 'knolle knollen головка головки головок', bottle: 'flasche flaschen бутылка бутылки бутылок', pot: 'becher стаканчик стаканчика стаканчиков', half: 'halb halbe halber halbes halben половина половинка половину пол', handful: 'handvoll горсть горсти', pinch: 'prise щепотка щепотки',
+}).flatMap(([en, l]) => l.split(' ').map((w) => [w, en])));
+const plain = (text) => String(text).toLowerCase().replace(/([чс]т?)\.\s*л\./g, '$1л').replace(/мерн\S*\s+лож\S*/g, 'scoop').replace(/(\d)\s*(stück|stk|шт|штук|штуки|штука)(?![a-zа-яё])\.?/g, '$1').replace(/\p{L}+/gu, (w) => WORD.get(w) ?? w);
 const val = (s) => ({ '½': 0.5, '¼': 0.25, '¾': 0.75 }[s] ?? parseFloat(s.replace(',', '.')));
 /** "1–2 bags" -> { lo: 1, hi: 2, u: 'bag' }, or null without an amount. */
 export function amount(text) {
-  const s = String(text).toLowerCase();
+  const s = plain(text);
   let m = /(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|dl|litres?|liters?|l)\b/.exec(s);
   if (m) return { lo: m[1] * val(m[2]), hi: m[1] * val(m[2]), u: m[3].replace(/^lit.*/, 'l') };
   m = new RegExp(`${NUM}\\s*(${WORDS})(?![a-zé])`).exec(s) || new RegExp(NUM).exec(s);
@@ -82,8 +92,8 @@ const NAME = new RegExp(`${NUM}\\s*(?:(?:${WORDS})(?![a-zé]))?\\s*(?:of\\s+)?`,
 /** The food a line is about, known or not. */
 export function keyOf(text, qty = '') {
   const k = foodKey(text); if (k) return k;
-  const name = String(text).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/,.*$/, '').replace(NAME, ' ').replace(/^\s*[x×]\s/, ' ').replace(/\b(handful|pinch|splash|half|a|an|some)\b(\s+of)?/g, ' ').replace(/[:;.]/g, ' ').replace(/\s+/g, ' ').trim().replace(/([^s])s$/, '$1');
-  if (!name || /^(water|ice|ice cubes)$/.test(name)) return '';
+  const name = plain(text).replace(/\(.*?\)/g, ' ').replace(/,.*$/, '').replace(NAME, ' ').replace(/^\s*[x×]\s/, ' ').replace(/\b(handful|pinch|splash|half|a|an|some)\b(\s+of)?/g, ' ').replace(/[:;.]/g, ' ').replace(/\s+/g, ' ').trim().replace(/([^s])s$/, (m, c, at, all) => (/chs$/.test(all) ? m : c));
+  if (!name || /^(water|ice|ice cubes|wasser|eis|eiswürfel|вода|воды|л[её]д)$/.test(name)) return '';
   const u = amount(qty || text)?.u, t = u === 'ml' || u === 'l' || u === 'cl' || u === 'dl' ? ':ml' : u === 'g' || u === 'kg' ? ':g' : u === 'tsp' || u === 'tbsp' ? ':has' : '';
   return `n:${name}${t}`;
 }
