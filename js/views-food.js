@@ -4,7 +4,10 @@ import { DAYS, MEAL_SLOTS, PORTIONS, SECTIONS, TRIPS, COOK, TIMES, SAFETY } from
 import { actions, tick, changes, inputs, area, bar, cog, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, num, pic, picBtn, ring, seg, select, sheet, splitStep, stepList, stepRow, doneRow, strip, today, toast, uid } from './ui.js';
 import { picFor, splitFoods } from './pics.js';
 import * as S from './stock.js';
-import { SWAPS } from './data-swaps.js';
+import { ALL } from './data-swaps.js';
+import { macros } from './nutrition.js';
+import { amountSheet, editLines, pick } from './picker.js';
+import { entry } from './search.js';
 import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
 import { back, dayTop, dec, locale, tr, trStep, upper } from './lang.js';
 
@@ -37,7 +40,8 @@ export function shopItems(trip, key) {
   for (const s of Object.keys(log)) if (s.startsWith(`${pre}a-`)) more[s.slice(pre.length + 2)] ||= 0;
   const order = (k) => { const i = S.FOOD_KEYS.indexOf(k); return i < 0 ? 999 : i; };
   const extra = Object.keys(more).sort((a, b) => order(a) - order(b)).map((k) => ({ id: `a-${k}`, f: k, name: S.food(k).name, n: more[k], sec: SECTIONS[S.food(k).sec], use: '', extra: true }));
-  return [...base, ...mine, ...extra].map((x) => {
+  const at = new Map(); [...base, ...mine, ...extra].forEach((x, i) => at.has(x.f) || at.set(x.f, i)); // food you added stands next to the same food of the plan
+  return [...base, ...mine, ...extra].sort((a, b) => at.get(a.f) - at.get(b.f)).map((x) => {
     const e = log[pre + x.id], n = e ? e.q : x.n;
     // toBuy: what this trip still has to bring home. diff: what is left over with the amount shown, below 0 is not enough
     const p = !x.own && S.food(x.f).unit !== 'has' && plan.of[x.f], had = p ? p.have - (e?.q || 0) : 0, know = p ? { toBuy: Math.max(0, p.need - had), diff: Math.round((had + n - p.need) * 100) / 100, had, need: p.need } : {};
@@ -60,12 +64,13 @@ export function viewShop(arg) {
   const segs = seg([['#/shop/sun', lbl('sun'), 'Sunday list'], ['#/shop/wed', lbl('wed'), 'Wednesday list'], ['#/shop/home', icon('home'), 'At home']], `#/shop/${tab}`);
   if (tab === 'home') return viewHome(segs);
   const date = L.tripDate(tab, today(), state.start), key = `${tab}:${date}`, all = shopItems(tab, key), items = all.filter((x) => !x.cov), cov = all.filter((x) => x.cov), n = items.filter((x) => x.on).length, left = items.length - n, ed = edit.shop;
+  const twice = (x) => x.own && all.some((y) => y !== x && y.f === x.f);
   const shown = ed ? all : state.shop.hideDone ? items.filter((x) => !x.on) : items;
   const row = (x) => {
     const p = picFor(x.name), data = `data-key="${key}" data-id="${esc(x.id)}"`;
     if (ed) return `<div class="row">${pic(p)}${x.extra ? `<span class="t">${esc(tr(x.name))}</span>${ib('x', tr('Remove {x}', { x: esc(tr(x.name)) }), 'item-del', `data-id="${esc(x.id)}"`)}` : `<button class="hit" data-a="item-edit" data-trip="${tab}" data-id="${x.id}"><span class="t">${esc(tr(x.name))}</span><span class="q">${esc(x.cov ? '' : x.qty)}</span>${icon('edit')}</button>`}</div>`;
     const short = x.on && x.diff < 0, open = edit.item === `${key}|${x.id}`;
-    return `<div class="row check ${x.on ? 'on' : ''} ${short ? 'short' : ''}">${picBtn(p, x.name, [x.qty, tr(x.use)].filter(Boolean).join(' · '))}<button class="hit" role="checkbox" aria-checked="${x.on}" data-a="buy" ${data}><span class="txt"><span class="t">${esc(tr(x.name))}</span>${short ? `<span class="s">${tr('{a} short', { a: S.fmt(x.f, -x.diff) })}</span>` : ''}</span></button>${S.food(x.f).unit === 'has' ? '' : `<button class="amt" data-a="buy-amt" ${data} aria-expanded="${open}" aria-label="${esc(tr(x.name))}, ${esc(x.qty)}. ${tr('Change the amount')}">${esc(x.qty || S.fmt(x.f, x.n))}</button>`}<button class="hitbox" aria-hidden="true" tabindex="-1" data-a="buy" ${data}><span class="box" ${x.on ? 'aria-checked="true"' : ''}>${tick}</span></button></div>${open ? adjuster(x, data) : ''}`;
+    return `<div class="row check ${x.on ? 'on' : ''} ${short ? 'short' : ''}">${picBtn(p, x.name, [x.qty, tr(x.use)].filter(Boolean).join(' · '))}<button class="hit" role="checkbox" aria-checked="${x.on}" data-a="buy" ${data}><span class="txt"><span class="t">${esc(tr(x.name))}</span>${short ? `<span class="s">${tr('{a} short', { a: S.fmt(x.f, -x.diff) })}</span>` : twice(x) ? `<span class="s">${esc(tr(x.use || 'Extra'))}</span>` : ''}</span></button>${S.food(x.f).unit === 'has' ? '' : `<button class="amt" data-a="buy-amt" ${data} aria-expanded="${open}" aria-label="${esc(tr(x.name))}, ${esc(x.qty)}. ${tr('Change the amount')}">${esc(x.qty || S.fmt(x.f, x.n))}</button>`}<button class="hitbox" aria-hidden="true" tabindex="-1" data-a="buy" ${data}><span class="box" ${x.on ? 'aria-checked="true"' : ''}>${tick}</span></button></div>${open ? adjuster(x, data) : ''}`;
   };
   const shorts = items.filter((x) => x.on && x.diff < 0);
   return head(left ? tr('{n} left', { n: left }) : shorts.length ? 'Not enough yet' : 'All bought', { right: ib('plus', 'Add item', 'item-add', `data-trip="${tab}"`) + ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the list', 'edit-mode', 'data-k="shop"', ed) + cog() }) + segs + `<div class="barrow">${bar(n, items.length)}${ib(state.shop.hideDone ? 'eyeoff' : 'eye', state.shop.hideDone ? 'Show bought items' : 'Hide bought items', 'hide-done')}</div>` +
@@ -117,7 +122,23 @@ actions['buy-amt'] = (d) => { const id = `${d.key}|${d.id}`; edit.item = edit.it
 actions['hide-done'] = () => { state.shop.hideDone = !state.shop.hideDone; commit(); };
 actions.untick = (d) => confirmSheet('Untick all?', 'This also takes the food out of your home stock.', 'Untick', () => { for (const s of Object.keys(state.home.log)) if (s.startsWith(`shop:${d.key}:`)) S.unbook(state.home, s); });
 const secOpts = SECTIONS.map((s) => [s, s]);
-actions['item-add'] = (d) => sheet(`<h2>${tr('Add item')}</h2>${field('Item', 'name', '', 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off"')}${select('Section', 'sec', secOpts, 'Other')}
+/** Adds food to one trip's list; the same food twice becomes one line. */
+function putOnList(trip, k, n, weekly, use = '') {
+  const once = weekly ? null : `${trip}:${L.tripDate(trip, today(), state.start)}`, f = S.food(k), old = state.shop.custom.find((x) => x.trip === trip && x.once === once && S.keyOf(x.name, x.qty) === k), a = old && S.amount(old.qty);
+  if (old && f.unit !== 'has') old.qty = S.qtyText(k, n + (a ? S.toUnits(k, a.lo, a.u) : 0)); else if (!old) state.shop.custom.push({ id: 'c' + uid(), trip, name: f.name, qty: S.qtyText(k, n), sec: SECTIONS[f.sec], use, once });
+  if (old && old.use !== use) old.use = '';
+}
+actions['item-add'] = (d) => pick({ title: tr('Add to the list'), dishes: true, shop: true, own: (q) => ownItem(d, q),
+  foot: (e) => (e.k ? `<label class="chk"><input type="checkbox" name="weekly"> ${tr('Every week')}</label>` : `<p class="nu">${tr('Adds what is missing at home.')}</p>`),
+  done: (e, n, f) => {
+    if (e.k) return putOnList(d.trip, e.k, n, f.weekly);
+    // a bottle of oil or a bag of rice that is on the list already is enough for this dish too
+    const uses = S.usesOf(e.x.ing), now = new Set(shopItems(d.trip, `${d.trip}:${L.tripDate(d.trip, today(), state.start)}`).filter((x) => !x.cov && !x.on).map((x) => x.f)), big = (k) => { const f = S.food(k); return f.unit === 'has' || ((f.unit === 'g' || f.unit === 'ml') && f.pack >= uses[k] * 3); };
+    const miss = S.lacking(state.home, uses, today()).filter((k) => !(now.has(k) && big(k)));
+    for (const k of miss) putOnList(d.trip, k, S.buyAmount(k, uses[k], S.usable(state.home, k, today())), false, e.x.name);
+    toast(miss.length ? tr('{n} {n:food/foods} added', { n: miss.length }) : 'Everything is at home');
+  } });
+const ownItem = (d, name) => sheet(`<h2>${tr('Add item')}</h2>${field('Item', 'name', name, 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off"')}${select('Section', 'sec', secOpts, 'Other')}
   ${select('Repeat', 'often', [['once', 'Once'], ['weekly', 'Every week']], 'once')}<button class="btn">${tr('Add')}</button>`, (f) => {
   if (!f.name.trim()) return false;
   state.shop.custom.push({ id: 'c' + uid(), trip: d.trip, name: back(f.name.trim()), qty: back(f.qty.trim()), sec: f.sec, use: '', once: f.often === 'once' ? `${d.trip}:${L.tripDate(d.trip, today(), state.start)}` : null });
@@ -125,13 +146,19 @@ actions['item-add'] = (d) => sheet(`<h2>${tr('Add item')}</h2>${field('Item', 'n
 actions['item-edit'] = (d) => {
   const own = state.shop.custom.find((x) => x.id === d.id), base = TRIPS[d.trip].items.find((x) => x.id === d.id);
   const x = own || { ...base, ...(state.shop.edits[d.id] || {}) };
+  const put = (v) => { if (own) Object.assign(own, v); else state.shop.edits[d.id] = v; }, k = S.keyOf(x.name, x.qty), shown = entry(`f:${k}`);
+  if (!state.own && shown) {
+    const a = S.amount(x.qty), n = a ? S.toUnits(k, a.lo, a.u) : undefined, save = (e, m) => put({ name: e.k === k ? x.name : S.food(e.k).name, qty: S.qtyText(e.k, m), sec: e.k === k ? x.sec : SECTIONS[S.food(e.k).sec] });
+    return amountSheet(shown, n, { shop: true, act: 'Save', back: () => actions['close-sheet'](), del: () => actions['item-del']({ id: d.id }), done: save, foot: () => `<button type="button" class="btn ghost" data-a="item-swap" data-id="${d.id}">${icon('loop')} ${tr('Other food')}</button>` });
+  }
   sheet(`<h2>${tr('Edit item')}</h2>${field('Item', 'name', tr(x.name), 'required')}${field('Amount', 'qty', tr(x.qty))}${select('Section', 'sec', secOpts, x.sec)}
     <button class="btn">${tr('Save')}</button><button type="button" class="btn text danger" data-a="item-del" data-id="${d.id}">${tr('Remove')}</button>`, (f) => {
     if (!f.name.trim()) return false;
     const v = { name: back(f.name.trim(), [x.name]), qty: back(f.qty.trim(), [x.qty]), sec: f.sec };
-    if (own) Object.assign(own, v); else state.shop.edits[d.id] = v;
+    put(v);
   });
 };
+actions['item-swap'] = (d) => { const x = state.shop.custom.find((y) => y.id === d.id); pick({ title: tr('Other food'), shop: true, act: 'Save', done: (e, n) => { const v = { name: S.food(e.k).name, qty: S.qtyText(e.k, n), sec: SECTIONS[S.food(e.k).sec] }; if (x) Object.assign(x, v); else state.shop.edits[d.id] = v; } }); };
 actions['item-del'] = (d) => {
   if (d.id.startsWith('a-')) state.stock.custom = state.stock.custom.filter((x) => keptKey(x) !== d.id.slice(2));
   if (state.shop.custom.some((x) => x.id === d.id)) state.shop.custom = state.shop.custom.filter((x) => x.id !== d.id); else state.shop.removed[d.id] = 1;
@@ -155,30 +182,35 @@ const kept = (k) => state.stock.custom.find((x) => keptKey(x) === k);
 const keepBox = (k) => `<label class="chk"><input type="checkbox" name="keep" ${kept(k) ? 'checked' : ''}> ${tr('Put on the list when it runs out')}</label>`;
 function setKept(k, on, n) { if (on && !kept(k)) state.stock.custom.push({ id: 'k' + uid(), key: k, n, name: S.food(k).name }); if (!on) state.stock.custom = state.stock.custom.filter((x) => keptKey(x) !== k); }
 actions.food = ({ k }) => {
-  const f = S.food(k), n = S.has(state.home, k), t = today(), has = f.unit === 'has', own = k.startsWith('n:');
+  const f = S.food(k), n = S.has(state.home, k), t = today(), has = f.unit === 'has', own = !f.cooked && !FROM_PLAN.has(k);
   const log = Object.values(state.home.log).filter((e) => e.d[k]).reverse().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 8);
   const sign = (e) => { const v = e.q ?? e.d[k]; return has ? '' : `${v > 0 ? '+' : '−'}${S.fmt(k, Math.abs(v))}`; };
   sheet(`${hero(f.pic || picFor(f.name))}<h2>${esc(tr(f.name))}</h2>${S.isOld(state.home, k, t) ? `<p class="alert">${icon('clock')}<span><b>${tr(risky(f) ? 'Too old' : 'Still good?')}</b>${tr('From {d}, not counted for meals.', { d: fmtShort(state.home.at[k]) })} ${tr(risky(f) ? 'Bin it, or tap Save if you froze it in time.' : 'Tap Save if it is fine.')}</span></p>` : ''}
-    ${has ? '' : stepper(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${tr(has ? 'I have it' : 'Save')}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">${tr('Used up')}</button>${has ? '' : `<button type="button" class="btn ghost" data-a="food-out" data-bin="1" data-k="${esc(k)}">${tr('Bin it')}</button>`}` : ''}</div>${n && !has ? useIn(k) : ''}
+    ${has || !macros(k) ? '' : `<p class="nu">${foodInfo(k)}</p>`}${has ? '' : stepper(k, n)}${own ? keepBox(k) : ''}<div class="btns">${has && n ? '' : `<button class="btn">${tr(has ? 'I have it' : 'Save')}</button>`}${n ? `<button type="button" class="btn ghost" data-a="food-out" data-k="${esc(k)}">${tr('Used up')}</button>${has ? '' : `<button type="button" class="btn ghost" data-a="food-out" data-bin="1" data-k="${esc(k)}">${tr('Bin it')}</button>`}` : ''}</div>${n && !has ? useIn(k) : ''}
     ${log.length ? `<table>${log.map((e) => `<tr><td>${fmtShort(e.at)}</td><td>${esc(tr(e.n))}</td><td><b>${sign(e)}</b></td></tr>`).join('')}</table>` : ''}`, (v) => {
     const c = has ? 1 : readN(v); if (c === null) return false;
     S.count(state.home, k, c, t, uid()); if (own) setKept(k, !!v.keep, c || n);
   });
 };
+const foodInfo = (k) => { const { unit } = S.food(k), w = unit === 'g' || unit === 'ml', m = macros(k, w ? 100 : 1), r = (x) => dec(Math.round(x * 10) / 10); return `${w ? `100 ${tr(unit)}` : unit ? `1 ${S.unitWord(unit, 1)}` : tr('1 piece')}: ${Math.round(m.kcal)} ${tr('kcal')}, ${tr('{n} g protein', { n: r(m.protein) })}, ${tr('{n} g carbs', { n: r(m.carbs) })}, ${tr('{n} g fat', { n: r(m.fat) })}`; };
 /** Meals that would use a food up, for the next free slot. */
 function useIn(k) {
   if (S.isOld(state.home, k, today())) return '';
   const l = f2(k).map((x) => { const s = slotFor(x.kind); return s && { ...x, ...s }; }).filter(Boolean).slice(0, 3); if (!l.length) return '';
   return `<h3>${tr('Use it in')}</h3>${l.map((x) => swapRow(x, `data-date="${x.date}" data-i="${x.i}"`, tr('{d}, instead of {x}', { d: tr(x.date === today() ? 'Today' : 'Tomorrow'), x: tr(meal(L.dow(x.date), x.i, x.date).short) }))).join('')}`;
 }
-const f2 = (k) => (S.food(k).cooked ? ['lunch', 'dinner'].map((kind) => swapMeal(`box:${k}`) && { ...swapMeal(`box:${k}`), kind }).filter(Boolean) : SWAPS.filter((x) => S.usesOf(x.ing)[k]));
+const f2 = (k) => (S.food(k).cooked ? ['lunch', 'dinner'].map((kind) => swapMeal(`box:${k}`) && { ...swapMeal(`box:${k}`), kind }).filter(Boolean) : ALL.filter((x) => S.usesOf(x.ing)[k]));
 function slotFor(kind) {
   const list = { breakfast: [0], lunch: [2], dinner: [4], shake: [1, 3], snack: [1, 3] }[kind];
   for (const date of [today(), L.addDays(today(), 1)]) if (!state.start || date >= state.start) for (const i of list) if (!state.meals[date]?.[i] && !state.swap[date]?.[i]) return { date, i };
   return null;
 }
 actions['food-out'] = ({ k, bin }) => { S.count(state.home, k, 0, today(), uid(), !!bin); actions['close-sheet'](); commit(); };
-actions['food-add'] = () => sheet(`<h2>${tr('Add food')}</h2>${field('Food', 'name', '', 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off" placeholder="' + tr('500 g, 6, 1 pack') + '"')}<label class="chk"><input type="checkbox" name="keep"> ${tr('Put on the list when it runs out')}</label><button class="btn">${tr('Add')}</button>`, (f) => {
+actions['food-add'] = () => pick({ title: tr('What do you have at home?'), shop: true, own: ownFood,
+  foot: (e) => (FROM_PLAN.has(e.k) ? '' : keepBox(e.k)),
+  done: (e, n, f) => { const has = S.food(e.k).unit === 'has', all = has ? 1 : S.has(state.home, e.k) + n; S.count(state.home, e.k, all, today(), uid()); if (!FROM_PLAN.has(e.k)) setKept(e.k, !!f.keep, n); toast('Added'); } });
+const FROM_PLAN = new Set(['sun', 'wed'].flatMap((t) => S.planItems(t).map((x) => x.f))); // the lists take care of these
+const ownFood = (name) => sheet(`<h2>${tr('Add food')}</h2>${field('Food', 'name', name, 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off" placeholder="' + tr('500 g, 6, 1 pack') + '"')}<label class="chk"><input type="checkbox" name="keep"> ${tr('Put on the list when it runs out')}</label><button class="btn">${tr('Add')}</button>`, (f) => {
   const k = S.keyOf(back(f.name.trim()), f.qty); if (!k) { toast('Add a name'); return false; }
   const a = S.amount(f.qty); S.count(state.home, k, S.food(k).unit === 'has' ? 1 : S.has(state.home, k) + (a ? S.toUnits(k, a.lo, a.u) : S.food(k).pack || S.food(k).use), today(), uid());
   if (k.startsWith('n:') && f.keep) setKept(k, true, S.has(state.home, k));
@@ -202,14 +234,25 @@ const swapRow = (x, at, sub = '') => `<div class="row"><button type="button" cla
 actions.swap = (d) => {
   const at = `data-d="${d.d}" data-i="${d.i}" ${d.date ? `data-date="${d.date}"` : ''}`, x = meal(+d.d, +d.i, d.date);
   sheet(`<h2>${tr(d.date ? 'Eat instead' : `Every ${DAYS[d.d]}`)}</h2><p class="nu">${esc(tr(x.short))}, ${num2(valueOf(x))}</p>${swapsFor(+d.d, +d.i, d.date).map((y) => swapRow(y, at)).join('')}
-    ${d.date ? `<div class="row"><button type="button" class="hit add" data-a="own" ${at}>${icon('plus')}<span class="t">${tr('Something else')}</span></button></div>` : `<p class="note under">${tr('The shopping lists follow.')}</p>`}`);
+    ${d.date ? `<div class="row"><button type="button" class="hit add" data-a="own" ${at}>${icon('search')}<span class="t">${tr('Search all foods and dishes')}</span></button></div>` : `<div class="row"><button type="button" class="hit add" data-a="swap-find" ${at}>${icon('search')}<span class="t">${tr('Search all dishes')}</span></button></div><p class="note under">${tr('The shopping lists follow.')}</p>`}`);
 };
 actions['swap-set'] = (d) => {
   if (d.date) { const wk = state.weekly[`${L.dow(d.date)}-${d.i}`]; setSwap(d.date, +d.i, d.id === 'skip' ? { skip: 1, ...(state.swap[d.date]?.[d.i] || {}) } : d.id ? { alt: d.id } : wk && !state.swap[d.date]?.[d.i] ? { plan: 1 } : null); } else if (d.id) state.weekly[`${d.d}-${d.i}`] = d.id; else delete state.weekly[`${d.d}-${d.i}`];
   actions['close-sheet'](); commit(); toast(d.id === 'skip' ? 'Skipped' : d.id ? 'Swapped. The shopping list follows.' : 'Back to plan');
 };
 // food outside the plan: instead of a meal (with data-i) or on top of the day
-actions.own = (d) => sheet(`<h2>${tr('What did you eat?')}</h2>${field('Food', 'name', '', 'required autocomplete="off"')}<div class="two2">${field('kcal', 'kcal', '', 'inputmode="numeric" autocomplete="off"')}${field('Protein, g', 'protein', '', 'inputmode="numeric" autocomplete="off"')}</div>
+actions['swap-find'] = (d) => pick({ title: tr(`Every ${DAYS[d.d]}`), foods: false, dishes: true, out: true, act: 'Choose', done: (e) => { state.weekly[`${d.d}-${d.i}`] = e.x.id; toast('Swapped. The shopping list follows.'); } });
+/** A dish as plain foods, for n portions. */
+const portionOf = (x, n) => Object.entries(S.usesOf(x.ing)).map(([k, m]) => S.line(k, S.food(k).unit === 'has' ? 1 : m * n));
+actions.own = (d) => { const slot = d.i !== undefined; pick({ title: tr(slot ? 'Eat instead' : 'What did you eat?'), dishes: true, out: true, portions: !slot, act: slot ? 'Choose' : 'Ate it', own: (q) => ownMeal(d, q),
+  foot: (e) => (e.k || (!slot && e.x.ing.length) ? `<label class="chk"><input type="checkbox" name="home" ${slot || !S.lacking(state.home, e.k ? { [e.k]: S.food(e.k).use } : S.usesOf(e.x.ing), today()).length ? 'checked' : ''}> ${tr('From my kitchen')}</label>` : ''),
+  done: (e, n, f) => {
+    if (slot && e.x) { setSwap(d.date, +d.i, { alt: e.x.id }); return toast('Swapped. The shopping list follows.'); }
+    const v = e.k ? macros(e.k, n) : valueOf(e.x), t = e.k ? 1 : n, amt = e.k ? S.qtyText(e.k, n) : n === 1 ? '' : `× ${n}`;
+    const x = { name: e.name, ing: !f.home ? [] : e.k ? [S.line(e.k, n)] : portionOf(e.x, n), kcal: Math.round(v.kcal * t), protein: Math.round(v.protein * t), ...(amt ? { amt } : {}) };
+    if (slot) setSwap(d.date, +d.i, { own: x }); else { addExtra(d.date, { id: uid(), ...x }); toast('Added'); }
+  } }); };
+const ownMeal = (d, name) => sheet(`<h2>${tr('What did you eat?')}</h2>${field('Food', 'name', name, 'required autocomplete="off"')}<div class="two2">${field('kcal', 'kcal', '', 'inputmode="numeric" autocomplete="off"')}${field('Protein, g', 'protein', '', 'inputmode="numeric" autocomplete="off"')}</div>
   ${area('From home, one per line', 'ing', '', 'Optional. For example: 2 eggs. Comes off your home stock and fills in the calories.')}<button class="btn">${icon('check')} ${tr('Ate it')}</button>`, (f) => {
   const kcal = num(f.kcal), protein = num(f.protein), ing = lines(f.ing).map((l) => back(l)); if (!f.name.trim()) return false;
   if ((kcal ?? 0) < 0 || kcal > 9999 || (protein ?? 0) < 0 || protein > 999) { toast('Check that number'); return false; }
@@ -217,8 +260,9 @@ actions.own = (d) => sheet(`<h2>${tr('What did you eat?')}</h2>${field('Food', '
   if (d.i !== undefined) { setSwap(d.date, +d.i, { own: x }); setEaten(d.date, +d.i, true); } else addExtra(d.date, { id: uid(), ...x });
 });
 actions['extra-del'] = (d) => { delExtra(d.date, d.id); commit(); };
-actions['meal-edit'] = (d) => {
+actions['meal-edit'] = (d, el, byText) => {
   const k = `${d.d}-${d.i}`, x = meal(+d.d, +d.i);
+  if (!byText) return editLines({ title: esc(tr(x.short)), lines: [...x.ing], save: (ing) => { state.mealEdits[k] = { name: x.name, ing, steps: x.steps }; }, text: () => actions['meal-edit'](d, null, true), extra: state.mealEdits[k] ? `<button type="button" class="btn text danger" data-a="meal-reset" data-k="${k}">${tr('Restore original')}</button>` : '' });
   sheet(`<h2>${tr('Edit meal')}</h2>${field('Name', 'name', tr(x.name), 'required')}${area('Ingredients, one per line', 'ing', x.ing.map((l) => tr(l)).join('\n'))}${area('Steps, one per line', 'steps', x.steps.map(trStep).join('\n'), 'Text after | is shown as details.')}
     <p class="note">${tr('The shopping list follows the ingredients.')}</p><button class="btn">${tr('Save')}</button>
     ${state.mealEdits[k] ? `<button type="button" class="btn text danger" data-a="meal-reset" data-k="${k}">${tr('Restore original')}</button>` : ''}`,
@@ -238,7 +282,7 @@ actions.safety = () => sheet(`<h2>${tr('Food safety')}</h2><section class="rules
 function viewSession(k, byTime) {
   const c = COOK[k], t = today(), key = cookKey(k, t), date = key.split(':')[1], ticks = state.cook.ticks[key] || {}, { n, total } = cookCount(k, t), ed = edit.cook && !byTime, tasks = c.tasks.map((x) => ({ ...task(k, x), off: !cookNeeded(k, date, x) })), run = state.cook.run[key];
   const timer = (x, s) => (s.min ? `<button class="timer" data-a="timer-start" data-min="${s.min}" data-label="${esc(x.title)}" aria-label="${tr('Start {n} minute timer', { n: s.min })}">${icon('clock')}${s.min}</button>` : '');
-  const top = head(c.name, { back: '#/cook', right: ib('list', 'All ingredients', 'needs', `data-s="${k}"`) + (byTime ? (run ? ib('loop', 'Start the clock again', 'cook-run', `data-key="${key}"`) : '') : ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the steps', 'edit-mode', 'data-k="cook"', ed)) }) + (TIMES[k] ? seg([[`#/cook/${k}`, 'By dish', 'Steps by dish'], [`#/cook/${k}/time`, 'By time', 'Steps in the order to do them']], `#/cook/${k}${byTime ? '/time' : ''}`) : '') + bar(n, total);
+  const top = head(c.name, { back: '#/cook', right: ib('list', 'All ingredients', 'needs', `data-s="${k}"`) + (byTime ? (run ? ib('loop', 'Start the clock again', 'cook-run', `data-key="${key}"`) : '') : ib(ed ? 'check' : 'edit', ed ? 'Finish editing' : 'Edit the ingredients', 'edit-mode', 'data-k="cook"', ed)) }) + (TIMES[k] ? seg([[`#/cook/${k}`, 'By dish', 'Steps by dish'], [`#/cook/${k}/time`, 'By time', 'Steps in the order to do them']], `#/cook/${k}${byTime ? '/time' : ''}`) : '') + bar(n, total);
   if (byTime) {
     const rows = timeline(k, tasks), next = rows.findIndex((r) => !ticks[r.id]), open = edit.step?.key === key ? edit.step.id : rows[next]?.id, clock = (m) => (run ? new Date(run + m * 60000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
     const past = rows.filter((r) => ticks[r.id]).length;
@@ -248,7 +292,7 @@ function viewSession(k, byTime) {
   const undone = (x) => { const i = x.off ? -1 : x.steps.findIndex((_, j) => !ticks[`${x.id}${j}`]); return i < 0 ? null : `${x.id}${i}`; }, cur = ed || edit.dish === '-' ? null : tasks.find((x) => x.id === edit.dish && (undone(x) || edit.peek)) || tasks.find(undone), open = edit.step?.key === key ? edit.step.id : cur && undone(cur);
   return top + tasks.map((x) => {
     const did = x.steps.filter((_, i) => ticks[`${x.id}${i}`]).length, done = did === x.steps.length, mark = x.pack ? `<span class="p">${icon(x.title === 'Freezer' ? 'snow' : 'box')}</span>` : pic(x.pic), name = `<span class="t">${esc(tr(x.title))}${x.off ? `<small>${tr('Not needed, you swapped the meal')}</small>` : ''}</span>`;
-    if (x !== cur) return `<section class="dish ${x.off ? 'off' : ''}"><div class="row ${done ? 'on' : ''}">${ed || x.off ? `${mark}${name}` : `<button class="hit" data-a="dish" data-t="${x.id}" data-peek="${done ? 1 : ''}" aria-expanded="false">${mark}${name}${done ? `<span class="box" aria-checked="true">${tick}</span>` : `<span class="q">${did}/${x.steps.length}</span>`}${icon('down')}</button>`}${ed ? ib('edit', tr('Edit {x}', { x: esc(tr(x.title)) }), 'task-edit', `data-s="${k}" data-t="${x.id}"`) : ''}</div></section>`;
+    if (x !== cur) return `<section class="dish ${x.off ? 'off' : ''}"><div class="row ${done ? 'on' : ''}">${ed || x.off ? `${mark}${name}` : `<button class="hit" data-a="dish" data-t="${x.id}" data-peek="${done ? 1 : ''}" aria-expanded="false">${mark}${name}${done ? `<span class="box" aria-checked="true">${tick}</span>` : `<span class="q">${did}/${x.steps.length}</span>`}${icon('down')}</button>`}${ed && (state.own || !x.pack) ? ib('edit', tr('Edit {x}', { x: esc(tr(x.title)) }), 'task-edit', `data-s="${k}" data-t="${x.id}"`) : ''}</div></section>`;
     return `<section class="list task"><h2><button class="hit" data-a="dish" data-t="-" aria-expanded="true">${mark}${name}</button><button class="donebtn" role="checkbox" aria-checked="${done}" aria-label="${tr('All of {x} done', { x: esc(tr(x.title)) })}" data-a="task-done" data-key="${key}" data-t="${x.id}">${icon('check')}${tr(done ? 'Done' : 'All done')}</button></h2>${x.need?.length ? ings(foods(x.need, tracking() && !state.home.log[`cook:${key}:${x.id}`]), true) : ''}
       ${x.steps.map((s, i) => stepRow({ on: ticks[`${x.id}${i}`], open: open === `${x.id}${i}`, more: esc(tr(s.more || '')), data: `data-key="${key}" data-id="${x.id}${i}"`, title: esc(tr(s.text)), right: timer(x, s) })).join('')}</section>`;
   }).join('') + `<p class="note">${tr('Timers ring only while the app is open.')}</p>${n && ed ? `<button class="btn text wide" data-a="cook-reset" data-key="${key}">${tr('Untick all')}</button>` : ''}`;
@@ -282,8 +326,9 @@ actions['task-done'] = (d) => {
   settle(d.key, base); commit();
 };
 actions['cook-reset'] = (d) => confirmSheet('Untick all?', '', 'Untick', () => { delete state.cook.ticks[d.key]; for (const [s, e] of Object.entries(state.home.log)) if (s.startsWith(`cook:${d.key}:`) && !e.auto) S.unbook(state.home, s); });
-actions['task-edit'] = (d) => {
+actions['task-edit'] = (d, el, byText) => {
   const k = `${d.s}.${d.t}`, t = task(d.s, COOK[d.s].tasks.find((x) => x.id === d.t));
+  if (!byText && !t.pack) return editLines({ title: esc(tr(t.title)), lines: [...(t.need || [])], save: (need) => { state.cook.edits[k] = { title: t.title, need, steps: t.steps }; }, text: () => actions['task-edit'](d, null, true), extra: state.cook.edits[k] ? `<button type="button" class="btn text danger" data-a="task-reset" data-k="${k}">${tr('Restore original')}</button>` : '' });
   sheet(`<h2>${tr('Edit')}</h2>${field('Title', 'title', tr(t.title), 'required')}${t.pack ? '' : area('Ingredients, one per line', 'need', (t.need || []).map((l) => tr(l)).join('\n'))}
     ${area('Steps, one per line', 'steps', t.steps.map((s) => tr(s.text) + (s.more ? ` | ${tr(s.more)}` : '') + (s.min ? ` [${s.min} ${tr('min')}]` : '')).join('\n'), 'Text after | is shown as details. [20 min] at the end adds a timer.')}<button class="btn">${tr('Save')}</button>
     ${state.cook.edits[k] ? `<button type="button" class="btn text danger" data-a="task-reset" data-k="${k}">${tr('Restore original')}</button>` : ''}`, (f) => {

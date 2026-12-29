@@ -1,6 +1,7 @@
 // What is at home: amounts go up when you buy or cook, and down when you cook or eat.
 // Pure rules without DOM or storage, so they can be tested with node --test.
-import { COOK, MENU, TRIPS } from './data-food.js';
+import { COOK, MENU, SECTIONS, TRIPS } from './data-food.js';
+import { DB } from './data-db.js';
 import { foodKey, splitFoods } from './pics.js';
 import { addDays, daysBetween, dow } from './logic.js';
 import { dec, lang, tr } from './lang.js';
@@ -20,7 +21,8 @@ const F = {
   noodles: ['Noodles', 5, 'g', 365, 30, 30], pickles: ['Pickles', 5, 'g', 60, 50, 50, 350, 'jar'], sauerkraut: ['Sauerkraut', 5, 'g', 30, 150, 150, 500, 'pack'], cocoa: ['Cocoa', 5, 'g', 365, 6, 200, 200, 'pack'],
   rice: ['Rice', 5, 'g', 700, 70, 1000, 1000], pasta: ['Pasta', 5, 'g', 700, 70, 500, 500], oats: ['Oats', 5, 'g', 365, 40, 500, 500], oil: ['Oil', 5, 'ml', 365, 10, 500, 500], soysauce: ['Soy sauce', 5, 'ml', 365, 10, 150, 150],
   salt: ['Salt', 5, 'has', 999], pepper: ['Pepper', 5, 'has', 999], paprika: ['Paprika', 5, 'has', 999], cumin: ['Cumin', 5, 'has', 999], chilli: ['Chilli', 5, 'has', 999], curry: ['Curry powder', 5, 'has', 999],
-  protein: ['Protein powder', 6, 'scoop', 365, 1, 30, 30, 'tub'], creatine: ['Creatine', 6, 'g', 700, 5, 5, 300, 'tub'],
+  protein: ['Protein powder', 8, 'scoop', 365, 1, 30, 30, 'tub'], creatine: ['Creatine', 8, 'g', 700, 5, 5, 300, 'tub'],
+  ...DB, // the food database
   // cooked food waiting in the fridge or freezer
   c_breast: ['Baked chicken breast', -1, 'portion', 4, 1], c_thigh: ['Baked chicken thighs', -1, 'portion', 4, 1], c_carrot: ['Roast carrots', -1, 'portion', 4, 1], c_potato: ['Roast potatoes', -1, 'portion', 4, 1], c_wedges: ['Potato wedges', -1, 'portion', 4, 1],
   c_chilli: ['Beef chilli', -1, 'portion', 4, 1], c_rice: ['Cooked rice', -1, 'portion', 1, 1], c_egg: ['Boiled eggs', -1, '', 4, 1], c_tburger: ['Turkey burgers', -1, '', 4, 1], c_bburger: ['Beef burger', -1, '', 30, 1],
@@ -30,12 +32,18 @@ const COOKED_PICS = { c_breast: 'breast', c_thigh: 'thigh', c_carrot: 'carrot', 
 /** Everything known about a food. Foods the app does not know have keys like "n:salmon:g". */
 export function food(k) {
   const x = F[k];
-  if (x) return { k, name: x[0], sec: x[1], unit: x[2], keep: x[3], use: x[4] || 1, each: x[5] || 1, pack: x[6] || 0, word: x[7] || '', pic: k in COOKED_PICS ? COOKED_PICS[k] : k, cooked: x[1] < 0 };
+  if (x) return { k, name: x[0], sec: x[1], unit: x[2], keep: x[3], use: x[4] || 1, each: x[5] || 1, pack: x[6] || 0, word: x[7] || '', pic: COOKED_PICS[k] || DB[k]?.[12] || k, cooked: x[1] < 0 };
   const [, name = '', unit = ''] = k.split(':');
-  return { k, name: name.charAt(0).toUpperCase() + name.slice(1), sec: 6, unit, keep: 9999, use: 1, each: 1, pack: 0, word: '', pic: '', cooked: false };
+  return { k, name: name.charAt(0).toUpperCase() + name.slice(1), sec: SECTIONS.length - 1, unit, keep: 9999, use: 1, each: 1, pack: 0, word: '', pic: '', cooked: false };
 }
 export const FOOD_KEYS = Object.keys(F);
 const round = (n) => Math.round(n * 100) / 100;
+/** An amount the way it is saved, always in English: "500 g", "2", "3 slices". */
+export const qtyText = (k, n) => { const { unit } = food(k); return unit === 'has' ? '' : `${round(n)}${unit ? ` ${unit}${n > 1 && unit !== 'g' && unit !== 'ml' ? 's' : ''}` : ''}`; };
+/** An ingredient line for a food: "Chicken breast, 200 g". tr() knows this form in every language. */
+export const line = (k, n) => [food(k).name, qtyText(k, n)].filter(Boolean).join(', ');
+/** The food and amount behind a line when it is one single food you can change, else null. */
+export function lineFood(text) { const u = Object.entries(lineUse(text)); return u.length === 1 && !food(u[0][0]).cooked && !u[0][0].startsWith('n:') ? { k: u[0][0], n: u[0][1] } : null; }
 
 /** The word after an amount: 1 slice, 3 slices, 3 Scheiben. */
 export const unitWord = (u, n) => (lang() === 'en' ? (n > 1 ? (u === 'loaf' ? 'loaves' : `${u}s`) : u) : tr(`#${u}`, { n }));
@@ -68,7 +76,7 @@ const plain = (text) => String(text).toLowerCase().replace(/([чс]т?)\.\s*л\.
 const val = (s) => ({ '½': 0.5, '¼': 0.25, '¾': 0.75 }[s] ?? parseFloat(s.replace(',', '.')));
 /** "1–2 bags" -> { lo: 1, hi: 2, u: 'bag' }, or null without an amount. */
 export function amount(text) {
-  const s = plain(text);
+  const s = plain(text).replace(/(omega|омега)-3/g, '$1');
   let m = /(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|dl|litres?|liters?|l)\b/.exec(s);
   if (m) return { lo: m[1] * val(m[2]), hi: m[1] * val(m[2]), u: m[3].replace(/^lit.*/, 'l') };
   m = new RegExp(`${NUM}\\s*(${WORDS})(?![a-zé])`).exec(s) || new RegExp(NUM).exec(s);
@@ -170,6 +178,18 @@ export function count(home, k, n, date, id, thrown) {
   home.have[k] = round(n); home.at[k] = date;
   for (const s of Object.values(home.short)) delete s[k];
   if (diff) home.log[`set:${id}`] = { at: date, n: thrown ? 'Thrown away' : 'Counted', d: { [k]: diff }, ...(thrown && diff < 0 ? { waste: { [k]: -diff } } : {}) };
+}
+
+/** Food you once typed yourself that the database knows by now gets its real place, with amounts turned into its unit. */
+export function adopt({ home, stock, sizes }) {
+  const to = new Map(), key = (k) => { if (!k?.startsWith('n:')) return ''; if (!to.has(k)) { const t = foodKey(k.split(':')[1]); to.set(k, t.startsWith('n:') ? '' : t); } return to.get(k); };
+  const conv = (k, n) => { const t = key(k), u = k.split(':')[2]; return food(t).unit === 'has' ? (n > 0 ? 1 : 0) : u === 'has' ? (n > 0 ? food(t).use : 0) : Math.sign(n) * toUnits(t, Math.abs(n), u || ''); };
+  const move = (o) => { for (const k of Object.keys(o || {})) if (key(k)) { o[key(k)] = round((o[key(k)] || 0) + conv(k, o[k])); delete o[k]; } };
+  for (const k of Object.keys(home.at)) if (key(k)) { const t = key(k); if (!(home.at[t] > home.at[k])) home.at[t] = home.at[k]; delete home.at[k]; }
+  for (const e of Object.values(home.log)) { if (e.q !== undefined) { const k = Object.keys(e.d)[0]; if (key(k)) e.q = conv(k, e.q); } move(e.d); move(e.waste); }
+  for (const s of Object.values(home.short)) move(s);
+  move(home.have); move(sizes);
+  for (const x of stock.custom) if (key(x.key)) { x.n = conv(x.key, x.n || 1); x.key = key(x.key); x.name = food(x.key).name; }
 }
 
 /* ---------- planning ---------- */

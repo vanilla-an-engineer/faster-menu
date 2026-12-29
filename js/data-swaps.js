@@ -1,3 +1,6 @@
+import { DISHES } from './data-dishes.js';
+import { line } from './stock.js';
+
 // Meals to swap in. They follow the plan's portions: lunch 200 g lean meat, dinner 150 g, no fish, no mushrooms.
 const s = (id, kind, short, pic, ing, steps) => ({ id, kind, name: short, short, pic, ing, steps });
 const shake = (id, fruit, pic, ing) => s(id, 'shake', `${fruit} shake`, pic, ['1 scoop protein powder', '250 ml unsweetened soy milk', ...ing], ['Put the soy milk in the blender first, then the rest.', 'Blend for 30–40 seconds.']);
@@ -29,4 +32,7 @@ export const SWAPS = [
   s('d5', 'dinner', 'Lentil chicken soup', 'soup', ['60 g red lentils', '150 g chicken breast', '1 carrot', '1 onion', '500 ml stock'], ['Cut everything small | 1 cm pieces, vegetables first, chicken last. Rinse the lentils.', 'Simmer 20 min | All in one pot with the stock, low heat, lid half on. Done when the lentils fall apart and the chicken is 75 °C.']),
   s('d6', 'dinner', 'Eggs in tomato sauce', 'tomatoeggs', ['3 eggs', '1 can tomatoes', '1 slice rye bread', '1 clove garlic', 'Paprika', '1 tsp oil'], ['Simmer tomatoes 5 min | 1 tsp oil, sliced garlic 30 seconds, then tomatoes, 1 tsp paprika, salt.', 'Eggs in, lid on, 5–7 min | One small well per egg. Low heat, until the whites are set.']),
 ];
-export const swapById = (id) => SWAPS.find((x) => x.id === id);
+const pairs = (s) => { const p = s.split(' '); return p.flatMap((k, i) => (i % 2 ? [] : [[k, +p[i + 1]]])); };
+/** Every dish you can pick: the swaps above and the database. */
+export const ALL = [...SWAPS, ...DISHES.map((x) => ({ ...x, short: x.name, ing: x.ing ? pairs(x.ing).map(([k, n]) => line(k, n)) : [], steps: x.steps || [] }))];
+export const swapById = (id) => ALL.find((x) => x.id === id);

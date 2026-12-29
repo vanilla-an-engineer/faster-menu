@@ -21,9 +21,16 @@ function form(n) {
 /** A number with the decimal sign of the language. */
 export const dec = (v) => (cur === 'en' ? `${v ?? ''}` : String(v ?? '').replace('.', ','));
 const fill = (s, v) => s.replace(/\{(\w+)(?::([^}]*))?\}/g, (m, k, f) => { if (!(k in v)) return m; const x = v[k]; if (f) { const l = f.split('/'); return l[form(x)] ?? l.at(-1); } return typeof x === 'number' ? dec(x) : x; });
+const HALF = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+/** "Chicken breast, 200 g" or just "3 slices": a food of the database with its amount, put together from its parts. */
+function amountText(s) {
+  const m = /^(?:(.+), )?(\d+(?:\.\d+)?)(?: (g|ml|[a-z]{3,}?)s?)?$/.exec(s); if (!m || (m[1] && !W[m[1]]) || (m[3] && m[3].length > 2 && !W[`#${m[3]}`])) return '';
+  const n = +m[2], r = n % 1, amt = HALF[r] ? `${Math.floor(n) || ''}${HALF[r]}` : dec(n), u = !m[3] ? '' : m[3].length < 3 ? tr(m[3]) : cur === 'en' ? s.split(' ').at(-1) : tr(`#${m[3]}`, { n });
+  return [m[1] && tr(m[1]), [amt, u].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+}
 /** Text in the chosen language. With values: tr('{n} {n:set/sets}', { n: 3 }). Text it does not know, such as your own, stays as it is. */
 export function tr(s, v) {
-  const w = cur !== 'en' && W[s], x = Array.isArray(w) ? w[COL[cur]] : s;
+  const w = cur !== 'en' && W[s], x = Array.isArray(w) ? w[COL[cur]] : (typeof s === 'string' && amountText(s)) || s;
   return v ? fill(x, v) : x;
 }
 /** A step written as "short text | details". */

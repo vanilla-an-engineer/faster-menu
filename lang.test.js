@@ -5,7 +5,7 @@ import { W } from './js/words.js';
 import { back, dec, setLang, soft, tr, trStep } from './js/lang.js';
 import * as F from './js/data-food.js';
 import { EXERCISES, GROUPS, PROGRAMS } from './js/data-gym.js';
-import { SWAPS } from './js/data-swaps.js';
+import { ALL, SWAPS } from './js/data-swaps.js';
 import { foodKey, picFor, splitFoods } from './js/pics.js';
 import * as S from './js/stock.js';
 import { BOX, nutrition } from './js/nutrition.js';
@@ -17,14 +17,14 @@ const in2 = (f) => { for (const l of ['de', 'ru']) { setLang(l); try { f(l); } f
 
 test('every text of the plan and the gym is translated', () => {
   const all = [...S.FOOD_KEYS.map((k) => S.food(k).name), ...F.SECTIONS, ...F.DAYS, ...F.DAYS.map((d) => `Every ${d}`), ...F.MEAL_SLOTS, ...Object.values(F.THAW).flat(), ...F.SAFETY.flatMap((x) => x.slice(1)), F.PORTIONS.intro, ...F.PORTIONS.rows.flat(),
-    ...Object.values(F.TRIPS).flatMap((t) => t.items.flatMap((x) => [x.name, x.qty, x.use])), ...LINES, ...splitFoods(LINES), ...F.SHORT.flat(2), ...meals.flatMap((m) => [m.name, ...steps(m.steps)]), ...SWAPS.flatMap((x) => [x.name, ...steps(x.steps)]),
+    ...Object.values(F.TRIPS).flatMap((t) => t.items.flatMap((x) => [x.name, x.qty, x.use])), ...LINES, ...splitFoods(LINES), ...F.SHORT.flat(2), ...meals.flatMap((m) => [m.name, ...steps(m.steps)]), ...ALL.flatMap((x) => [x.name, ...steps(x.steps)]),
     ...Object.values(F.COOK).flatMap((c) => [c.name, c.time]), ...tasks.flatMap((t) => [t.title, ...t.steps.flatMap((s) => [s.text, s.more])]),
     ...Object.values(EXERCISES).flatMap((e) => [e.name, e.how, ...e.equip.split(',').map((x) => x.trim()).map((x) => x[0].toUpperCase() + x.slice(1))]), ...GROUPS, ...PROGRAMS.flatMap((p) => [p.name, ...p.notes, ...p.workouts.map((w) => w.focus)])];
   assert.deepEqual([...new Set(all)].filter((s) => s && !/^\d+$/.test(s) && !W[s]), []);
 });
 test('every button, title and message in the code is translated', () => {
   const miss = new Set(), need = (s) => { s = s.replace(/\\'/g, "'"); if (/[a-z]/i.test(s) && !/=|^checked$/.test(s) && !W[s]) miss.add(s); };
-  for (const f of readdirSync('js').filter((x) => /^(ui|app|update|stock|meals|views-.*|workout)\.js$/.test(x))) {
+  for (const f of readdirSync('js').filter((x) => /^(ui|app|update|stock|meals|views-.*|workout|picker)\.js$/.test(x))) {
     const s = readFileSync(`js/${f}`, 'utf8');
     for (const re of [/\btr\('((?:\\'|[^'])*)'/g, /\b(?:toast|head|field|area|select|confirmSheet|group)\('((?:\\'|[^'])*)'/g, /\bib\((?:'\w+'|[^,']+ \? '\w+' : '\w+'), '((?:\\'|[^'])*)'/g, /\btitle: '((?:\\'|[^'])*)'/g, /\btr\([^'`]+ \? '((?:\\'|[^'])*)'/g, /\btr\([^'`]+ \? '(?:\\'|[^'])*' : '((?:\\'|[^'])*)'/g, /\btoast\([^'`]+ \? '((?:\\'|[^'])*)'/g]) for (const m of s.matchAll(re)) need(m[1]);
   }
@@ -61,9 +61,9 @@ test('a form that is saved without changes keeps the plan’s own text', () => {
 test('food typed in German or Russian is understood', () => {
   const is = (text, k, n) => { const a = S.amount(text); assert.equal(foodKey(text), k, text); if (n !== undefined) assert.equal(S.toUnits(k, a.hi, a.u), n, text); };
   for (const [t, k, n] of [['2 Eier', 'egg', 2], ['500 g Hähnchenbrust', 'breast', 500], ['1 Dose Bohnen', 'beans', 1], ['3 Scheiben Brot', 'rye', 3], ['2 Paprika', 'peppers', 2], ['1 TL Paprikapulver', 'paprika'], ['1,5 kg Kartoffeln', 'potato', 1500], ['1 Liter Sojamilch', 'soymilk', 1000], ['3 EL Öl', 'oil', 45], ['250 g Quark', 'skyr', 250], ['Reis', 'rice'], ['4 Reiswaffeln', 'ricecake', 4], ['200 g Rinderhack', 'beefmince', 200], ['2 Zehen Knoblauch', 'garlic', 2], ['Gewürzgurken', 'pickles'], ['Halbe Gurke', 'cucumber', 0.5],
-    ['2 яйца', 'egg', 2], ['500 г куриной грудки', 'breast', 500], ['1 банка фасоли', 'beans', 1], ['3 ломтика хлеба', 'rye', 3], ['2 болгарских перца', 'peppers', 2], ['1,5 кг картошки', 'potato', 1500], ['1 л соевого молока', 'soymilk', 1000], ['2 ч. л. масла', 'oil', 10], ['1 ст. л. растительного масла', 'oil', 15], ['200 г говяжьего фарша', 'beefmince', 200], ['200 г фарша из индейки', 'turkeymince', 200], ['3 шт. банана', 'banana', 3], ['гречка', ''], ['половина огурца', 'cucumber', 0.5], ['2 мерные ложки протеина', 'protein', 2], ['рис', 'rice'], ['соль', 'salt'], ['чёрный перец', 'pepper']]) is(t, k, n);
+    ['2 яйца', 'egg', 2], ['500 г куриной грудки', 'breast', 500], ['1 банка фасоли', 'beans', 1], ['3 ломтика хлеба', 'rye', 3], ['2 болгарских перца', 'peppers', 2], ['1,5 кг картошки', 'potato', 1500], ['1 л соевого молока', 'soymilk', 1000], ['2 ч. л. масла', 'oil', 10], ['1 ст. л. растительного масла', 'oil', 15], ['200 г говяжьего фарша', 'beefmince', 200], ['200 г фарша из индейки', 'turkeymince', 200], ['3 шт. банана', 'banana', 3], ['половина огурца', 'cucumber', 0.5], ['2 мерные ложки протеина', 'protein', 2], ['рис', 'rice'], ['гречка', 'buckwheat'], ['2 Avocados', 'avocado', 2], ['соль', 'salt'], ['чёрный перец', 'pepper']]) is(t, k, n);
   assert.equal(S.keyOf('300 г лосося'), 'n:лосося:g'); assert.equal(S.keyOf('200 g Lachs'), 'n:lachs:g'); assert.equal(S.food('n:лосось:g').name, 'Лосось');
-  assert.equal(picFor('Омлет с сыром'), 'omelette'); assert.equal(picFor('Rührei'), 'scrambled'); assert.equal(picFor('Гречка'), '');
+  assert.equal(picFor('Омлет с сыром'), 'omelette'); assert.equal(picFor('Rührei'), 'scrambled'); assert.equal(picFor('Гречка'), 'buckwheat'); assert.equal(picFor('Лосось'), '');
   in2(() => { for (const k of S.FOOD_KEYS) if (!S.food(k).cooked) assert.equal(foodKey(back(tr(S.food(k).name))), k, tr(S.food(k).name)); });
 });
 test('equipment of your own exercises is understood in every language', () => {

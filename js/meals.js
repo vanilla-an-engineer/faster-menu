@@ -3,7 +3,7 @@ import { state } from './store.js';
 import * as L from './logic.js';
 import { COOK, MENU, SHORT, TRIPS } from './data-food.js';
 import { MEAL_PICS, TASK_PICS, picFor } from './pics.js';
-import { SWAPS, swapById } from './data-swaps.js';
+import { ALL, swapById } from './data-swaps.js';
 import { BOX, GOAL, nutrition } from './nutrition.js';
 import * as S from './stock.js';
 import { today } from './ui.js';
@@ -87,7 +87,7 @@ export function swapsFor(d, i, date) {
   const miss = (x) => (tracking() ? S.lacking(state.home, S.usesOf(x.ing), date || t).length : 0);
   const score = (x) => { const v = valueOf(x); return Math.abs(v.kcal - base.kcal) / 100 + Math.abs(v.protein - base.protein) / 10 + (date ? miss(x) * 0.8 : 0); };
   const boxes = date && (i === 2 || i === 4) ? Object.keys(BOX).filter((k) => S.usable(state.home, k, date) >= 1 && !planned(d, i).ing.some((l) => S.lineUse(l)[k])).map((k) => swapMeal(`box:${k}`)) : [];
-  const pool = SWAPS.filter((x) => kinds.includes(x.kind) && x.short !== now.short && x.short !== planned(d, i).short);
+  const pool = ALL.filter((x) => kinds.includes(x.kind) && x.short !== now.short && x.short !== planned(d, i).short);
   return [...boxes.slice(0, 2), ...pool.sort((a, b) => score(a) - score(b)).slice(0, 4)].map((x) => ({ ...x, miss: miss(x) }));
 }
 export const cookNeeded = (s, date, t) => t.pack || S.cookingNeeded(ctx(), COOK[s].fresh ? L.addDays(date, -1) : date).has(S.cookSrc(s, date, t.id));

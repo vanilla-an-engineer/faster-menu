@@ -35,6 +35,7 @@ const I = {
   flame: '<path d="M12 3c1 3.500 5 5 5 10.500a5 5 0 0 1-10 0c0-2 1-3.200 1.500-4.200.8 1.200 1.500 1.700 2 1.700C11.500 8.500 11 5.500 12 3z"/>',
   snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>', pill: '<g transform="rotate(-45 12 12)"><rect x="3.500" y="8.500" width="17" height="7" rx="3.500"/><path d="M12 8.500v7"/></g>',
   steps: '<ellipse cx="8.200" cy="7.500" rx="2.600" ry="4"/><path d="M6.200 14h4a2 2 0 0 1-4 0z"/><ellipse cx="15.800" cy="11" rx="2.600" ry="4"/><path d="M13.800 17.500h4a2 2 0 0 1-4 0z"/>',
+  search: '<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>',
   bed: '<path d="M3 18V6.500M3 14.500h18V18M21 14.500V13a3 3 0 0 0-3-3h-7v4.500"/><circle cx="7" cy="11" r="1.600"/>',
   scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.800 10.300a6 6 0 0 1 8.400 0l-2.200 2.200h-4z"/>', tape: '<path d="M3 8.500h18v7H3zM7 8.500V12M11 8.500V11M15 8.500V12M18.500 8.500V11"/>',
   home: '<path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z"/>', eye: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.500"/>', eyeoff: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4.500 19.500l15-15"/>',
@@ -119,8 +120,8 @@ export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage 
 
 const dlg = $('#sheet');
 let submit = null;
-export function sheet(html, onSubmit) {
-  submit = onSubmit || null;
+export function sheet(html, onSubmit, cls = '') {
+  submit = onSubmit || null; dlg.className = cls;
   dlg.innerHTML = `<form method="dialog" class="sheet-in"><button type="button" class="ib close" data-a="close-sheet" aria-label="${tr('Close')}">${icon('x')}</button>${html}</form>`;
   breakWords(dlg);
   if (!dlg.open) dlg.showModal();

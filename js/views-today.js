@@ -21,7 +21,7 @@ function chores(date) {
   const d = L.dow(date), out = [], trip = TRIP[d]; if (!state.start || date < L.addDays(state.start, -1)) return out;
   if (trip) {
     const l = shopItems(trip, `${trip}:${date}`).filter((x) => !x.cov), left = l.filter((x) => !x.on);
-    if (l.length) out.push({ ic: 'shop', t: 'Shop', s: names(left.map((x) => x.name)), meta: left.length ? tr('{n} left', { n: left.length }) : '', n: l.length - left.length, m: l.length, href: `#/shop/${trip}`, done: !left.length });
+    if (l.length) out.push({ ic: 'shop', t: 'Shop', s: names([...new Set(left.map((x) => x.name))]), meta: left.length ? tr('{n} left', { n: left.length }) : '', n: l.length - left.length, m: l.length, href: `#/shop/${trip}`, done: !left.length });
   }
   for (const [k, c] of Object.entries(COOK)) if (c.day === d && !(c.fresh && date < state.start)) {
     const { n, total, open } = cookCount(k, date), dish = open.filter((x) => !x.pack);
@@ -50,7 +50,7 @@ function mealRow(d, i, date, eaten) {
   return `<div class="row meal ${eaten || x.skip ? 'on' : ''}"><button class="hit" data-a="meal" data-d="${d}" data-i="${i}" data-date="${date}">${pic(x.pic)}<span class="txt"><span class="t">${esc(tr(x.short))}</span><span class="s">${x.skip ? tr('Skipped') : `${x.det ? `${v.sure ? '' : `${tr('over')} `}${v.kcal} ${tr('kcal')} · ${esc(tr(x.det))}` : num2(v)}`}</span></span>${miss ? `<span class="src warn" role="img" aria-label="${tr('Something is not at home')}">${icon('shop')}</span>` : ''}</button>
     ${x.skip ? '' : `<button class="hitbox" role="checkbox" aria-checked="${!!eaten}" aria-label="${tr('{x} eaten', { x: tr(MEAL_SLOTS[i]) })}" data-a="eat" data-date="${date}" data-i="${i}"><span class="box">${tick}</span></button>`}</div>`;
 }
-const extraRow = (x, date) => `<div class="row meal on">${pic(picFor(x.name) || x.ing.map(picFor).find(Boolean) || '')}<span class="txt"><span class="t">${esc(tr(x.name))}</span><span class="s">${num2(valueOf(x))}</span></span>${ib('x', tr('Remove {x}', { x: esc(tr(x.name)) }), 'extra-del', `data-date="${date}" data-id="${x.id}"`)}</div>`;
+const extraRow = (x, date) => `<div class="row meal on">${pic(picFor(x.name) || x.ing.map(picFor).find(Boolean) || '')}<span class="txt"><span class="t">${esc(tr(x.name))}</span><span class="s">${x.amt ? `${esc(tr(x.amt))} · ` : ''}${num2(valueOf(x))}</span></span>${ib('x', tr('Remove {x}', { x: esc(tr(x.name)) }), 'extra-del', `data-date="${date}" data-id="${x.id}"`)}</div>`;
 const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString(locale())}</b> / ${max.toLocaleString(locale())} ${tr(unit)}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
 /** Food that goes off soon and is not on today's menu anyway. */
 function firstChips(now) {

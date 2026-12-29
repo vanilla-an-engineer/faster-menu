@@ -1,9 +1,12 @@
 // Which picture belongs to which food. Files: pics/s (small) and pics/l (big), same names.
 // Photos come from TheMealDB and TheCocktailDB, rice cakes and edamame from Wikimedia Commons (public domain),
-// the protein and creatine tubs were drawn for this app.
+// the sport and health products were drawn for this app.
+import { DB, PHOTOS } from './data-db.js';
+import { DISHES as MORE } from './data-dishes.js';
+import { W } from './words.js';
 
 // Whole dishes and close-ups fill the frame. Everything else is a cut-out on a plain tile.
-const PHOTO = new Set(['bananashake', 'beefchilli', 'berryshake', 'burger', 'cherryshake', 'chickenpotatoes', 'chickenrice', 'chickenwrap', 'chilliwrap', 'cocoashake', 'currydish', 'edamame', 'kebab', 'mangoshake', 'omelette', 'orangeshake', 'pancakes', 'pastadish', 'patties', 'porkapple', 'ricebowl', 'ricecake', 'roastpotatoes', 'soup', 'stirfry', 'tomatoeggs', 'wedges']);
+const PHOTO = new Set([...PHOTOS, 'bananashake', 'beefchilli', 'berryshake', 'burger', 'cherryshake', 'chickenpotatoes', 'chickenrice', 'chickenwrap', 'chilliwrap', 'cocoashake', 'currydish', 'edamame', 'kebab', 'mangoshake', 'omelette', 'orangeshake', 'pancakes', 'pastadish', 'patties', 'porkapple', 'ricebowl', 'ricecake', 'roastpotatoes', 'soup', 'stirfry', 'tomatoeggs', 'wedges']);
 export const isPhoto = (k) => PHOTO.has(k);
 
 /** One picture for each meal in the menu: [day][meal]. */
@@ -59,14 +62,30 @@ const FOODS_MORE = [
   [/(essig|gewürz)gurke|saure gurken?|(марин|сол[её]н)\S* огур|корнишон/, 'pickles'], [/gurke|огур/, 'cucumber'], [/salat|салат/, 'salad'], [/brokkoli|брокколи/, 'broccoli'], [/pfeffer| пер[еёц]/, 'pepper'], [/banane|банан/, 'banana'], [/ birne|груш/, 'pear'], [/orange|apfelsine|апельсин/, 'orange'], [/манго/, 'mango'], [/kirsch|вишн|черешн/, 'cherries'], [/beere|ягод|малин|клубник|черник|голубик/, 'berries'], [/эдамам/, 'edamame'], [/linse|чечевиц/, 'lentils'], [/bohne|фасол/, 'beans'],
   [/(mie|asia|reis|glas) ?nudel|ramen|лапш/, 'noodles'], [/кваш\S* капуст/, 'sauerkraut'], [/kakao|какао/, 'cocoa'], [/nudel|spaghetti| паст|спагетти|макарон/, 'pasta'], [/hafer|овсян|геркулес/, 'oats'], [/reis | рис/, 'rice'], [/öl |^(?!.*сливоч).* масл/, 'oil'], [/паприк/, 'paprika'], [/kreuzkümmel|кумин| зир[аы] /, 'cumin'], [/карри|curry/, 'curry'], [/чили/, 'chilli'], [/ salz | сол[ьи] /, 'salt'],
 ];
+/* ---------- names of the food database, in all three languages ---------- */
+const AMOUNT = /^(?:(?:half|an?|halbe[rs]?|половина|пол)\s+)*(?:[\d½¼¾][\d½¼¾.,–\-x× ]*)?(?:(?:kg|g|ml|cl|dl|l|litres?|liters?|liter|tsp|tbsp|tl|el|scoops?|slices?|scheiben?|cans?|tins?|dosen?|bags?|packs?|packung(?:en)?|packets?|jars?|glas|bottles?|flaschen?|pots?|becher|tubs?|tablets?|tabletten?|stück|кг|гр?|мл|л|шт\.?|банк[аиу]|банок|пач(?:ка|ки|ек|ку)|упаков(?:ка|ки|ок|ку)|ломтик(?:а|ов)?)\s+)?(?:of\s+)?/;
+const core = (text) => String(text).toLowerCase().replace(/ё/g, 'е').replace(/\([^)]*\)/g, ' ').replace(/,\s*[\d½¼¾].*$/, '').trim().replace(AMOUNT, '').replace(/\s+/g, ' ').trim();
+let names = null;
+function known(text) {
+  if (!names) {
+    names = { food: new Map(), dish: new Map() };
+    const put = (m, name, v) => { for (const x of [name, ...(W[name] || [])]) { const c = core(x); if (!m.has(c)) m.set(c, v); } const c = core(name); for (const one of [c.replace(/ies$/, 'y'), c.replace(/(ch|sh|to)es$/, '$1'), c.replace(/s$/, '')]) if (!m.has(one)) m.set(one, v); };
+    for (const [k, x] of Object.entries(DB)) put(names.food, x[0], k);
+    for (const x of MORE) put(names.dish, x.name, x.pic);
+  }
+  const c = core(text); return { food: names.food.get(c) || '', dish: names.dish.get(c) || '' };
+}
+const picOf = (k) => DB[k]?.[12] || k;
 const spaced = (s) => ` ${s.replace(/[^\p{L}\d]+/gu, ' ').trim()} `;
 const first = (rules, s) => rules.find(([re]) => re.test(s))?.[1] || '';
 /** Picture for any food or dish written in words, or '' when there is none. */
-export const picFor = (text) => { const s = String(text).toLowerCase(), t = spaced(s); return first(DISHES_FIRST, t) || first(DISHES, s) || first(DISHES_MORE, t) || foodKey(s); };
+export const picFor = (text) => { const x = known(text); if (x.food || x.dish) return x.food ? picOf(x.food) : x.dish; const s = String(text).toLowerCase(), t = spaced(s); return first(DISHES_FIRST, t) || first(DISHES, s) || first(DISHES_MORE, t) || foodKey(s); };
 /** The plain food a line is about, never a dish. */
-export const foodKey = (text) => { const s = String(text).toLowerCase(), t = spaced(s); return first(FOODS_FIRST, t) || first(FOODS, s) || first(FOODS_MORE, t); };
+export const foodKey = (text) => { const x = known(text).food; if (x) return x; const s = String(text).toLowerCase(), t = spaced(s); return first(FOODS_FIRST, t) || first(FOODS, s) || first(FOODS_MORE, t); };
 /** "Salt, pepper" is two foods, "150 g pork tenderloin, thawed" is one. */
 export const splitFoods = (list) => list.flatMap((x) => { const p = String(x).split(/,\s*/); return p.length > 1 && p.every(picFor) ? p.map((y) => y[0].toUpperCase() + y.slice(1)) : [x]; });
 
+/** Pictures of the plan and its swaps: the big ones are kept offline from the start. */
+export const CORE = [...new Set([...MEAL_PICS.flat(), ...Object.values(TASK_PICS), ...DISHES.map((x) => x[1]), ...FOODS.map((x) => x[1])])].sort();
 /** Every picture file, for the offline copy and the tests. */
-export const NAMES = [...new Set([...MEAL_PICS.flat(), ...Object.values(TASK_PICS), ...DISHES.map((x) => x[1]), ...FOODS.map((x) => x[1])])].sort();
+export const NAMES = [...new Set([...CORE, ...Object.keys(DB).map(picOf), ...MORE.map((x) => x.pic)])].sort();

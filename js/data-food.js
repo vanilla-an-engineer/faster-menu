@@ -141,7 +141,7 @@ export const PORTIONS = {
 };
 
 /* ---------- shopping ---------- */
-export const SECTIONS = ['Fruit and veg', 'Meat', 'Dairy and eggs', 'Bread', 'Frozen', 'Cans and dry goods', 'Other'];
+export const SECTIONS = ['Fruit and veg', 'Meat', 'Dairy and eggs', 'Bread', 'Frozen', 'Cans and dry goods', 'Drinks', 'Snacks', 'Sport and health', 'Other'];
 const i = (id, sec, name, qty, use) => ({ id, sec: SECTIONS[sec], name, qty, use });
 
 export const TRIPS = {

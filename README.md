@@ -12,9 +12,11 @@ The app speaks English, German and Russian; the flag in the header switches. Eve
 
 The title and controls of a page stay in place and only the list below them scrolls (`pinned()` in `js/app.js`). Today, Menu, Cook, Gym and the week are meant to fit on one screen. The Today page (`js/views-today.js`) lists what is still to do; a new daily number, such as more sleep details, is one more entry in its `TRACK` list.
 
+The food database is `js/data-db.js` (foods with their section, unit, pack and nutrition; the foods of the plan stand in `js/stock.js`) and `js/data-dishes.js` (dishes with ingredients and steps, and food from outside with estimated numbers). Fish and mushrooms are left out on purpose. `js/search.js` finds foods and dishes while you type, in all three languages and with small typing mistakes, and `js/picker.js` is the sheet for it that every "add" button opens. Typing in food or exercises the app does not know is an advanced setting, off by default (`state.own`). To add a food: one line in `DB`, a picture in `pics/s` (168 px) and `pics/l` (640 px), its name in `js/words.js` and in `NAMES` in `sw.js`; `db.test.js` checks the rest.
+
 `js/meals.js` decides what you eat on a day (plan, edits, swaps, extra food). `js/nutrition.js` estimates calories and protein from standard food tables, and `js/data-swaps.js` holds the meals you can swap in.
 
-Food photos come from [TheMealDB](https://www.themealdb.com) and [TheCocktailDB](https://www.thecocktaildb.com). Rice cakes and edamame are public domain photos from Wikimedia Commons. The protein and creatine tubs were drawn for this app. `js/pics.js` decides which picture belongs to which food.
+Food photos come from [TheMealDB](https://www.themealdb.com) and [TheCocktailDB](https://www.thecocktaildb.com). The rest are public domain (CC0) photos from [Wikimedia Commons](https://commons.wikimedia.org), and the sport and health products were drawn for this app. `js/pics.js` decides which picture belongs to which food. All small pictures and the large ones of the plan are kept offline from the start, the other large ones once they were opened. After changing a picture raise `P` in `sw.js`.
 
 Gym programs follow [weighttraining.guide](https://weighttraining.guide/training-programs/). The notes and movements were made for this app.
 

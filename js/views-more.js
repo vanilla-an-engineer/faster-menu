@@ -1,6 +1,6 @@
 import { state, exportAll, importAll } from './store.js';
 import * as L from './logic.js';
-import { blankHome, fmt, food } from './stock.js';
+import { adopt, blankHome, fmt, food } from './stock.js';
 import { eatenOn, goal } from './meals.js';
 import { picFor } from './pics.js';
 import { getProgram } from './views-gym.js';
@@ -65,12 +65,14 @@ export function viewSettings() {
       <div class="row"><button class="hit" data-a="backup">${row('save', 'Save backup', state.lastBackup ? tr('Last: {d}', { d: day(state.lastBackup) }) : 'Never saved')}</button></div>
       <div class="row"><label class="hit filebtn">${row('load', 'Load backup')}<input type="file" accept=".json,application/json" data-c="restore" aria-label="${tr('Load a backup')}"></label></div>
       <p class="note under">${tr('Your data is only on this phone.')}</p></section>
+    <section class="list"><h2>${tr('Advanced')}</h2><div class="row"><label class="hit">${row('edit', 'Own food and exercises', 'Type in things the app does not know')}<input type="checkbox" role="switch" class="switch" data-c="own" ${state.own ? 'checked' : ''}></label></div></section>
     <section class="list"><h2>${tr('App')}</h2>${versionRow()}</section>
     <section class="list"><h2>${tr('Plan')}</h2><div class="row"><label class="hit" for="startdate">${row('today', 'First Monday')}</label></div><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"><button class="btn small" data-a="set-start">${tr('Save')}</button></div>
       <div class="row"><button class="hit" data-a="reset-food">${row('loop', 'Restore original menu', 'Removes your edits to meals, lists, cooking')}</button></div>
       <div class="row"><button class="hit" data-a="empty-home">${row('home', 'Empty home stock', 'Sets every food at home to zero')}</button></div></section>
-    <footer>${logo}<p>${tr('Food photos:')} <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>, <a href="https://www.thecocktaildb.com" target="_blank" rel="noopener">TheCocktailDB</a><br>${tr('Gym programs:')} <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>${tr('Muscle shapes adapted from BodyParts3D, © The Database Center for Life Science, licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC Attribution 4.0 International</a>. ${tr('Body:')} <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a><br>${tr('Not medical advice')}</p></footer>`;
+    <footer>${logo}<p>${tr('Food photos:')} <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a>, <a href="https://www.thecocktaildb.com" target="_blank" rel="noopener">TheCocktailDB</a>, <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a><br>${tr('Gym programs:')} <a href="https://weighttraining.guide/training-programs/" target="_blank" rel="noopener">weighttraining.guide</a><br>${tr('Muscle shapes adapted from BodyParts3D, © The Database Center for Life Science, licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC Attribution 4.0 International</a>. ${tr('Body:')} <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a><br>${tr('Not medical advice')}</p></footer>`;
 }
+changes.own = (el) => { state.own = el.checked; commit(); };
 actions['reset-food'] = () => confirmSheet('Restore original?', 'Your edits and swaps of meals, lists and cooking are removed.', 'Restore', () => { state.mealEdits = {}; state.weekly = {}; state.swap = {}; state.cook.edits = {}; Object.assign(state.shop, { edits: {}, removed: {}, custom: [] }); });
 actions['empty-home'] = () => confirmSheet('Empty home stock?', 'Every amount goes to zero, and this week’s lists start unticked.', 'Empty', () => { state.home = blankHome(); });
 actions.backup = async () => {
@@ -83,5 +85,5 @@ actions.backup = async () => {
 };
 changes.restore = async (el) => {
   const f = el.files[0]; if (!f) return; const text = await f.text(); el.value = '';
-  confirmSheet('Load backup?', tr('Replaces everything with {x}.', { x: esc(f.name) }), 'Replace', async () => { try { await importAll(text); toast('Loaded'); } catch { toast('Not a backup file'); } });
+  confirmSheet('Load backup?', tr('Replaces everything with {x}.', { x: esc(f.name) }), 'Replace', async () => { try { await importAll(text); adopt(state); toast('Loaded'); } catch { toast('Not a backup file'); } });
 };

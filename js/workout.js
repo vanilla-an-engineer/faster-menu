@@ -6,7 +6,7 @@ import { EXERCISES, GROUPS, LOWER } from './data-gym.js';
 import { hasFigure } from './figures.js';
 import { actions, changes, commit, confirmSheet, dropTimer, esc, field, fmtDay, head, ib, icon, kg, num, onTick, pic, ring, sheet, startTimer, tick, tile, toast, today, uid } from './ui.js';
 import { dec, locale, tr, upper } from './lang.js';
-import { advance, gear, getEx, getProgram, photoSlot, setsText, thumb } from './views-gym.js';
+import { advance, gear, getEx, getProgram, photoSlot, pickEx, setsText, thumb } from './views-gym.js';
 
 const g = () => state.gym, act = () => state.gym.active;
 export const historyOf = (ex, log = state.gym.log) => log.flatMap((x) => x.items.filter((i) => i.ex === ex && i.sets.some((s) => s.done)).map((i) => ({ ...i, date: x.date }))).reverse();
@@ -161,10 +161,7 @@ actions['run-list'] = () => {
     <div class="btns"><button type="button" class="btn ghost" data-a="run-add">${icon('plus')} ${tr('Exercise')}</button><button type="button" class="btn ghost" data-a="run-warm5">${icon('clock')} ${tr('Warm-up 5 min')}</button></div><button type="button" class="btn text danger" data-a="run-cancel">${tr('Cancel workout')}</button>`);
 };
 actions['run-warm5'] = () => { act().rated = null; startTimer('Warm-up', 300, 'rest'); actions['close-sheet'](); commit(); };
-actions['run-add'] = (d) => {
-  const list = [...Object.keys(state.ex.custom), ...Object.keys(EXERCISES)].map(getEx), cur = d.g || GROUPS[0];
-  sheet(`<h2>${tr('Add exercise')}</h2><nav class="chips">${GROUPS.map((x) => `<button type="button" class="pill" aria-pressed="${x === cur}" data-a="run-add" data-g="${x}">${upper(tr(x))}</button>`).join('')}</nav>${list.filter((x) => x.group === cur).map((x) => pickRow(x, 'run-add-it')).join('')}`);
-};
+actions['run-add'] = () => pickEx({ title: tr('Add exercise'), done: (x) => actions['run-add-it']({ x }) });
 actions['run-add-it'] = (d) => { const a = act(), plank = PLANK.test(getEx(d.x).name), like = a.items.find((i) => !isTime(i)); a.items.push(makeItem(d.x, plank ? '45–60s' : like?.target || '9–11', like?.sets.length || 3)); go(a.items.length - 1); actions['close-sheet'](); commit(); };
 actions['run-more'] = () => {
   const { it, s, e } = here(), bar = T.barOf(e.equip), w = it.sets[0].kg || s.kg, warm = w ? T.warmups(w, barFor(it.ex), stepOf(it.ex)) : [];

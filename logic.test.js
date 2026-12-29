@@ -85,7 +85,7 @@ test('amounts are read and written the way people write them', () => {
   assert.deepEqual(units('1–2 raw carrots'), ['carrot', 2]);
   assert.deepEqual(units('Handful of berries'), ['berries', 80]);
   assert.deepEqual(units('200 g salmon'), ['n:salmon:g', 200]);
-  assert.deepEqual([S.keyOf('2 avocados'), S.keyOf('Half an avocado'), S.keyOf('Water')], ['n:avocado', 'n:avocado', '']);
+  assert.deepEqual([S.keyOf('2 avocados'), S.keyOf('Half an avocado'), S.keyOf('Water')], ['avocado', 'avocado', '']);
   assert.deepEqual([S.fmt('rice', 1250), S.fmt('egg', 2.5), S.fmt('rye', 1), S.shopFmt('rye', 24), S.shopFmt('berries', 300)], ['1.25 kg', '2½', '1 slice', '2 loaves', '1 bag']);
 });
 test('an empty house: the first list has everything the week needs', () => {
@@ -156,7 +156,7 @@ test('calories and protein add up to about what the plan says', () => {
     assert.ok(v.every((x) => x.sure)); assert.ok(Math.abs(kcal - GOAL.kcal) < 150, `${kcal} kcal`); assert.ok(protein >= GOAL.protein, `${protein} g`);
   }
   assert.equal(nutrition(['200 g salmon']).sure, false);
-  assert.deepEqual(nutrition(['2 eggs', 'Salt']), { kcal: 150, protein: 13, sure: true });
+  assert.deepEqual(nutrition(['2 eggs', 'Salt']), { kcal: 150, protein: 13, carbs: 1, fat: 10, sure: true });
 });
 test('every step has a short text and details that fit the screen', () => {
   const all = [...MENU.flat().flatMap((m) => m.steps), ...Object.values(COOK).flatMap((c) => c.tasks.flatMap((t) => t.steps.map((s) => `${s.text} | ${s.more || ''}`)))];

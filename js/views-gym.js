@@ -6,7 +6,8 @@ import { DAYS } from './data-food.js';
 import * as T from './training.js';
 import { back, dayTop, dec, lang, locale, tr, upper } from './lang.js';
 import { historyOf, twoOf, viewLog, viewRun } from './workout.js';
-import { actions, area, bar, changes, cog, commit, confirmSheet, esc, field, fmtDay, head, ib, icon, kg, linkRow, num, ring, seg, select, sheet, tile, today, toast, uid } from './ui.js';
+import { fold } from './search.js';
+import { $, actions, area, bar, breakWords, changes, inputs, cog, commit, confirmSheet, esc, field, fmtDay, head, ib, icon, kg, linkRow, num, ring, seg, select, sheet, tile, today, toast, uid } from './ui.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const cap = upper;
@@ -156,16 +157,36 @@ function viewEdit(id, wi) {
       <button class="ib" data-a="it-move" data-by="-1" ${k} ${i ? '' : 'disabled'} aria-label="${tr('Move up')}">${icon('up')}</button><button class="ib" data-a="it-move" data-by="1" ${k} ${i < w.items.length - 1 ? '' : 'disabled'} aria-label="${tr('Move down')}">${icon('down')}</button></div>`; }).join('')}</section>
     ${w.items.length ? '' : `<button class="btn ghost wide" data-a="it-add" data-p="${p.id}" data-w="${wi}">${icon('plus')} ${tr('Add exercise')}</button>`}`;
 }
-const exSelect = (cur) => `<label class="fld"><span>${tr('Exercise')}</span><select name="ex">${GROUPS.map((g) => { const l = allEx().filter((e) => e.group === g); return l.length ? `<optgroup label="${cap(tr(g))}">${l.map((e) => `<option value="${esc(e.id)}" ${e.id === cur ? 'selected' : ''}>${esc(tr(e.name))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>`;
+/* choosing an exercise: search by name or muscle, tap a picture */
+let X = null; // { title, done(id), q, g }
+export function pickEx(opts) { X = { q: '', g: '', ...opts }; exList2(); }
+const exRows = () => find2().map((e) => `<div class="row"><button type="button" class="hit" data-a="exp-it" data-x="${esc(e.id)}">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${esc([cap(tr(e.group)), gear(e.equip)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('') || `<p class="note">${tr('Nothing found')}</p>`;
+const find2 = () => { const w = fold(X.q).split(' ').filter(Boolean); return allEx().filter((e) => (!X.g || e.group === X.g) && w.every((t) => about(e).includes(t))).sort((a, b) => start(b, w) - start(a, w)); };
+const about = (e) => ` ${fold(`${tr(e.name)} ${e.name} ${e.equip} ${gear(e.equip)} ${tr(e.group)} ${e.group}`)}`, start = (e, w) => w.filter((t) => about(e).includes(` ${t}`)).length; // words that begin like this come first
+function exList2() {
+  sheet(`<div class="find"><h2>${X.title}</h2><input class="search" type="search" data-l="exp-q" placeholder="${tr('Search exercises')}" aria-label="${tr('Search exercises')}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><nav class="chips">${GROUPS.map((g) => `<button type="button" class="pill" aria-pressed="${X.g === g}" data-a="exp-g" data-g="${g}">${cap(tr(g))}</button>`).join('')}</nav></div><div class="picks">${exRows()}</div>`, () => { document.activeElement?.blur(); return false; }, 'tall');
+  fillPhotos($('#sheet'));
+}
+const exAgain = () => { const p = $('#sheet .picks'); p.innerHTML = exRows(); breakWords(p); fillPhotos(p); p.scrollTop = 0; };
+inputs['exp-q'] = (el) => { X.q = el.value; exAgain(); };
+actions['exp-g'] = (d, el) => { X.g = X.g === d.g ? '' : d.g; for (const b of el.parentElement.children) b.setAttribute('aria-pressed', b.dataset.g === X.g); exAgain(); };
+actions['exp-it'] = (d) => X.done(d.x);
 const repsHint = '9–11, or 45–60s for time. 9–11 / 6–8 alternates by week.';
-const itForm = (it) => `${exSelect(it.ex)}${field('Sets', 'sets', it.sets, 'inputmode="numeric" required')}<label class="fld"><span>${tr('Reps')}</span><input name="reps" value="${esc(it.reps.join(' / '))}" required><small>${tr(repsHint)}</small></label><label class="chk"><input type="checkbox" name="ss" ${it.ss ? 'checked' : ''}> ${tr('Superset with next')}</label>`;
+const exRow = (id) => { const e = getEx(id); return `<input type="hidden" name="ex" value="${esc(id)}"><div class="row"><button type="button" class="hit" data-a="it-ex">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${esc(cap(tr(e.group)))}</span></span>${icon('loop')}</button></div>`; };
+const itForm = (it) => `${exRow(it.ex)}${field('Sets', 'sets', it.sets, 'inputmode="numeric" required')}<label class="fld"><span>${tr('Reps')}</span><input name="reps" value="${esc(it.reps.join(' / '))}" required><small>${tr(repsHint)}</small></label><label class="chk"><input type="checkbox" name="ss" ${it.ss ? 'checked' : ''}> ${tr('Superset with next')}</label>`;
 const readIt = (f) => {
   const sets = Math.round(num(f.sets) || 0), reps = f.reps.split('/').map((r) => r.trim().replace(/\s*[-–]\s*/, '–')).filter(Boolean);
   if (sets < 1 || sets > 10 || !reps.length || !reps.every((r) => L.repRange(r))) { toast('Reps like 9–11 or 45–60s'); return null; }
   return { ex: f.ex, sets, reps, ss: !!f.ss };
 };
-actions['it-add'] = (d) => sheet(`<h2>${tr('Add exercise')}</h2>${itForm({ ex: 'squat-db', sets: 3, reps: ['9–11'] })}<button class="btn">${tr('Add')}</button>`, (f) => { const it = readIt(f); if (!it) return false; editable(d.p).workouts[d.w].items.push(it); });
-actions['it-edit'] = (d) => sheet(`<h2>${tr('Edit exercise')}</h2>${itForm(getProgram(d.p).workouts[d.w].items[d.i])}<button class="btn">${tr('Save')}</button><button type="button" class="btn text danger" data-a="it-del" data-p="${d.p}" data-w="${d.w}" data-i="${d.i}">${tr('Remove')}</button>`, (f) => { const it = readIt(f); if (!it) return false; editable(d.p).workouts[d.w].items[d.i] = it; });
+/** Another exercise in the open form, the sets and reps stay as typed. */
+actions['it-ex'] = (d, el) => { const f = Object.fromEntries(new FormData(el.form)), open = itOpen; pickEx({ title: tr('Exercise'), done: (id) => { open({ ex: id, sets: f.sets, reps: f.reps.split('/').map((x) => x.trim()), ss: !!f.ss }); } }); };
+let itOpen = null;
+actions['it-add'] = (d) => {
+  const open = (it) => { itOpen = open; sheet(`<h2>${tr('Add exercise')}</h2>${itForm(it)}<button class="btn">${tr('Add')}</button>`, (f) => { const got = readIt(f); if (!got) return false; editable(d.p).workouts[d.w].items.push(got); }); fillPhotos($('#sheet')); };
+  pickEx({ title: tr('Add exercise'), done: (id) => open({ ex: id, sets: 3, reps: [/plank/i.test(getEx(id).name) ? '45–60s' : '9–11'] }) });
+};
+actions['it-edit'] = (d) => { const open = (now) => { itOpen = open; sheet(`<h2>${tr('Edit exercise')}</h2>${itForm(now)}<button class="btn">${tr('Save')}</button><button type="button" class="btn text danger" data-a="it-del" data-p="${d.p}" data-w="${d.w}" data-i="${d.i}">${tr('Remove')}</button>`, (f) => { const it = readIt(f); if (!it) return false; editable(d.p).workouts[d.w].items[d.i] = it; }); fillPhotos($('#sheet')); }; open(getProgram(d.p).workouts[d.w].items[d.i]); };
 actions['it-del'] = (d) => { editable(d.p).workouts[d.w].items.splice(+d.i, 1); actions['close-sheet'](); commit(); };
 actions['it-move'] = (d) => { const l = editable(d.p).workouts[d.w].items, i = +d.i, j = i + +d.by; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; commit(); };
 changes['w-name'] = (el) => { if (el.value.trim()) editable(el.dataset.p).workouts[el.dataset.w].focus = back(el.value.trim()); commit(); };
@@ -174,7 +195,7 @@ changes['w-name'] = (el) => { if (el.value.trim()) editable(el.dataset.p).workou
 const lib = { q: '', g: '' };
 function viewLibrary() {
   const l = allEx().filter((e) => (!lib.g || e.group === lib.g) && (!lib.q || `${e.name} ${e.equip} ${tr(e.name)} ${gear(e.equip)}`.toLowerCase().includes(lib.q.toLowerCase())));
-  return head('Exercises', { back: '#/gym', right: ib('plus', 'Add exercise', 'ex-add') }) + `<input class="search" type="search" data-c="lib-q" placeholder="${tr('Search')}" aria-label="${tr('Search exercises')}" value="${esc(lib.q)}">
+  return head('Exercises', { back: '#/gym', right: state.own ? ib('plus', 'Add exercise', 'ex-add') : '' }) + `<input class="search" type="search" data-c="lib-q" placeholder="${tr('Search')}" aria-label="${tr('Search exercises')}" value="${esc(lib.q)}">
     <nav class="chips"><button class="pill" aria-pressed="${!lib.g}" data-a="lib-g" data-g="">${tr('All')}</button>${GROUPS.map((g) => `<button class="pill" aria-pressed="${lib.g === g}" data-a="lib-g" data-g="${g}">${cap(tr(g))}</button>`).join('')}</nav>
     <section class="list">${l.map((e) => `<a class="row link ex" href="#/gym/x/${encodeURIComponent(e.id)}">${thumb(e)}<span class="t">${esc(tr(e.name))}</span></a>`).join('') || `<p class="note">${tr('Nothing found')}</p>`}</section>`;
 }
@@ -184,7 +205,7 @@ function viewExercise(id) {
   const e = getEx(id); if (e.gone) return head('Removed', { back: '#/gym/exercises' });
   const hist = historyOf(id), last = hist.slice(0, 5), has = state.ex.photos[id], top = T.best(hist), pts = hist.map((h) => ({ date: h.date, v: Math.max(...h.sets.filter((s) => s.done).map((s) => T.e1rm(s.kg, s.reps))) })).filter((x) => x.v > 0).reverse();
   const site = e.link.includes('youtube.com') ? 'Video' : 'Photos';
-  return head(esc(tr(e.name)), { back: 'history', right: ib('edit', 'Edit exercise', 'ex-edit', `data-id="${esc(id)}"`) }) +
+  return head(esc(tr(e.name)), { back: 'history', right: state.own ? ib('edit', 'Edit exercise', 'ex-edit', `data-id="${esc(id)}"`) : '' }) +
     (has ? `<figure class="pic">${photoSlot(id)}</figure>` : '') + (hasFigure(e.fig) ? `<figure class="pic"><gym-move play fig="${e.fig}" group="${e.group}" role="img" aria-label="${esc(tr(e.name))}"></gym-move></figure>` : '') +
     `<p class="chipsline"><span>${cap(tr(e.group))}</span>${e.equip ? gear(e.equip).split(',').map((x) => `<span>${esc(cap(x.trim()))}</span>`).join('') : ''}</p>${e.how ? `<p class="how">${esc(tr(e.how))}</p>` : ''}
     <div class="btns two">${/^https?:\/\//.test(e.link) ? `<a class="btn ghost" href="${esc(e.link)}" target="_blank" rel="noopener">${icon('out')} ${tr(site)}</a>` : ''}<label class="btn ghost filebtn">${icon('camera')} ${tr(has ? 'Change' : 'Add photo')}<input type="file" accept="image/*" data-c="photo" data-id="${esc(id)}" aria-label="${tr('Add my own photo')}"></label></div>

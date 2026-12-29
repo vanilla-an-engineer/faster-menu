@@ -1,4 +1,5 @@
 // Calories and protein, estimated from standard food tables for raw or dry food. No DOM, so it can be tested.
+import { DB } from './data-db.js';
 import { food, lineUse } from './stock.js';
 
 export const GOAL = { kcal: 1950, more: 2200, protein: 165 };
@@ -12,6 +13,19 @@ const N = {
   noodles: per100(350, 12), pickles: per100(12, 0.4), sauerkraut: per100(19, 0.9), cocoa: per100(300, 20), rice: per100(355, 7), pasta: per100(355, 12.5), oats: per100(372, 13), oil: [8.2, 0], soysauce: [0.6, 0.08],
   protein: [115, 23], creatine: [0, 0],
 };
+// carbs and fat per 100 g or ml of the foods above
+const CF = {
+  potato: [17, 0.1], carrot: [8, 0.2], onion: [8, 0.1], garlic: [28, 0.5], cucumber: [2, 0.2], tomato: [3, 0.2], salad: [2, 0.2], broccoli: [4, 0.4], peppers: [5, 0.3], banana: [20, 0.3], pear: [13, 0.1], orange: [9, 0.1], breast: [0, 2.5], thigh: [0, 4.5], beefmince: [0, 5], turkeymince: [0, 5], beef: [0, 4], porkten: [0, 3.5], turkey: [1, 2], ham: [1, 3.3],
+  egg: [0.5, 9.5], soymilk: [0.3, 1.8], skyr: [4, 0.2], cottage: [3, 3.5], yoghurt: [5, 3.5], rye: [42, 1.3], wrap: [50, 7], pita: [55, 1.2], ricecake: [80, 3], berries: [8, 0.4], mango: [14, 0.4], cherries: [12, 0.3], edamame: [7, 5], cantomato: [4, 0.2], beans: [10, 0.3], lentils: [50, 1.5], stock: [0.3, 0.1], coconut: [1.5, 6.8],
+  noodles: [70, 2], pickles: [1.5, 0.1], sauerkraut: [1, 0.1], cocoa: [10, 11], rice: [79, 0.8], pasta: [72, 1.5], oats: [59, 7], oil: [0, 91.6], soysauce: [6, 0], protein: [8, 5], creatine: [0, 0],
+};
+/** { kcal, protein, carbs, fat } in n units of a food as js/stock.js counts it, or null when it is not in a table. */
+export function macros(k, n = 1) {
+  const { unit, each } = food(k), g = (unit === 'g' || unit === 'ml' ? n : n * each) / 100, x = DB[k];
+  if (unit === 'has') return { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  if (x) return { kcal: x[8] * g, protein: x[9] * g, carbs: x[10] * g, fat: x[11] * g };
+  return N[k] ? { kcal: N[k][0] * n, protein: N[k][1] * n, carbs: CF[k][0] * g, fat: CF[k][1] * g } : null;
+}
 // what is inside the boxes, as raw food
 const RAW = {
   'Half of the baked chicken breast (200 g raw)': { breast: 200 }, 'Rest of the baked chicken breast (200 g raw)': { breast: 200 }, '70% of the cooked rice (70 g dry)': { rice: 70 }, 'Rest of the cooked rice (30 g dry)': { rice: 30 }, '2 boiled eggs': { egg: 2 },
@@ -27,11 +41,11 @@ export const BOX = {
 };
 /** Nutrition of ingredient lines. `sure` is false when a food is not in the table. */
 export function nutrition(lines) {
-  const o = { kcal: 0, protein: 0, sure: true };
+  const o = { kcal: 0, protein: 0, carbs: 0, fat: 0, sure: true };
   for (const line of lines || []) for (const [k, n] of Object.entries(RAW[line] || lineUse(line))) {
     if (food(k).unit === 'has') continue;
-    if (!N[k]) { o.sure = false; continue; }
-    o.kcal += N[k][0] * n; o.protein += N[k][1] * n;
+    const m = macros(k, n); if (!m) { o.sure = false; continue; }
+    for (const x of ['kcal', 'protein', 'carbs', 'fat']) o[x] += m[x];
   }
-  return { kcal: Math.round(o.kcal), protein: Math.round(o.protein), sure: o.sure };
+  return { kcal: Math.round(o.kcal), protein: Math.round(o.protein), carbs: Math.round(o.carbs), fat: Math.round(o.fat), sure: o.sure };
 }
