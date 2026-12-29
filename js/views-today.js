@@ -1,4 +1,4 @@
-// The Today page: the day ring and the week strip fill up with every step, then the daily numbers, then only what is still to do.
+// The Today page: the border of the day in the week strip fills up with every step, then the daily numbers, then only what is still to do.
 import { state } from './store.js';
 import * as L from './logic.js';
 import * as S from './stock.js';
@@ -80,7 +80,7 @@ const TRACK = [
 const valOf = (x, date) => (x.get ? x.get(date) : state.habits[date]?.[x.k]);
 const filled = (x, date) => (x.check ? !!valOf(x, date) : (valOf(x, date) ?? null) !== null);
 const tracked = (date) => TRACK.filter((x) => !x.plan || L.planWeek(state.start, date) > 0);
-/** The numbers that count for the day ring. Weight only on the days it is due. */
+/** The numbers that count for the day. Weight only on the days it is due. */
 const counted = (date) => tracked(date).filter((x) => !x.rare || filled(x, date) || (date === today() && x.due(date)));
 const trackRow = (date) => `<section class="track" aria-label="${tr('Daily numbers')}">${tracked(date).map((x) => {
   const v = valOf(x, date), on = filled(x, date), p = on ? Math.min(1, x.part ? x.part(v) : 1) : 0, due = !on && (!x.due || x.due(date)), C = 157.1;
@@ -98,30 +98,30 @@ actions.track = (d) => {
 };
 const lastWeight = (date) => state.weigh[Object.keys(state.weigh).filter((d) => d < date).sort().at(-1)] ?? '';
 
-/* ---------- the day ring: one piece per thing done ---------- */
+/* ---------- how far a day is, shown by its border in the week strip ---------- */
 /** How far a day is: { n, m }. Planned sport, meals, numbers and what you finished that day; skipped meals do not count. */
 function score(date, tasks) {
   const eat = L.planWeek(state.start, date) > 0 ? MEAL_SLOTS.map((_, i) => i).filter((i) => !meal(L.dow(date), i, date).skip) : [], num = counted(date), t = tasks.filter((x) => x.done || date >= today());
   return { n: t.filter((x) => x.done).length + eat.filter((i) => state.meals[date]?.[i]).length + num.filter((x) => filled(x, date)).length, m: t.length + eat.length + num.length };
 }
-const dayRing = (date, { n, m }) => `<span class="dring ${n >= m ? 'full' : ''}" role="img" aria-label="${tr('{n} of {m} done', { n, m })}" data-date="${date}" data-n="${n}" data-m="${m}"><svg viewBox="0 0 56 56" aria-hidden="true">${Array.from({ length: m }, (_, i) => `<circle class="${i < n ? 'v' : ''}" cx="28" cy="28" r="24" pathLength="${m}" stroke-dasharray="${m > 1 ? 0.8 : 1} ${m}" stroke-dashoffset="${-i - (m > 1 ? 0.1 : 0)}"/>`).join('')}</svg><span style="--p:${m ? Math.round((100 * n) / m) : 0}%">${icon(n >= m ? 'check' : 'flame')}</span></span>`;
+const share = ({ n, m }) => (m ? Math.min(100, (100 * n) / m) : 0), dash = (p) => `${p.toFixed(1)} ${(100 - p).toFixed(1)}`;
 /** The border of a day: a line that starts at the top in the middle and goes round as the day fills up. */
-const edgeLine = ({ n, m }) => { const p = m ? Math.min(100, (100 * n) / m) : 0, r = 'width="100%" height="100%" rx="12"'; return `<svg aria-hidden="true"><rect ${r}/>${p ? `<rect class="v" ${r} pathLength="100" stroke-dasharray="${p.toFixed(1)} ${(100 - p).toFixed(1)}" stroke-dashoffset="-4"/>` : ''}</svg>`; };
-const dayStrip = (cells) => `<nav class="strip days">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}${c.s ? `, ${tr('{n} of {m} done', c.s)}` : ''}" class="${c.now ? 'now' : ''} ${c.s && c.s.n >= c.s.m ? 'full' : ''}" ${c.on ? 'aria-current="page"' : ''}>${c.s ? edgeLine(c.s) : ''}<span>${c.top}</span><b>${c.bottom}</b><span class="marks">${c.marks}</span></a>`).join('')}</nav>`;
+const edgeLine = ({ n, m }) => { const p = share({ n, m }), r = 'width="100%" height="100%" rx="12"'; return `<svg aria-hidden="true"><rect ${r}/>${p ? `<rect class="v" ${r} pathLength="100" stroke-dasharray="${dash(p)}" stroke-dashoffset="-4"/>` : ''}</svg>`; };
+const dayStrip = (cells) => `<nav class="strip days">${cells.map((c) => `<a href="${c.href}" aria-label="${c.name}${c.s ? `, ${tr('{n} of {m} done', c.s)}` : ''}" class="${c.now ? 'now' : ''} ${c.s && c.s.n >= c.s.m ? 'full' : ''}" ${c.on ? `aria-current="page" ${c.s ? `data-date="${c.date}" data-n="${c.s.n}" data-m="${c.s.m}"` : ''}` : ''}>${c.s ? edgeLine(c.s) : ''}<span>${c.top}</span><b>${c.bottom}</b><span class="marks">${c.marks}</span></a>`).join('')}</nav>`;
 
 let tap = null; const seen = {};
 document.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
-/** After a redraw: when the day has moved on, a spark flies from the finger to the ring and its new piece lights up. */
+/** After a redraw: when the day has moved on, a spark flies from the finger to the day in the week strip and its border grows on from where it was. */
 export function afterToday(root) {
-  const el = root.querySelector('.dring'); if (!el) return;
-  const { date } = el.dataset, n = +el.dataset.n, m = +el.dataset.m, was = seen[date]; seen[date] = n;
-  if (was === undefined || n <= was || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const fresh = [...el.querySelectorAll('.v')].slice(was), r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-  const dot = (ax, ay, bx, by, ms, up) => { const s = document.createElement('i'); s.className = 'spark'; document.body.append(s); const at = (px, py, k) => `translate(${px}px, ${py}px) scale(${k})`;
-    const a = s.animate([{ transform: at(ax, ay, 0.4), opacity: 0.4 }, { transform: at((ax + bx) / 2 + up * 0.5, (ay + by) / 2 - up, 1.2), opacity: 1, offset: 0.45 }, { transform: at(bx, by, up ? 0.7 : 0), opacity: up ? 1 : 0 }], { duration: ms, easing: up ? 'ease-in' : 'ease-out' }); a.onfinish = a.oncancel = () => s.remove(); return a; };
-  const land = () => { el.classList.remove('wait'); fresh.forEach((c) => c.classList.add('new')); el.classList.add('hit1'); if (n >= m) for (let i = 0; i < 12; i++) { const w = (i * Math.PI) / 6; dot(x, y, x + Math.cos(w) * 62, y + Math.sin(w) * 62, 650, 0); } };
-  fresh.forEach((c) => c.classList.add('fresh'));
-  if (tap && Date.now() - tap.t < 1500) { el.classList.add('wait'); dot(tap.x, tap.y, x, y, 480, 40).addEventListener('finish', land); } else land();
+  const el = root.querySelector('.days a[data-n]'); if (!el) return;
+  const { date } = el.dataset, n = +el.dataset.n, m = +el.dataset.m, p = share({ n, m }), was = seen[date]; seen[date] = { n, p };
+  if (!was || n <= was.n || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, fly = tap && Date.now() - tap.t < 1500 ? 480 : 0, at = (px, py, k) => `translate(${px}px, ${py}px) scale(${k})`;
+  const dot = (frames, opt) => { const s = document.createElement('i'); s.className = 'spark'; document.body.append(s); const a = s.animate(frames, { fill: 'both', ...opt }); a.onfinish = a.oncancel = () => s.remove(); };
+  if (fly) dot([{ transform: at(tap.x, tap.y, 0.4), opacity: 0.4 }, { transform: at((tap.x + x) / 2 + 20, (tap.y + y) / 2 - 40, 1.2), opacity: 1, offset: 0.45 }, { transform: at(x, y, 0.7), opacity: 1 }], { duration: fly, easing: 'ease-in' });
+  el.querySelector('.v').animate([{ strokeDasharray: dash(Math.min(was.p, p)), strokeWidth: 3 }, { strokeWidth: 6, offset: 0.4 }, { strokeDasharray: dash(p), strokeWidth: 3 }], { duration: 700, delay: fly, easing: 'ease-out', fill: 'backwards' });
+  el.animate([{ transform: 'none' }, { transform: 'scale(1.1)', offset: 0.4 }, { transform: 'none' }], { duration: 450, delay: fly, easing: 'ease-out' });
+  if (n >= m) for (let i = 0; i < 12; i++) { const w = (i * Math.PI) / 6; dot([{ transform: at(x, y, 0), opacity: 0 }, { transform: at(x + Math.cos(w) * 34, y + Math.sin(w) * 48, 0.8), opacity: 1, offset: 0.4 }, { transform: at(x + Math.cos(w) * 62, y + Math.sin(w) * 76, 0), opacity: 0 }], { duration: 750, delay: fly + 500, easing: 'ease-out' }); } // the day is full
 }
 /** Finished things as small pictures: what you did today, at a glance. */
 const donePics = (n, all, pics, open) => `<button class="row do donerow" data-a="today-done" aria-expanded="${open}" aria-label="${tr('Done')} ${n}/${all}"><span class="box" aria-checked="true">${tick}</span><span class="minis">${pics.join('')}</span>${icon(open ? 'up' : 'down')}</button>`;
@@ -137,8 +137,8 @@ export function viewToday(arg) {
 
   // two days back for what is late, and up to two weeks on for what was done early
   const at = plan(L.addDays(mon, -2), 11, now), week = DAYS.map((_, i) => at(L.addDays(mon, i))), points = DAYS.map((_, i) => { const x = L.addDays(mon, i); return x > now ? null : score(x, week[i]); });
-  let h = `<header class="top">${points[d] ? dayRing(date, points[d]) : ''}<div class="ttl"><h1>${live ? tr('Today') : upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 })}</p></div>${right}</header>` + hint +
-    `<div class="weeknav"><a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), marks: x < now ? '' : marks(week[i]), s: points[i], on: x === date, now: x === now }; }))}<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a></div>`;
+  let h = `<header class="top"><div class="ttl"><h1>${live ? tr('Today') : upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 })}</p></div>${right}</header>` + hint +
+    `<div class="weeknav"><a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), marks: x < now ? '' : marks(week[i]), s: points[i], on: x === date, now: x === now }; }))}<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a></div>`;
   if (date <= now) h += trackRow(date) + (live ? pasteRow(now) : '');
   if (w > 8) h += `<p class="alert">${icon('clock')}<span><b>${tr('8 weeks done')}</b>${tr('Your plan says stop here and take a break.')}</span></p>`;
   if (live && backupDue()) h += `<div class="alert">${icon('save')}<button data-a="backup"><b>${tr('Save a backup')}</b>${state.lastBackup ? tr('Last: {d}', { d: fmtShort(state.lastBackup) }) : tr('Your data is only on this phone.')}</button>${ib('x', 'Remind me tomorrow', 'backup-later')}</div>`;

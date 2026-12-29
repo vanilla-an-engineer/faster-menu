@@ -2002,7 +2002,7 @@ export const W = {
   'Steps': ['Schritte', 'Шаги'],
   'Sleep': ['Schlaf', 'Сон'],
   'Food safety': ['Sicher kochen', 'Безопасность еды'],
-  // sleep and the day ring
+  // sleep and the daily numbers
   'Fell asleep': ['Eingeschlafen', 'Уснул'],
   'Woke up': ['Aufgewacht', 'Проснулся'],
   '15 minutes earlier': ['15 Minuten früher', 'на 15 минут раньше'],
