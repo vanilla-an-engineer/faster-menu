@@ -38,6 +38,7 @@ const I = {
   bed: '<path d="M3 18V6.500M3 14.500h18V18M21 14.500V13a3 3 0 0 0-3-3h-7v4.500"/><circle cx="7" cy="11" r="1.600"/>',
   scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.800 10.300a6 6 0 0 1 8.400 0l-2.200 2.200h-4z"/>', tape: '<path d="M3 8.500h18v7H3zM7 8.500V12M11 8.500V11M15 8.500V12M18.500 8.500V11"/>',
   home: '<path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z"/>', eye: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.500"/>', eyeoff: '<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4.500 19.500l15-15"/>',
+  pause: '<path d="M9 6v12M15 6v12" stroke-width="2.800"/>',
   list: '<path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>', play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', skip: '<path d="M6 6v12l9-6zM18 6v12"/>',
   loop: '<path d="m17 4 3 3-3 3M20 7H8a4 4 0 0 0-4 4M7 20l-3-3 3-3M4 17h12a4 4 0 0 0 4-4"/>', thermo: '<path d="M14 13.500V5.500a2 2 0 0 0-4 0v8a4 4 0 1 0 4 0zM12 9.500v7"/>', bowl: '<path d="M3.500 11h17a8.500 8.500 0 0 1-5 7.500V20h-7v-1.500a8.500 8.500 0 0 1-5-7.500zM8 11a4 4 0 0 1 8 0"/>',
   body: '<circle cx="12" cy="5" r="2"/><path d="M12 8.500V14M7.500 10h9M12 14l-3 6M12 14l3 6"/>', layers: '<path d="m12 4 9 4.500-9 4.500-9-4.500zM3.500 13l8.500 4.300 8.500-4.300"/>', camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/>', save: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19.500h14"/>', load: '<path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 19.500h14"/>', box: '<path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/>',
@@ -111,6 +112,7 @@ export function breakWords(root) {
 }
 let redraw = () => {};
 export const onRedraw = (f) => { redraw = f; };
+export const refresh = () => redraw();
 export const commit = () => { save(); if (saveFailed) toast('Not saved. Storage may be full.'); redraw(); };
 
 const dlg = $('#sheet');
@@ -133,7 +135,7 @@ dlg.addEventListener('submit', async (e) => {
   const ok = await f(Object.fromEntries(new FormData(e.target)), e.target);
   if (ok !== false) { closeSheet(); commit(); }
 });
-export const confirmSheet = (title, text, yes, fn) => sheet(`<h2>${tr(title)}</h2>${text ? `<p>${tr(text)}</p>` : ''}<div class="btns"><button class="btn danger">${tr(yes)}</button><button type="button" class="btn ghost" data-a="close-sheet">${tr('Cancel')}</button></div>`, fn);
+export const confirmSheet = (title, text, yes, fn, no = 'Cancel', extra = '') => sheet(`<h2>${tr(title)}</h2>${text ? `<p>${tr(text)}</p>` : ''}<div class="btns"><button class="btn danger">${tr(yes)}</button><button type="button" class="btn ghost" data-a="close-sheet">${tr(no)}</button></div>${extra}`, fn);
 export const field = (label, name, value = '', attrs = '') => `<label class="fld"><span>${tr(label)}</span><input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 export const area = (label, name, value = '', hint = '') => `<label class="fld"><span>${tr(label)}</span><textarea name="${name}" rows="${Math.min(9, Math.max(3, String(value).split('\n').length + 1))}">${esc(value)}</textarea>${hint ? `<small>${tr(hint)}</small>` : ''}</label>`;
 export const select = (label, name, opts, cur) => `<label class="fld"><span>${tr(label)}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>`;
@@ -165,6 +167,8 @@ export function startTimer(label, sec, id = uid()) {
 export const dropTimer = (id) => { state.timers = state.timers.filter((t) => t.id !== id); };
 let ticking = () => {};
 export const onTick = (f) => { ticking = f; }; // the workout screen updates its own clock and rest
+let note = () => '';
+export const onNote = (f) => { note = f; }; // a strip in the same place when no timer runs: a new version is ready
 const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : Math.floor(s / 60)) + `:${String(s % 60).padStart(2, '0')}`;
 export function drawTimers() {
   const el = $('#timers'), now = Date.now();
@@ -175,12 +179,13 @@ export function drawTimers() {
   for (const t of state.timers) if (!t.rang && now >= t.end) { t.rang = true; rang = true; }
   if (rang) { beep(); navigator.vibrate?.([200, 100, 200]); save(); }
   const run = document.body.classList.contains('run'), shown = state.timers.filter((t) => !(run && t.id === 'rest'));
-  el.innerHTML = shown.map((t) => {
+  const strip = shown.length || run ? '' : note();
+  el.innerHTML = strip || shown.map((t) => {
     const left = Math.max(0, Math.ceil((t.end - now) / 1000));
     return `<div class="tm ${left ? '' : 'done'}" ${left ? '' : 'role="alert"'}><span class="tl">${esc(tr(t.label))}</span><b>${left ? clock(left) : tr('Done')}</b>
       ${left ? '' : `<button data-a="timer-more" data-id="${t.id}">${tr('+5 min')}</button>`}<button class="ib" data-a="timer-stop" data-id="${t.id}" aria-label="${tr('Stop timer')}">${icon('x')}</button></div>`;
   }).join('');
-  document.body.classList.toggle('has-timers', shown.length > 0); ticking();
+  document.body.classList.toggle('has-timers', shown.length > 0 || !!strip); ticking();
 }
 actions['timer-start'] = (d) => startTimer(d.label, +d.min * 60);
 actions['timer-stop'] = (d) => { state.timers = state.timers.filter((t) => t.id !== d.id); save(); drawTimers(); };

@@ -210,7 +210,7 @@ test('the timeline has every step of the big sessions once, in order', () => {
   }
 });
 test('every file the app loads is in the offline copy', () => {
-  const sw = readFileSync('sw.js', 'utf8'); for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);
+  const sw = readFileSync('sw.js', 'utf8'); assert.equal(/const V = 'faster-menu-(\d+)'/.exec(sw)[1], /VERSION = (\d+)/.exec(readFileSync('js/update.js', 'utf8'))[1], 'raise both version numbers'); for (const f of readdirSync('js')) assert.ok(sw.includes(`'js/${f}'`), f);
 });
 
 test('every food and dish has a picture', () => {

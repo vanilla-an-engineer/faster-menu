@@ -65,7 +65,7 @@ export function viewGym(a, b, c) {
   } else {
     const live = g.active, sets = w.items.reduce((s, i) => s + i.sets, 0);
     h += bar(st.done, st.total) + (p.workouts.length > 1 && !live ? `<nav class="chips">${p.workouts.map((x, i) => `<button class="pill" aria-pressed="${i === wi}" data-a="run-pick" data-w="${i}">${esc(tr(x.name))}${i === st.workout ? ` · ${tr('next')}` : ''}</button>`).join('')}</nav>` : '') +
-      (live ? `<a class="gcard" href="#/gym/run"><span><b>${esc(tr(live.focus))}</b><small>${tr('{n} of {m} sets done', { n: live.items.reduce((s, i) => s + T.doneSets(i), 0), m: live.items.reduce((s, i) => s + i.sets.length, 0) })}</small></span><span class="btn small">${icon('play')} ${tr('Continue')}</span></a>`
+      (live ? `<a class="gcard" href="#/gym/run"><span><b>${esc(tr(live.focus))}</b><small>${live.paused ? `${tr('Paused')} · ` : ''}${tr('{n} of {m} sets done', { n: live.items.reduce((s, i) => s + T.doneSets(i), 0), m: live.items.reduce((s, i) => s + i.sets.length, 0) })}</small></span><span class="btn small">${icon('play')} ${tr('Continue')}</span></a><button class="btn text danger wide" data-a="run-cancel">${tr('Cancel workout')}</button>`
         : `<button class="gcard" data-a="run-start" data-w="${wi}"><span><b>${esc(tr(w.focus))}</b><small>${tr('{n} {n:exercise/exercises}, {s} {s:set/sets}, about {m} min', { n: w.items.length, s: sets, m: T.minutes(w, p.circuit, p.rest || [60, 90]) })}</small></span><span class="btn small">${icon('play')} ${tr('Start')}</span></button>`) +
       `<section class="list"><h2>${tr('Exercises')}${p.circuit ? `<span class="q">${icon('loop')} ${tr('{n} {n:round/rounds}', { n: w.items[0]?.sets || 2 })}</span>` : ''}</h2>${exList(w, st.week)}</section>`;
   }

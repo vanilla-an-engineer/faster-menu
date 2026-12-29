@@ -91,6 +91,8 @@ export function muscleSets(log, from, to, groupOf) {
   return Object.entries(o).sort((a, b) => b[1] - a[1]);
 }
 export function weeklyVolume(log, twoOf) { const o = {}; for (const x of log) o[mondayOf(x.date)] = (o[mondayOf(x.date)] || 0) + volume(x.items, twoOf); return o; }
+/** Milliseconds trained up to a moment, without the pauses. */
+export const trained = (a, until) => Math.max(0, until - a.t0 - [...(a.breaks || []), ...(a.paused ? [[a.paused, Infinity]] : [])].reduce((s, [from, to]) => s + Math.max(0, Math.min(to, until) - from), 0));
 /** Rough length of a workout in minutes: 40 seconds a set plus the rests. */
 export function minutes(w, circuit, rest) {
   const sets = w.items.reduce((s, i) => s + i.sets, 0), n = w.items.length, rounds = Math.max(0, ...w.items.map((i) => i.sets));

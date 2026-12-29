@@ -47,6 +47,10 @@ test('weight suggestions', () => {
   const e = T.suggest(h('9–11', [60, 10]), '3–5', false, 2.5, 3); assert.equal(e.why, 'est'); assert.ok(e.kgs[0] > 60 && e.kgs[0] < 80);
   assert.ok(T.suggest(h('9–11', [2, 3]), '9–11', false, 2, 1).kgs[0] > 0);
 });
+test('pauses do not count as training', () => {
+  const a = { t0: 1000, breaks: [[5000, 8000]] };
+  assert.deepEqual([4000, 6000, 10000].map((t) => T.trained(a, t)), [3000, 4000, 6000]); assert.equal(T.trained({ ...a, paused: 9000 }, 99000), 5000);
+});
 test('records need something to beat', () => {
   const old = T.best([{ sets: [{ kg: 50, reps: 10, done: true }] }]); assert.equal(T.record(null, { kg: 90, reps: 5 }), ''); assert.equal(T.record(old, { kg: 52, reps: 5 }), 'Heaviest'); assert.equal(T.record(old, { kg: 50, reps: 11 }), 'Strongest'); assert.equal(T.record(old, { kg: 50, reps: 10 }), '');
   assert.equal(T.record(T.best([{ sets: [{ kg: null, reps: 45, done: true }] }]), { kg: null, reps: 50 }), 'Longest');

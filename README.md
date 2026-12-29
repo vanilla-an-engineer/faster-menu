@@ -4,7 +4,7 @@ A small personal web app for shopping lists, a weekly menu, batch cooking and a 
 
 - Try it locally: `node serve.js`, then open http://localhost:4173
 - Tests: `node --test`
-- After changing a file, raise the version `V` in `sw.js` so phones pick up the update.
+- After changing a file, raise the version in `sw.js` (`V`) and `js/update.js` (`VERSION`) so phones pick up the update. The app then switches by itself when it is opened, or shows an Update button if you are busy in it.
 
 `js/stock.js` holds the home stock: ticking an item on a list adds food, finishing a cooking task swaps raw food for boxes, and ticking a meal takes food off. The lists are then the plan's needs minus what is at home.
 

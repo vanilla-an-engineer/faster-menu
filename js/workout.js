@@ -47,7 +47,9 @@ export function viewRun() {
   const a = act(); if (!a) return head('No workout', { back: '#/gym' });
   a.later ||= []; a.t0 ||= Date.now();
   const { it, si, s, e } = here(), [n, all] = counts(a), last = historyOf(it.ex)[0], r = L.repRange(it.target), time = isTime(it), note = state.ex.notes[it.ex], prev = a.prev !== undefined && a.prev !== a.cur && a.items[a.prev] && T.isOpen(a.items[a.prev]) ? tr(getEx(a.items[a.prev].ex).name) : '';
-  const top = `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a><b data-clock></b><span>${n}/${all}<i> ${tr('sets')}</i></span><button class="btn small ${n === all ? '' : 'ghost'}" data-a="run-finish">${tr('Finish')}</button>${ib('list', 'All exercises', 'run-list')}</header>`;
+  if (a.paused) return `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a></header><section class="rcard end">${ring('pause', n, all)}<h1>${tr('Paused')}</h1><p class="ptime" data-clock></p><p>${tr('{n} of {m} sets done', { n, m: all })}</p></section>
+    <button class="btn cta" data-a="run-pause">${icon('play')} ${tr('Continue')}</button><div class="btns cta2"><button class="btn ghost danger" data-a="run-cancel">${tr('Cancel workout')}</button>${n ? `<button class="btn ghost" data-a="run-finish">${tr('Finish')}</button>` : ''}</div>`;
+  const top = `<header class="rtop"><a class="ib" href="#/gym" aria-label="${tr('Leave, the workout stays open')}">${icon('down')}</a><button class="rclock" data-a="run-pause" aria-label="${tr('Pause')}">${icon('pause')}<b data-clock></b></button><span>${n}/${all}<i> ${tr('sets')}</i></span><button class="btn small ${n === all ? '' : 'ghost'}" data-a="run-finish">${tr('Finish')}</button>${ib('list', 'All exercises', 'run-list')}</header>`;
   const nav = `<nav class="rnav">${a.items.map((x, i) => { const d = T.doneSets(x); return `<button data-a="run-go" data-i="${i}" class="${d === x.sets.length ? 'dn' : d ? 'pt' : ''} ${x.ss ? 'ln' : ''}" ${i === a.cur ? 'aria-current="true"' : ''} aria-label="${esc(tr(getEx(x.ex).name))}, ${tr('{n} of {m} sets', { n: d, m: x.sets.length })}">${d === x.sets.length ? tick : i + 1}</button>`; }).join('')}</nav>`;
   if (n === all) return `${top}${nav}<section class="rcard end"><span class="ring full">${icon('check')}</span><h1>${tr('All sets done')}</h1><p>${tr('Finish, or tap a number to add a set.')}</p></section>${restBox(a)}<button class="btn cta" data-a="run-finish">${tr('Finish workout')}</button>`;
   const partner = a.circuit ? tr('Round {n}', { n: si + 1 }) : it.ss ? tr('Superset with next') : a.items[a.cur - 1]?.ss ? tr('Superset') : '';
@@ -73,12 +75,21 @@ function restBox(a, it) {
 /** Twice a second: clock, rest and hold numbers, without redrawing buttons under your thumb. */
 onTick(() => {
   const a = act(), $ = (q) => document.querySelector(`#app ${q}`), clock = $('[data-clock]'); if (!a || !clock) return;
-  clock.textContent = mmss((Date.now() - a.t0) / 1000);
+  clock.textContent = mmss(T.trained(a, Date.now()) / 1000);
   const box = $('[data-rest]'), t = state.timers.find((x) => x.id === 'rest');
   if (box && !!box.dataset.rest !== !!t) box.outerHTML = restBox(a, here().it);
   if (t && $('[data-left]')) { const left = Math.ceil((t.end - Date.now()) / 1000); $('[data-left]').textContent = left > 0 ? mmss(left) : tr('Go!'); $('[data-restbar]').style.width = `${Math.max(0, Math.min(100, (100 * (t.end - Date.now())) / (t.sec * 1000)))}%`; }
   if (a.hold && $('[data-hold]')) { const s = Math.floor((Date.now() - a.hold) / 1000); $('[data-hold]').textContent = s; $('[data-hold]').classList.toggle('ok', s >= L.repRange(here().it.target).lo); }
 });
+
+/** Pause stops the clock. Your muscles rest anyway, so the rest countdown goes on, only silently; a warm-up waits. */
+actions['run-pause'] = () => {
+  const a = act(), now = Date.now();
+  if (!a.paused) { a.paused = now; a.held = state.timers.find((x) => x.id === 'rest'); delete a.hold; dropTimer('rest'); return commit(); }
+  if (a.held && a.held.label !== 'Rest') a.held.end += now - a.paused;
+  if (a.held?.end > now) state.timers.push(a.held); else a.rated = null;
+  (a.breaks ||= []).push([a.paused, now]); delete a.paused; delete a.held; commit();
+};
 
 /* ---------- numbers ---------- */
 function setVal(k, v) {
@@ -147,7 +158,7 @@ actions['run-swap-to'] = (d) => {
 actions['run-list'] = () => {
   const a = act();
   sheet(`<h2>${esc(tr(a.focus))}</h2>${a.items.map((it, i) => { const e = getEx(it.ex), d = T.doneSets(it); return `<div class="row ${d === it.sets.length ? 'on' : ''}"><button type="button" class="hit" data-a="run-go" data-i="${i}">${thumb(e)}<span class="txt"><span class="t">${esc(tr(e.name))}</span><span class="s">${d ? esc(setsText(it.sets)) : a.later.includes(i) ? tr('Later') : esc(words(it.target))}</span></span><span class="q">${d}/${it.sets.length}</span></button></div>`; }).join('')}
-    <div class="btns"><button type="button" class="btn ghost" data-a="run-add">${icon('plus')} ${tr('Exercise')}</button><button type="button" class="btn ghost" data-a="run-warm5">${icon('clock')} ${tr('Warm-up 5 min')}</button></div><button type="button" class="btn text danger" data-a="run-cancel">${tr('Discard workout')}</button>`);
+    <div class="btns"><button type="button" class="btn ghost" data-a="run-add">${icon('plus')} ${tr('Exercise')}</button><button type="button" class="btn ghost" data-a="run-warm5">${icon('clock')} ${tr('Warm-up 5 min')}</button></div><button type="button" class="btn text danger" data-a="run-cancel">${tr('Cancel workout')}</button>`);
 };
 actions['run-warm5'] = () => { act().rated = null; startTimer('Warm-up', 300, 'rest'); actions['close-sheet'](); commit(); };
 actions['run-add'] = (d) => {
@@ -172,15 +183,15 @@ actions['run-drop'] = () => {
 
 /* ---------- the end ---------- */
 actions['run-finish'] = () => {
-  const a = act(), [n, all] = counts(a); if (!n) return toast('Do at least one set first');
+  const a = act(), [n, all] = counts(a); if (!n) return actions['run-cancel']();
   const end = () => {
     const last = Math.max(...a.items.flatMap((i) => i.sets.map((s) => s.at || 0))), id = uid(), items = a.items.filter((i) => T.doneSets(i)).map(({ ex, target, sets }) => ({ ex, target, name: getEx(ex).name, sets: sets.map(({ kg: w, reps, done, rir, pr }) => ({ kg: w, reps: done ? reps : null, done, ...(rir === undefined ? {} : { rir }), ...(pr ? { pr } : {}) })) }));
-    g().log.push({ id, date: a.date, program: a.program, programName: a.programName, w: a.w, name: a.name, focus: a.focus, week: a.week, min: last > a.t0 ? Math.max(1, Math.round((last - a.t0) / 60000)) : 0, items });
+    g().log.push({ id, date: a.date, program: a.program, programName: a.programName, w: a.w, name: a.name, focus: a.focus, week: a.week, min: last > a.t0 ? Math.max(1, Math.round(T.trained(a, last) / 60000)) : 0, items });
     g().active = null; dropTimer('rest'); if (a.program === g().program) advance(); location.hash = `#/gym/log/${id}`;
   };
-  if (n < all) confirmSheet('Finish now?', tr('{n} of {m} sets are not done.', { n: all - n, m: all }), 'Finish', end); else { end(); commit(); }
+  if (n < all) confirmSheet('Finish now?', tr('{n} of {m} sets are not done.', { n: all - n, m: all }), 'Finish', end, 'Keep training', `<button type="button" class="btn text danger" data-a="run-cancel">${tr('Cancel workout')}</button>`); else { end(); commit(); }
 };
-actions['run-cancel'] = () => confirmSheet('Discard workout?', 'Your sets are lost.', 'Discard', () => { g().active = null; dropTimer('rest'); location.hash = '#/gym'; });
+actions['run-cancel'] = () => { const [n] = counts(act()); confirmSheet('Cancel workout?', n ? tr('{n} done {n:set/sets} will be deleted.', { n }) : 'Nothing is done yet.', 'Cancel workout', () => { g().active = null; dropTimer('rest'); location.hash = '#/gym'; }, 'Keep training'); };
 
 /** One finished workout: the summary after training, and later its page in the history. */
 export function viewLog(id) {

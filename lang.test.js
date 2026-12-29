@@ -24,7 +24,7 @@ test('every text of the plan and the gym is translated', () => {
 });
 test('every button, title and message in the code is translated', () => {
   const miss = new Set(), need = (s) => { s = s.replace(/\\'/g, "'"); if (/[a-z]/i.test(s) && !/=|^checked$/.test(s) && !W[s]) miss.add(s); };
-  for (const f of readdirSync('js').filter((x) => /^(ui|app|stock|meals|views-.*|workout)\.js$/.test(x))) {
+  for (const f of readdirSync('js').filter((x) => /^(ui|app|update|stock|meals|views-.*|workout)\.js$/.test(x))) {
     const s = readFileSync(`js/${f}`, 'utf8');
     for (const re of [/\btr\('((?:\\'|[^'])*)'/g, /\b(?:toast|head|field|area|select|confirmSheet|group)\('((?:\\'|[^'])*)'/g, /\bib\((?:'\w+'|[^,']+ \? '\w+' : '\w+'), '((?:\\'|[^'])*)'/g, /\btitle: '((?:\\'|[^'])*)'/g, /\btr\([^'`]+ \? '((?:\\'|[^'])*)'/g, /\btr\([^'`]+ \? '(?:\\'|[^'])*' : '((?:\\'|[^'])*)'/g, /\btoast\([^'`]+ \? '((?:\\'|[^'])*)'/g]) for (const m of s.matchAll(re)) need(m[1]);
   }

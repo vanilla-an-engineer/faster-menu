@@ -1,8 +1,9 @@
-import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, toast, uid } from './ui.js';
+import { $, actions, breakWords, changes, inputs, closeSheet, drawTimers, icon, keepAwake, onRedraw, uid } from './ui.js';
 import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { viewToday, viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
+import { startUpdates } from './update.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
 
 const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, settings: viewSettings };
@@ -41,7 +42,7 @@ function render() {
   if (sel) $(sel, app)?.focus({ preventScroll: true });
   if (moved) scrollTo({ top, behavior: 'instant' });
   last = here; leftAt = scrollY;
-  keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run'));
+  keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run' && !state.gym.active?.paused));
 }
 let leftAt = 0; // last scroll position the person chose, noted before the page is swapped
 addEventListener('scroll', () => { if (last === (location.hash || '#/today')) leftAt = scrollY; }, { passive: true });
@@ -70,8 +71,4 @@ let day = new Date().toDateString();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && day !== (day = new Date().toDateString())) render(); });
 navigator.storage?.persist?.();
 
-if ('serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Updated. Close and reopen the app.'); });
-}
+startUpdates();
