@@ -2,8 +2,8 @@ import { state, save } from './store.js';
 import * as L from './logic.js';
 import { DAYS, MEAL_SLOTS, PORTIONS, SECTIONS, TRIPS, COOK, TIMES, SAFETY } from './data-food.js';
 import { moveOf } from './views-move.js';
-import { actions, tick, bigCard, changes, inputs, area, bar, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, menus, moreBtn, num, pic, picBtn, seg, select, sheet, splitStep, stepList, stepRow, doneRow, strip, today, toast, uid } from './ui.js';
-import { isPhoto, picFor, splitFoods } from './pics.js';
+import { actions, tick, bigCard, changes, inputs, area, bar, commit, confirmSheet, esc, field, fmtDay, fmtShort, head, hero, ib, icon, ings, linkRow, lines, menus, moreBtn, num, pic, picBtn, seg, select, sheet, splitStep, stepList, stepRow, doneRow, strip, today, toast, uid, wide, wideCls } from './ui.js';
+import { picFor, splitFoods } from './pics.js';
 import * as S from './stock.js';
 import { ALL } from './data-swaps.js';
 import { macros } from './nutrition.js';
@@ -287,7 +287,7 @@ export function viewCook(arg, sub) {
   const t = today(), all = Object.keys(COOK).map((k) => ({ k, c: COOK[k], date: cookReal(k, sessionDay(k, t)), ...cookCount(k, t) })).sort((a, b) => (a.date < b.date ? -1 : 1));
   const row = ({ k, c, date, n, total }) => linkRow({ href: `#/cook/${k}`, title: tr(c.name), sub: (date === t ? `<b class="nowt">${tr('Today')}</b>` : fmtDay(date, c.fresh ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' })) + `, ${tr(c.time)}`, left: pic(firstPic(k)), right: n ? `${n}/${total}` : '' });
   const next = all.find((x) => x.n < x.total && x.date >= t) || all[0], { k, c, n, total } = next, p = firstPic(k), dishes = c.tasks.map((x) => task(k, x)).filter((x) => !x.pack).map((x) => tr(x.title));
-  return head('Cook', { right: moreBtn('cooking') }) + foodNav('#/cook') + bigCard({ img: p ? `<a class="cimg ${isPhoto(p) ? 'ph' : ''}" href="#/cook/${k}" aria-hidden="true" tabindex="-1"><img src="pics/l/${p}.webp" alt=""></a>` : '', label: next.date === t ? tr('Today') : upper(fmtDay(next.date, { weekday: 'long' })), title: c.fresh ? c.name : 'Cook', sub: c.fresh ? '' : esc(dishes.join(', ')), facts: [tr(c.time), n ? tr('{n} of {m} done', { n, m: total }) : ''], btns: `<a class="btn go" href="#/cook/${k}">${icon('play')}${tr(n && n < total ? 'Continue' : 'Start')}</a>` }) +
+  return head('Cook', { right: moreBtn('cooking') }) + foodNav('#/cook') + bigCard({ img: p ? `<a class="cimg ${wideCls(p)}" href="#/cook/${k}" aria-hidden="true" tabindex="-1">${wide(p)}</a>` : '', label: next.date === t ? tr('Today') : upper(fmtDay(next.date, { weekday: 'long' })), title: c.fresh ? c.name : 'Cook', sub: c.fresh ? '' : esc(dishes.join(', ')), facts: [tr(c.time), n ? tr('{n} of {m} done', { n, m: total }) : ''], btns: `<a class="btn go" href="#/cook/${k}">${icon('play')}${tr(n && n < total ? 'Continue' : 'Start')}</a>` }) +
     `<section class="list big">${[...all.filter((x) => x.date >= t), ...all.filter((x) => x.date < t)].filter((x) => x !== next).map(row).join('')}</section>`;
 }
 /** The first dish of a session that has a picture. */

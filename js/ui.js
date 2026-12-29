@@ -1,6 +1,6 @@
 import { state, save, saveFailed } from './store.js';
 import { dayOf, parse } from './logic.js';
-import { isPhoto } from './pics.js';
+import { isPhoto, isTall } from './pics.js';
 import { LANGS, dec, lang, locale, soft, tr } from './lang.js';
 import { mountWheels } from './wheel.js';
 
@@ -56,8 +56,10 @@ export const logo = '<svg class="logo" viewBox="17 23 66 54" role="img" aria-lab
 export const pic = (k) => (k ? `<img class="p" data-p="${k}" src="pics/s/${k}.webp" alt="" decoding="sync">` : `<span class="p">${icon('bowl')}</span>`);
 /** Small picture that opens the big one. */
 export const picBtn = (k, title, sub = '') => (k ? `<button type="button" class="pb" data-a="pic" data-k="${k}" data-title="${esc(tr(title))}" data-sub="${esc(tr(sub))}" aria-label="${esc(tr('Show {x}', { x: tr(title) }))}">${pic(k)}</button>` : pic(k));
+/** A big picture in a wide frame and the class of its frame: a photo fills it, an upright one stands whole in front of its own blur, cut-out food is always shown whole. */
+export const wideCls = (k) => (isTall(k) ? 'ph tall' : isPhoto(k) ? 'ph' : ''), wide = (k) => (isTall(k) ? `<img src="pics/l/${k}.webp" alt="">` : '') + `<img src="pics/l/${k}.webp" alt="">`;
 /** Big picture for the top of a sheet. */
-export const hero = (k) => (k ? `<div class="hero ${isPhoto(k) ? 'ph' : ''}"><img src="pics/l/${k}.webp" alt=""></div>` : '');
+export const hero = (k) => (k ? `<div class="hero ${wideCls(k)}">${wide(k)}</div>` : '');
 /** Ingredients as small pictures with the amount below: [[picture, text, not enough at home]] */
 export const ings = (list, open) => `<div class="ings">${list.map(([k, t, miss]) => `<div${miss ? ' class="miss"' : ''}>${open ? picBtn(k, t) : pic(k)}<span>${esc(tr(t))}</span>${miss ? `<b>${tr('Not enough')}</b>` : ''}</div>`).join('')}</div>`;
 
