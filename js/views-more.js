@@ -4,7 +4,7 @@ import { adopt, blankHome, fmt, food } from './stock.js';
 import { eatenOn, goal, tidyFuture } from './meals.js';
 import { picFor } from './pics.js';
 import { hm } from './sleep.js';
-import { getProgram } from './views-gym.js';
+import { planOf } from './views-gym.js';
 import { dec, locale, tr } from './lang.js';
 import { versionRow } from './update.js';
 import { wheelTenths } from './wheel.js';
@@ -17,7 +17,7 @@ export function viewWeek(arg) {
   const t = today(), mon = L.mondayOf(/^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : t), days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), past = days.filter((d) => d <= t), g = goal();
   const avg = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null), eaten = days.map(eatenOn), fed = eaten.filter((e, i) => e.kcal > 0 && days[i] <= t), habit = (k) => avg(days.map((d) => state.habits[d]?.[k]).filter((v) => v > 0));
   const w = L.weeklyAverages(state.weigh), i = w.findIndex((x) => x.week === mon), now = w[i], before = i > 0 && w[i - 1].week === L.addDays(mon, -7) ? w[i - 1] : null, diff = now && before ? now.avg - before.avg : null;
-  const p = getProgram(state.gym.program), gym = state.gym.log.filter((x) => days.includes(x.date)).length, plan = state.gym.deload ? 0 : days.filter((d) => L.isGymDay(p, d)).length, sport = state.sportLog.filter((x) => days.includes(x.date)).reduce((s, x) => s + (+x.min || 0), 0);
+  const p = planOf(), gym = state.gym.log.filter((x) => days.includes(x.date)).length, plan = state.gym.deload ? 0 : days.filter((d) => L.isGymDay(p, d)).length, sport = state.sportLog.filter((x) => days.includes(x.date)).reduce((s, x) => s + (+x.min || 0), 0);
   const bin = {}; for (const e of Object.values(state.home.log)) if (e.waste && days.includes(e.at)) for (const [k, n] of Object.entries(e.waste)) bin[k] = (bin[k] || 0) + n;
   const kcal = avg(fed.map((e) => e.kcal)), prot = avg(fed.map((e) => e.protein)), nf = (v) => Math.round(v).toLocaleString(locale()), meals = eaten.reduce((s, e) => s + e.meals, 0), inPlan = !state.start || L.addDays(mon, 6) >= state.start;
   const cell = (mark, v, unit, note = '') => `<div class="stat">${mark}<b>${v ?? '–'}</b><span>${tr(unit)}</span>${note ? `<small>${note}</small>` : ''}</div>`, nav = (n, ic, label) => `<a class="ib" href="#/week/${L.addDays(mon, n)}" aria-label="${tr(label)}">${icon(ic)}</a>`;
@@ -27,6 +27,7 @@ export function viewWeek(arg) {
     ${cell(icon('scale'), now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : null, 'average weight', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }))}${cell(icon('steps'), habit('steps') === null ? null : nf(habit('steps')), 'steps a day')}
     ${cell(icon('bed'), habit('sleep') === null ? null : `${hm(habit('sleep'))} ${tr('h')}`, 'sleep a night')}${cell(icon('swim'), `${sport} ${tr('min')}`, 'swim and other sport')}</section>
     <section class="list"><h2>${tr('Thrown away')}</h2>${Object.entries(bin).map(([k, n]) => `<div class="row">${pic(food(k).pic || picFor(food(k).name))}<span class="t">${esc(tr(food(k).name))}</span><span class="q">${fmt(k, n)}</span></div>`).join('') || `<p class="note under">${tr('Nothing.')}</p>`}</section>
+    ${days[6] < t && mon >= L.addDays(L.mondayOf(t), -7) ? `<a class="btn ghost wide" href="#/review/${mon}">${icon('chart')} ${tr('Your week')}</a>` : ''}
     <p class="note">${tr('Averages use only days you logged. Calories are estimates.')}</p>` : `<p class="note">${tr('Nothing here yet.')}</p>`);
 }
 

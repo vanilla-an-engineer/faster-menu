@@ -52,3 +52,34 @@ test('nothing can be eaten ahead, and old ticks ahead are taken back', async () 
   assert.ok(!state.meals['2027-01-07'] && !state.thaw['2027-01-08'] && !state.home.log[S.mealSrc('2027-01-07', 0)]);
   assert.ok(state.meals['2027-01-05'][0] && state.meals['2027-01-04'][0]);
 });
+
+test('shopping, cooking and training can stand on another day once', async () => {
+  const { state } = await import('./js/store.js'), M = await import('./js/shift.js'), { blocked } = await import('./js/adjust.js');
+  state.moved = {}; state.start = '2027-01-04';
+  M.setMove('shop:wed:2027-01-06', '2027-01-08'); M.setMove('gym:2027-01-06', '2027-01-07');
+  assert.equal(M.tripReal('wed', '2027-01-06'), '2027-01-08'); assert.equal(M.tripReal('wed', '2027-01-13'), '2027-01-13', 'the next week is as usual');
+  assert.equal(M.tripDay('wed', '2027-01-08'), '2027-01-06'); assert.equal(M.tripDay('wed', '2027-01-10'), '2027-01-06', 'open for two days more'); assert.equal(M.tripDay('wed', '2027-01-11'), '2027-01-13');
+  assert.equal(M.nextTrip('2027-01-07'), 'wed'); assert.equal(M.nextTrip('2027-01-09'), 'sun');
+  const p = { days: 'WXWXWXX', moved: M.movesOf('gym') };
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].filter((i) => L.isGymDay(p, L.addDays('2027-01-04', i))), [0, 3, 4]); assert.ok(L.isGymDay(p, '2027-01-13'));
+  assert.equal(blocked('shop', 'sun', '2027-01-10', '2027-01-08', {}), 'The other shopping is on that day.'); assert.equal(blocked('shop', 'sun', '2027-01-10', '2027-01-11', {}), '');
+  assert.equal(blocked('cook', 'wed', '2027-01-06', '2027-01-07', { bought: false }), 'You only shop after that.'); assert.equal(blocked('cook', 'wed', '2027-01-06', '2027-01-08', { bought: false }), '');
+  M.setMove('shop:wed:2027-01-06', '2027-01-06'); assert.ok(!state.moved['shop:wed:2027-01-06']); state.moved = {};
+  for (let i = 0; i < 60; i++) { const d = L.addDays('2027-01-04', i); assert.equal(M.nextTrip(d), L.defaultTrip(d, state.start), d); }
+});
+
+test('a day that went differently gets fitting meals, a planned day does not', async () => {
+  const { state } = await import('./js/store.js'), M = await import('./js/meals.js'), A = await import('./js/adjust.js'), day = '2027-01-05';
+  Object.assign(state, { meals: {}, extra: {}, swap: {}, fit: '', home: S.blankHome() }); for (const k of ['skyr', 'berries', 'protein', 'soymilk', 'banana', 'cottage', 'tomato']) { state.home.have[k] = k === 'protein' ? 20 : 3000; state.home.at[k] = day; }
+  assert.equal(A.fitDay(day), null);
+  for (const i of [0, 1, 2]) M.setEaten(day, i, true);
+  assert.equal(A.fitDay(day), null, 'eaten as planned');
+  M.addExtra(day, { id: 'p', name: 'Pizza', ing: [], kcal: 450, protein: 18 });
+  const f = A.fitDay(day); assert.ok(f.over > 400 && f.after < 150); assert.ok(!f.list.some((x) => x.i === 4 && x.change.skip), 'dinner stays');
+  A.useFit(day); assert.equal(A.fitDay(day), null, 'asked once'); assert.ok(M.valueOf(M.meal(1, 4, day)).protein > 25);
+  M.delExtra(day, 'p'); state.swap = {}; state.fit = ''; M.setSwap(day, 2, { skip: 1 });
+  const g = A.fitDay(day); assert.ok(g.over < -500 && g.after > g.over + 150, 'a skipped lunch is made up for');
+  A.leaveFit(day); assert.equal(A.fitDay(day), null);
+  const x = M.meal(1, 4, day, { less: 0 }), y = M.meal(1, 4, day, { less: 0.5 }), z = M.meal(1, 4, day, {}); // chicken thighs with potatoes
+  assert.ok(M.valueOf(x).kcal < M.valueOf(y).kcal && M.valueOf(y).kcal < M.valueOf(z).kcal); assert.ok(!x.use.c_potato && y.use.c_potato === 0.5 && x.use.c_thigh === 1);
+});

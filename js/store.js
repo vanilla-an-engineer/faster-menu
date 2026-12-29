@@ -5,6 +5,9 @@ const blank = () => ({
   own: false, recent: [],            // may you type in things the app does not know; what you picked last
   meals: {}, mealEdits: {},
   swap: {}, weekly: {}, extra: {},   // changed meals on one date, on every such weekday, and food outside the menu
+  moved: {},                         // shopping, cooking and training on another day than planned (js/shift.js)
+  fit: '',                           // the day for which a changed rest of the day was accepted or left alone (js/adjust.js)
+  review: { seen: {}, no: {}, did: {} }, more: [], bedBy: '', stepGoal: 10000, // the weekly review and what was accepted in it (js/views-review.js)
   sizes: {},                         // the pack you bought last time, per food
   since: null, snooze: null,         // for the backup reminder
   shop: { ticks: {}, edits: {}, removed: {}, custom: [], hideDone: false },

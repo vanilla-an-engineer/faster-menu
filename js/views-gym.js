@@ -7,6 +7,7 @@ import * as T from './training.js';
 import { back, dayTop, dec, lang, locale, tr, upper } from './lang.js';
 import { historyOf, twoOf, viewLog, viewRun } from './workout.js';
 import { fold } from './search.js';
+import { movesOf, sourceOf, sportsOn } from './shift.js';
 import { $, actions, area, bar, breakWords, changes, inputs, cog, commit, confirmSheet, esc, field, fmtDay, head, ib, icon, kg, linkRow, num, ring, seg, select, sheet, tile, today, toast, uid, wheelField } from './ui.js';
 import { range, wheel } from './wheel.js';
 
@@ -38,19 +39,22 @@ export const setsText = (sets) => {
 /* ---------- training on the Today page ---------- */
 const SPORT_ICON = { Swim: 'swim', Walk: 'steps' };
 const sportIcon = (s) => SPORT_ICON[s] || 'body';
+/** The program you follow, with the workouts that were moved to another day. */
+export const planOf = () => ({ ...getProgram(state.gym.program), moved: movesOf('gym') });
 /** Workouts and sport of a day, in the form the Today page lists them. */
 export function trainOn(date) {
-  const g = state.gym, p = getProgram(g.program), now = today(), out = [], a = date === now && g.active, sport = state.sport[L.dow(date)], did = g.log.filter((x) => x.date === date), logged = state.sportLog.filter((x) => x.date === date);
+  const g = state.gym, p = planOf(), now = today(), out = [], a = date === now && g.active, did = g.log.filter((x) => x.date === date), logged = state.sportLog.filter((x) => x.date === date);
+  const moved = (kind, from, on) => ({ move: [kind, '', from], ...(from === on ? {} : { from }) });
   const days = g.log.map((x) => x.date), open = (x) => { const o = L.gymOpen(p, days, now, x); return o === 'late' && L.planWeek(state.start, L.addDays(x, -1)) < 1 ? '' : o; };
   for (const x of did) out.push({ ic: 'gym', t: x.focus || 'Gym', s: x.min ? `${x.min} ${tr('min')}` : '', n: 1, m: 1, href: `#/gym/log/${x.id}`, done: true });
   if (a) { const n = a.items.reduce((s, i) => s + T.doneSets(i), 0), m = a.items.reduce((s, i) => s + i.sets.length, 0); out.push({ ic: 'gym', t: a.focus, s: `${a.paused ? `${tr('Paused')} · ` : ''}${tr('{n} of {m} sets done', { n, m })}`, n, m, href: '#/gym/run', live: true }); }
   else if (!did.length && !g.deload && open(date)) {
     let ahead = 0; for (let x = now; x < date; x = L.addDays(x, 1)) if (open(x)) ahead++;
     const st = L.programState(p, g.done + ahead), w = p.workouts[st.workout];
-    if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym', ...(open(date) === 'late' ? { late: L.addDays(date, -1) } : {}) });
+    if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym', ...moved('gym', sourceOf('gym', open(date) === 'late' ? L.addDays(date, -1) : date), open(date) === 'late' ? L.addDays(date, -1) : date), ...(open(date) === 'late' ? { late: L.addDays(date, -1) } : {}) });
   }
   for (const x of logged) out.push({ ic: sportIcon(x.type), t: x.type, s: `${x.min} ${tr('min')}`, n: 1, m: 1, href: '#/gym/history', done: true });
-  if (sport && !logged.some((x) => x.type === sport)) out.push(date > now ? { ic: sportIcon(sport), t: sport } : { ic: sportIcon(sport), t: sport, a: 'sport-log', data: `data-type="${esc(sport)}" data-date="${date}"`, meta: tr('Log') });
+  for (const { type, from } of sportsOn(date)) if (!logged.some((x) => x.type === type)) out.push({ ic: sportIcon(type), t: type, ...moved('sport', from, date), ...(date > now ? {} : { a: 'sport-log', data: `data-type="${esc(type)}" data-date="${date}"`, meta: tr('Log') }) });
   return out;
 }
 
@@ -131,7 +135,7 @@ actions['prog-use'] = (d) => {
   const go = () => { state.gym.program = d.id; state.gym.done = 0; state.gym.deload = false; location.hash = '#/gym'; };
   if (state.gym.done && !state.gym.deload) confirmSheet('Switch program?', 'You start at workout 1. History stays.', 'Switch', go); else { go(); commit(); }
 };
-const editable = (id) => {
+export const editable = (id) => {
   const c = state.gym.custom.find((p) => p.id === id); if (c) return c;
   return (state.gym.edits[id] ||= clone(PROGRAMS.find((p) => p.id === id)));
 };

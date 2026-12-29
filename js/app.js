@@ -11,8 +11,9 @@ import { mountWheels } from './wheel.js';
 import { viewProgress, viewSettings, viewWeek } from './views-more.js';
 import { noteUse, viewSleep } from './views-sleep.js';
 import { viewSync } from './views-sync.js';
+import { viewReview } from './views-review.js';
 
-const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, sync: viewSync, settings: viewSettings };
+const VIEWS = { today: viewToday, shop: viewShop, menu: viewMenu, cook: viewCook, gym: viewGym, progress: viewProgress, week: viewWeek, sleep: viewSleep, sync: viewSync, review: viewReview, settings: viewSettings };
 const TABS = [['today', 'Today'], ['shop', 'Shop'], ['menu', 'Menu'], ['cook', 'Cook'], ['gym', 'Gym']];
 const app = $('#app'), tabs = $('#tabs');
 let last = '', tab = 'today';
@@ -43,7 +44,7 @@ function render() {
   breakWords(next.content); app.replaceChildren(next.content);
   document.documentElement.style.setProperty('--pin', `${pin?.offsetHeight || 0}px`);
   document.body.classList.toggle('run', v === 'gym' && args[0] === 'run' && !!app.querySelector('.rtop'));
-  if (v !== 'settings' && v !== 'sync') tab = ['progress', 'week', 'sleep'].includes(v) ? 'today' : v;
+  if (v !== 'settings' && v !== 'sync') tab = ['progress', 'week', 'sleep', 'review'].includes(v) ? 'today' : v;
   const cur = tab;
   tabs.innerHTML = TABS.map(([k, l]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k)}<span>${tr(l)}</span></a>`).join('');
   mountWheels(app); afterGym(app); drawTimers();

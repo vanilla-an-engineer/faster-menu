@@ -52,7 +52,11 @@ export function programState(p, done) {
 }
 /** Rep target for a week; programs can alternate over a 2 or 3 week cycle. */
 export const repsFor = (item, week) => item.reps[(week - 1) % item.reps.length];
-export const isGymDay = (p, date) => p.days[dow(date)] === 'W';
+/** A gym day of the program. p.moved: { from: to } for workouts that were moved to another day. */
+export function isGymDay(p, date) {
+  const plan = (x) => p.days[dow(x)] === 'W', m = p.moved || {};
+  return (plan(date) && !m[date]) || Object.keys(m).some((x) => m[x] === date && plan(x));
+}
 /** Is a workout still to do on a day? `done`: the dates of finished workouts, `now`: today.
  *  A workout done early covers the next gym day of that week. One you missed stays for the day after, marked 'late'. */
 export function gymOpen(p, done, now, date) {

@@ -205,3 +205,11 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .chart .bar1 { fill: var(--acc); } .chart .bar1.low { fill: var(--off); } .dot { width: 12px; height: 12px; border-radius: 4px; background: var(--acc); } .dot.low { background: var(--off); }
 .slh { font-size: 17px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; } .slq { width: 24px; height: 24px; color: var(--mut); }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+
+/* moving a day, adjusting the rest of the day, the weekly review */
+.do.mvb { gap: 0; } .do.mvb .hit { text-align: left; text-decoration: none; } .do.mvb > .ib { margin-right: -12px; color: var(--mut); } .late.from { color: var(--mut); font-weight: 500; }
+.mdays { display: flex; gap: 6px; margin: 4px 0 16px; } .mdays button { flex: 1; min-width: 0; min-height: 60px; border-radius: 12px; background: var(--fill); display: grid; align-content: center; justify-items: center; gap: 2px; font-size: 13px; color: var(--mut); } .mdays b { font-size: 18px; color: var(--ink); }
+.mdays .no b, .mdays .no span { opacity: .35; } .mdays .cur { box-shadow: inset 0 0 0 2px var(--line); } .mdays [aria-pressed="true"], .mdays [aria-pressed="true"] b { background: var(--ink); color: var(--bg); opacity: 1; }
+.mv input { width: 24px; height: 24px; flex: none; accent-color: var(--acc); } .row.mv > .ic { margin-right: 14px; } .mv + .btn, .mv + .alert { margin-top: 16px; }
+.fit { background: var(--fill); border-radius: 13px; padding: 12px 14px; margin: 4px 0 10px; font-size: 15px; } .fit b { font-size: 16px; } .fit p { margin: 3px 0 0; color: var(--mut); } .fit .btns { margin: 10px 0 0; } .fit .btn.ghost, .tip .btn.ghost { background: var(--bg); }
+.rev .big { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; } .tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; background: var(--fill); border-radius: 16px; padding: 16px; margin: 18px 0; } .tip b { font-size: 18px; } .tip p { margin: 2px 0 0; color: var(--mut); } .tip .btns, .tip > .btn { grid-column: 1 / -1; margin: 12px 0 0; }

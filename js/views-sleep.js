@@ -49,7 +49,7 @@ export function bedRow(now) {
   const t = clockNow(), h = t.getHours(); if (h >= 4 && h < 20) return null;
   if (state.habits[L.addDays(now, 1)]?.sleep) return null;
   const on = state.bedAt && t - state.bedAt >= 0 && t - state.bedAt < 8 * 36e5, d = new Date(state.bedAt);
-  return { ic: 'moon', t: on ? 'Good night' : 'Going to bed', a: 'bed', data: `aria-pressed="${!!on}"`, n: on ? 1 : 0, m: 1, meta: on ? clock(d.getHours() * 60 + d.getMinutes()) : '' };
+  return { ic: 'moon', t: on ? 'Good night' : 'Going to bed', a: 'bed', data: `aria-pressed="${!!on}"`, n: on ? 1 : 0, m: 1, meta: on ? clock(d.getHours() * 60 + d.getMinutes()) : state.bedBy ? tr('by {t}', { t: state.bedBy }) : '' };
 }
 actions.bed = (d, el) => { state.bedAt = el.getAttribute('aria-pressed') === 'true' ? null : clockNow().getTime(); commit(); };
 

@@ -209,9 +209,9 @@ export function makerOf(k, date) {
 // A window is what one shopping trip feeds: Sunday's until Wednesday's trip, Wednesday's until Sunday's.
 export const windowAt = (date) => { const d = dow(date), sun = d === 6 || d < 2; return { trip: sun ? 'sun' : 'wed', date: addDays(date, sun ? -((d + 1) % 7) : 2 - d) }; };
 export const nextWindow = (w) => (w.trip === 'sun' ? { trip: 'wed', date: addDays(w.date, 3) } : { trip: 'sun', date: addDays(w.date, 4) });
-/** ctx: { home, start, today, items(trip), mealUse(day, i, date), taskUse(session, task) } */
+/** ctx: { home, start, today, items(trip), mealUse(day, i, date), taskUse(session, task) }, and tripReal(trip, date) and cookReal(session, date) when things can be moved to another day */
 function events(ctx, w) {
-  const out = [], cook = (s, date) => { if (!(COOK[s].fresh && ctx.start && date < ctx.start)) for (const t of COOK[s].tasks) if (!t.pack) out.push({ src: cookSrc(s, date, t.id), date, task: t.title, uses: ctx.taskUse(s, t) }); };
+  const out = [], cook = (s, date) => { if (!(COOK[s].fresh && ctx.start && date < ctx.start)) for (const t of COOK[s].tasks) if (!t.pack) out.push({ src: cookSrc(s, date, t.id), date: ctx.cookReal?.(s, date) || date, task: t.title, uses: ctx.taskUse(s, t) }); };
   const eat = (date, from, to) => { for (let i = from; i <= to; i++) out.push({ src: mealSrc(date, i), date, i, uses: ctx.mealUse(dow(date), i, date) }); };
   const day = (n) => addDays(w.date, n), dose = (n) => out.push({ src: `creatine:${day(n)}`, date: day(n), uses: { creatine: food('creatine').use } });
   cook(w.trip, w.date);
@@ -258,7 +258,7 @@ export function shopping(ctx, trip, date) {
   for (const [s, e] of Object.entries(ctx.home.log)) if (s.startsWith(`shop:${trip}:${date}:`)) for (const k of Object.keys(e.d)) if (at[k] < date) at[k] = date; // bought a day or two early for this very trip
   let w = firstWindow(ctx);
   while (w.date < date) {
-    if (w.date >= ctx.today) for (const [k, n] of Object.entries(target(ctx, w))) if (on(k, w.date, 2) < n) { left[k] = Math.max(n, food(k).pack); at[k] = w.date; } // a trip still to come fills up what it should
+    if ((ctx.tripReal?.(w.trip, w.date) || w.date) >= ctx.today) for (const [k, n] of Object.entries(target(ctx, w))) if (on(k, w.date, 2) < n) { left[k] = Math.max(n, food(k).pack); at[k] = w.date; } // a trip still to come fills up what it should
     for (const [k, n] of Object.entries(need(ctx, w))) if (food(k).unit !== 'has') left[k] = round(Math.max(0, on(k, w.date > ctx.today ? w.date : ctx.today) - n));
     w = nextWindow(w);
   }

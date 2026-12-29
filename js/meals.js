@@ -6,6 +6,8 @@ import { MEAL_PICS, TASK_PICS, picFor } from './pics.js';
 import { ALL, swapById } from './data-swaps.js';
 import { BOX, GOAL, nutrition } from './nutrition.js';
 import * as S from './stock.js';
+import { cookReal, tripReal } from './shift.js';
+import { tr } from './lang.js';
 import { today } from './ui.js';
 
 /* ---------- lookups (your changes win over the built-in plan) ---------- */
@@ -18,12 +20,25 @@ export function swapMeal(id) {
   if (id.startsWith('box:')) { const k = id.slice(4), f = S.food(k); return BOX[k] && { id, name: f.name, short: f.name, pic: f.pic, ing: [], use: { [k]: 1 }, value: BOX[k], steps: ['Reheat until steaming hot.'] }; }
   return swapById(id);
 }
-/** The meal in a slot (day 0-6, meal 0-4). With a date, changes for that one day count too. */
-export function meal(d, i, date) {
-  const o = date && state.swap[date]?.[i], week = state.weekly[`${d}-${i}`];
+const SIDES = { rice: 'rice', c_rice: 'rice', potato: 'potato', c_potato: 'potato', c_wedges: 'potato', pasta: 'pasta', noodles: 'noodles', rye: 'rye', pita: 'pita' };
+/** The side dish of a meal: { lines, name, kcal, protein }, or null. Not for dishes cooked in one pan. */
+export function sideOf(x) {
+  if (x.whole || x.use || !x.ing?.length) return null;
+  const side = (l) => Object.keys(S.lineUse(l)).map((k) => SIDES[k]).find(Boolean), lines = x.ing.filter(side); if (!lines.length || lines.length === x.ing.length) return null;
+  const { kcal, protein } = nutrition(lines); return { lines, name: S.food(side(lines[0])).name, kcal, protein };
+}
+/** A meal with only part of its side dish: 0.5 or 0. */
+function lessSide(x, less) {
+  const s = sideOf(x); if (!s) return x; const v = valueOf(x), use = S.usesOf(x.ing.filter((l) => !s.lines.includes(l)));
+  if (less) for (const [k, n] of Object.entries(S.usesOf(s.lines))) use[k] = S.food(k).unit === 'has' ? 1 : (use[k] || 0) + n * less;
+  return { ...x, less, use, ing: less ? x.ing : x.ing.filter((l) => !s.lines.includes(l)), kcal: Math.round(v.kcal - s.kcal * (1 - less)), protein: Math.round(v.protein - s.protein * (1 - less)), det: tr(less ? 'Half the side: {x}' : 'No side: {x}', { x: tr(s.name) }), changed: true };
+}
+/** The meal in a slot (day 0-6, meal 0-4). With a date, changes for that one day count too; `as` tries out another change. */
+export function meal(d, i, date, as) {
+  const o = as || (date && state.swap[date]?.[i]), week = state.weekly[`${d}-${i}`];
   if (o?.own) return { ...o.own, short: o.own.name, det: '', pic: picFor(o.own.name) || (o.own.ing || []).map(picFor).find(Boolean) || '', ing: o.own.ing || [], steps: [], changed: true };
   const alt = !o?.plan && swapMeal(o?.alt || week || '');
-  const x = alt ? { ...alt, det: '', from: undefined, changed: true } : planned(d, i);
+  const y = alt ? { ...alt, det: '', from: undefined, changed: true } : planned(d, i), x = o?.less === undefined ? y : lessSide(y, o.less);
   return o?.skip ? { ...x, skip: true, changed: true } : o ? { ...x, changed: true } : x;
 }
 export const mealUse = (d, i, date) => { const x = meal(d, i, date); return x.skip ? {} : x.use || x.whole || S.usesOf(x.ing); };
@@ -32,7 +47,7 @@ export const valueOf = (x) => { const n = nutrition(x.value || x.ing), typed = x
 export const task = (s, t) => ({ ...t, pic: TASK_PICS[`${s}.${t.id}`] || '', ...(state.cook.edits[`${s}.${t.id}`] || {}) });
 export const taskUse = (s, t) => S.usesOf(task(s, t).need);
 export const listed = (trip) => TRIPS[trip].items.filter((x) => !state.shop.removed[x.id]).map((x) => { const y = { ...x, ...(state.shop.edits[x.id] || {}) }; return { ...y, f: S.keyOf(y.name, y.qty) }; });
-export const ctx = () => ({ home: state.home, start: state.start, today: today(), items: listed, mealUse, taskUse });
+export const ctx = () => ({ home: state.home, start: state.start, today: today(), items: listed, mealUse, taskUse, tripReal, cookReal });
 export const tracking = () => Object.keys(state.home.log).some((s) => s.startsWith('shop:')); // nothing is called missing before the first shop
 
 /* ---------- booking ---------- */
@@ -44,7 +59,7 @@ function bookMeal(date, i) {
   for (const [k, n] of Object.entries(uses)) {
     const m = S.food(k).cooked && S.has(state.home, k) < n && S.makerOf(k, date); if (!m || (state.start && m.date < L.addDays(state.start, -1))) continue;
     const src = S.cookSrc(m.s, m.date, m.t); if (state.home.log[src]) continue;
-    bookTask(m.s, COOK[m.s].tasks.find((t) => t.id === m.t), m.date, { auto: 1 }); autos.push(src);
+    const real = cookReal(m.s, m.date); bookTask(m.s, COOK[m.s].tasks.find((t) => t.id === m.t), real < date ? real : date, { auto: 1 }, src); autos.push(src);
   }
   S.book(state.home, S.mealSrc(date, i), meal(d, i, date).short, minus(uses), date, autos.length ? { autos } : {});
 }

@@ -10,6 +10,7 @@ import { amounts, amountSheet, editLines, pick } from './picker.js';
 import { entry } from './search.js';
 import { busy, half, wheel } from './wheel.js';
 import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
+import { cookReal, nextTrip, sessionDay, tripDay, tripReal } from './shift.js';
 import { back, dayTop, dec, locale, tr, trStep, upper } from './lang.js';
 
 const edit = { shop: false, cook: false, item: '', step: null };   // pencil in the header switches a page to editing
@@ -18,7 +19,7 @@ actions['edit-mode'] = (d) => { edit[d.k] = !edit[d.k]; commit(); };
 
 export const foods = (list, check) => splitFoods(list).map((x) => [picFor(x), x, !!check && S.lacking(state.home, S.lineUse(x), today()).length > 0]);
 
-const cookKey = (s, date) => `${s}:${L.sessionDate(COOK[s].day, date, state.start, COOK[s].fresh)}`;
+const cookKey = (s, date) => `${s}:${sessionDay(s, date)}`;
 export function cookCount(s, date) {
   const ticks = state.cook.ticks[cookKey(s, date)] || {};
   let n = 0, total = 0; const open = [];
@@ -60,11 +61,11 @@ function firstRow({ k, left, next, spare }) {
 
 /* ---------- shopping ---------- */
 export function viewShop(arg) {
-  const tab = ['sun', 'wed', 'home'].includes(arg) ? arg : L.defaultTrip(today(), state.start);
-  const lbl = (t) => upper(fmtDay(L.tripDate(t, today(), state.start), { weekday: 'short', day: 'numeric' }));
+  const tab = ['sun', 'wed', 'home'].includes(arg) ? arg : nextTrip(today());
+  const lbl = (t) => upper(fmtDay(tripReal(t, tripDay(t, today())), { weekday: 'short', day: 'numeric' }));
   const segs = seg([['#/shop/sun', lbl('sun'), 'Sunday list'], ['#/shop/wed', lbl('wed'), 'Wednesday list'], ['#/shop/home', icon('home'), 'At home']], `#/shop/${tab}`);
   if (tab === 'home') return viewHome(segs);
-  const date = L.tripDate(tab, today(), state.start), key = `${tab}:${date}`, all = shopItems(tab, key), items = all.filter((x) => !x.cov), cov = all.filter((x) => x.cov), n = items.filter((x) => x.on).length, left = items.length - n, ed = edit.shop;
+  const date = tripDay(tab, today()), key = `${tab}:${date}`, all = shopItems(tab, key), items = all.filter((x) => !x.cov), cov = all.filter((x) => x.cov), n = items.filter((x) => x.on).length, left = items.length - n, ed = edit.shop;
   const twice = (x) => x.own && all.some((y) => y !== x && y.f === x.f);
   const shown = ed ? all : state.shop.hideDone ? items.filter((x) => !x.on) : items;
   const row = (x) => {
@@ -125,7 +126,7 @@ actions.untick = (d) => confirmSheet('Untick all?', 'This also takes the food ou
 const secOpts = SECTIONS.map((s) => [s, s]);
 /** Adds food to one trip's list; the same food twice becomes one line. */
 function putOnList(trip, k, n, weekly, use = '') {
-  const once = weekly ? null : `${trip}:${L.tripDate(trip, today(), state.start)}`, f = S.food(k), old = state.shop.custom.find((x) => x.trip === trip && x.once === once && S.keyOf(x.name, x.qty) === k), a = old && S.amount(old.qty);
+  const once = weekly ? null : `${trip}:${tripDay(trip, today())}`, f = S.food(k), old = state.shop.custom.find((x) => x.trip === trip && x.once === once && S.keyOf(x.name, x.qty) === k), a = old && S.amount(old.qty);
   if (old && f.unit !== 'has') old.qty = S.qtyText(k, n + (a ? S.toUnits(k, a.lo, a.u) : 0)); else if (!old) state.shop.custom.push({ id: 'c' + uid(), trip, name: f.name, qty: S.qtyText(k, n), sec: SECTIONS[f.sec], use, once });
   if (old && old.use !== use) old.use = '';
 }
@@ -134,7 +135,7 @@ actions['item-add'] = (d) => pick({ title: tr('Add to the list'), dishes: true, 
   done: (e, n, f) => {
     if (e.k) return putOnList(d.trip, e.k, n, f.weekly);
     // a bottle of oil or a bag of rice that is on the list already is enough for this dish too
-    const uses = S.usesOf(e.x.ing), now = new Set(shopItems(d.trip, `${d.trip}:${L.tripDate(d.trip, today(), state.start)}`).filter((x) => !x.cov && !x.on).map((x) => x.f)), big = (k) => { const f = S.food(k); return f.unit === 'has' || ((f.unit === 'g' || f.unit === 'ml') && f.pack >= uses[k] * 3); };
+    const uses = S.usesOf(e.x.ing), now = new Set(shopItems(d.trip, `${d.trip}:${tripDay(d.trip, today())}`).filter((x) => !x.cov && !x.on).map((x) => x.f)), big = (k) => { const f = S.food(k); return f.unit === 'has' || ((f.unit === 'g' || f.unit === 'ml') && f.pack >= uses[k] * 3); };
     const miss = S.lacking(state.home, uses, today()).filter((k) => !(now.has(k) && big(k)));
     for (const k of miss) putOnList(d.trip, k, S.buyAmount(k, uses[k], S.usable(state.home, k, today())), false, e.x.name);
     toast(miss.length ? tr('{n} {n:food/foods} added', { n: miss.length }) : 'Everything is at home');
@@ -142,7 +143,7 @@ actions['item-add'] = (d) => pick({ title: tr('Add to the list'), dishes: true, 
 const ownItem = (d, name) => sheet(`<h2>${tr('Add item')}</h2>${field('Item', 'name', name, 'required autocomplete="off"')}${field('Amount', 'qty', '', 'autocomplete="off"')}${select('Section', 'sec', secOpts, 'Other')}
   ${select('Repeat', 'often', [['once', 'Once'], ['weekly', 'Every week']], 'once')}<button class="btn">${tr('Add')}</button>`, (f) => {
   if (!f.name.trim()) return false;
-  state.shop.custom.push({ id: 'c' + uid(), trip: d.trip, name: back(f.name.trim()), qty: back(f.qty.trim()), sec: f.sec, use: '', once: f.often === 'once' ? `${d.trip}:${L.tripDate(d.trip, today(), state.start)}` : null });
+  state.shop.custom.push({ id: 'c' + uid(), trip: d.trip, name: back(f.name.trim()), qty: back(f.qty.trim()), sec: f.sec, use: '', once: f.often === 'once' ? `${d.trip}:${tripDay(d.trip, today())}` : null });
 });
 actions['item-edit'] = (d) => {
   const own = state.shop.custom.find((x) => x.id === d.id), base = TRIPS[d.trip].items.find((x) => x.id === d.id);
@@ -275,7 +276,7 @@ actions.portions = () => sheet(`<h2>${tr('Portions')}</h2><p>${tr(PORTIONS.intro
 /* ---------- cooking ---------- */
 export function viewCook(arg, sub) {
   if (COOK[arg]) return viewSession(arg, sub === 'time' && !!TIMES[arg]);
-  const t = today(), all = Object.keys(COOK).map((k) => ({ k, c: COOK[k], date: L.sessionDate(COOK[k].day, t, state.start, COOK[k].fresh), ...cookCount(k, t) })).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const t = today(), all = Object.keys(COOK).map((k) => ({ k, c: COOK[k], date: cookReal(k, sessionDay(k, t)), ...cookCount(k, t) })).sort((a, b) => (a.date < b.date ? -1 : 1));
   const row = ({ k, c, date, n, total }) => linkRow({ href: `#/cook/${k}`, title: tr(c.name), sub: (date === t ? `<b class="nowt">${tr('Today')}</b>` : fmtDay(date, c.fresh ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' })) + `, ${tr(c.time)}`, left: ring(c.fresh ? 'flame' : 'cook', n, total), right: `<span class="minis">${[...new Set(c.tasks.map((x) => task(k, x).pic).filter(Boolean))].map(pic).join('')}</span>` });
   return head('Cook', { right: ib('thermo', 'Food safety', 'safety') + cog() }) + `<section class="list big">${all.filter((x) => !x.c.fresh).map(row).join('')}</section><section class="list"><h2>${tr('Fresh')}</h2>${all.filter((x) => x.c.fresh).map(row).join('')}</section>`;
 }
