@@ -97,7 +97,7 @@ const flag = (l) => `<svg class="flag" viewBox="0 0 60 40" aria-hidden="true">${
 /** The flag in the header: tap it to choose a language. */
 export const langMenu = () => `<details class="lang"><summary class="ib" aria-label="${tr('Language')}: ${LANGS[lang()]}">${flag(lang())}</summary><div class="lmenu">${Object.entries(LANGS).map(([k, n]) => `<button type="button" data-a="lang" data-l="${k}" lang="${k}" aria-pressed="${k === lang()}">${flag(k)}<span>${n}</span>${k === lang() ? icon('check') : ''}</button>`).join('')}</div></details>`;
 /** The one big thing of a page: picture, title, a few words, and what to do about it. */
-export const bigCard = ({ img = '', label = '', title, sub = '', warn = '', body = '', btns = '' }) => `<section class="card">${img}<div class="cbody">${label ? `<p class="lab">${label}</p>` : ''}<h2>${esc(tr(title))}</h2>${sub ? `<p>${sub}</p>` : ''}${warn ? `<p class="no">${warn}</p>` : ''}${body}${btns ? `<div class="btns">${btns}</div>` : ''}</div></section>`;
+export const bigCard = ({ img = '', label = '', title, sub = '', warn = '', body = '', btns = '' }) => `<section class="card">${img}<div class="cbody"><div class="ctxt">${label ? `<p class="lab">${label}</p>` : ''}<h2>${esc(tr(title))}</h2>${sub ? `<p>${sub}</p>` : ''}${warn ? `<p class="no">${warn}</p>` : ''}</div>${body}${btns ? `<div class="btns">${btns}</div>` : ''}</div></section>`;
 /** The ⋯ at the top right: everything you rarely need on a page, by name. menus.x(data) = [[icon, text, action or #link, data]] */
 export const menus = {};
 export const moreBtn = (k, data = '') => ib('more', 'More', 'menu', `data-m="${k}" ${data}`);

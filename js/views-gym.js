@@ -58,7 +58,7 @@ export function trainOn(date) {
     if (!st.finished) out.push({ ic: 'gym', t: w.focus, s: w.items.map((i) => tr(getEx(i.ex).name)).join(', '), meta: `${T.minutes(w, p.circuit, p.rest || [60, 90])} ${tr('min')}`, href: '#/gym', w: st.workout, fig: bigFig(w.items[0]?.ex), ...moved('gym', sourceOf('gym', open(date) === 'late' ? L.addDays(date, -1) : date), open(date) === 'late' ? L.addDays(date, -1) : date), ...(open(date) === 'late' ? { late: L.addDays(date, -1) } : {}) });
   }
   for (const x of logged) out.push({ ic: sportIcon(x.type), t: x.type, s: `${x.min} ${tr('min')}`, n: 1, m: 1, href: '#/gym/history', done: true });
-  for (const { type, from } of sportsOn(date)) if (!logged.some((x) => x.type === type)) out.push({ ic: sportIcon(type), t: type, ...moved('sport', from, date), ...(date > now ? {} : { a: 'sport-log', data: `data-type="${esc(type)}" data-date="${date}"` }) });
+  for (const { type, from } of sportsOn(date)) if (!logged.some((x) => x.type === type)) out.push({ ic: sportIcon(type), t: type, ...moved('sport', from, date), ...(date > now ? {} : { a: 'sport-log', data: `data-type="${esc(type)}" data-date="${date}" data-from="${from}"` }) });
   return out;
 }
 
@@ -91,7 +91,7 @@ let pickW = -1; // another workout than the next one, chosen on the gym page
 export const leaveGym = () => { pickW = -1; };
 actions['run-pick'] = (d) => { pickW = +d.w; commit(); };
 menus.gym = (d) => {
-  const g = state.gym, p = getProgram(g.program), st = L.programState(p, g.done), now = today(), busy = g.deload || g.active, from = planOf().moved && sourceOf('gym', now), mv = !busy && L.isGymDay(planOf(), now) && !g.log.some((x) => x.date === now) && moveOf('gym', '', from);
+  const g = state.gym, p = getProgram(g.program), st = L.programState(p, g.done), busy = g.deload || g.active, open = !busy && trainOn(today()).find((x) => x.ic === 'gym' && x.move && !x.done), mv = open && moveOf(...open.move);
   return [...(busy || p.workouts.length < 2 ? [] : p.workouts.map((x, i) => [i === +d.w ? 'check' : 'gym', `${tr(x.name)}: ${tr(x.focus)}`, 'run-pick', `data-w="${i}"`, i === st.workout ? tr('next') : ''])),
     !busy && ['edit', 'Change exercises', `#/gym/edit/${p.id}/${d.w}`], !busy && ['skip', 'Skip this workout', 'run-skip'], mv && ['today', 'Move the workout', 'move', mv],
     ['swim', 'Change your sport days', 'week-edit', '', DAYS.map((x, i) => [x, i]).filter(([, i]) => state.sport[i]).map(([x, i]) => `${dayTop(x, i, 2)} ${tr(state.sport[i])}`).join(', ')]];
@@ -109,8 +109,8 @@ actions['week-edit'] = () => {
   sheet(`<h2>${tr('Other sports')}</h2>${DAYS.map((d, i) => select(d, `d${i}`, opts, state.sport[i])).join('')}<button class="btn">${tr('Save')}</button>`, (f) => { state.sport = DAYS.map((_, i) => f[`d${i}`]); });
 };
 actions['sport-log'] = (d) => {
-  const types = ['Swim', 'Walk', 'Run', 'Bike', 'Football', 'Other sport'], last = state.sportLog.filter((x) => x.type === d.type).at(-1);
-  sheet(`<h2>${tr('Log sport')}</h2>${select('Sport', 'type', types.map((x) => [x, x]), d.type)}${field('Date', 'date', d.date, `type="date" max="${today()}" required`)}<div class="two2">${wheelField('Minutes', wheel({ name: 'min', list: range(5, 300, 5), value: last?.min || 30, label: tr('Minutes'), cls: 'low' }))}${wheelField('Metres (optional)', wheel({ name: 'dist', list: [...range(50, 3000, 50), ...range(3250, 10000, 250), ...range(11000, 100000, 1000)], label: tr('Metres (optional)'), cls: 'low' }))}</div>${field('Note (optional)', 'note')}<button class="btn">${tr('Save')}</button>`, (f) => {
+  const types = ['Swim', 'Walk', 'Run', 'Bike', 'Football', 'Other sport'], last = state.sportLog.filter((x) => x.type === d.type).at(-1), mv = d.from ? moveOf('sport', '', d.from) : '';
+  sheet(`<h2>${tr('Log sport')}</h2>${select('Sport', 'type', types.map((x) => [x, x]), d.type)}${field('Date', 'date', d.date, `type="date" max="${today()}" required`)}<div class="two2">${wheelField('Minutes', wheel({ name: 'min', list: range(5, 300, 5), value: last?.min || 30, label: tr('Minutes'), cls: 'low' }))}${wheelField('Metres (optional)', wheel({ name: 'dist', list: [...range(50, 3000, 50), ...range(3250, 10000, 250), ...range(11000, 100000, 1000)], label: tr('Metres (optional)'), cls: 'low' }))}</div>${field('Note (optional)', 'note')}<button class="btn">${tr('Save')}</button>${mv ? `<button type="button" class="btn text" data-a="move" ${mv}>${tr('Move the sport')}</button>` : ''}`, (f) => {
     const min = num(f.min); if (!min || min <= 0 || min > 1000) { toast('Enter the minutes'); return false; }
     state.sportLog.push({ id: uid(), date: f.date, type: f.type, min, dist: num(f.dist) || '', note: f.note.trim() });
     state.sportLog.sort((x, y) => (x.date < y.date ? -1 : 1));

@@ -10,7 +10,7 @@ import { macros } from './nutrition.js';
 import { amounts, amountSheet, editLines, pick } from './picker.js';
 import { entry } from './search.js';
 import { busy, half, wheel } from './wheel.js';
-import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
+import { addExtra, bookTask, checkMeal, cookNeeded, ctx, delExtra, isAhead, listed, meal, setEaten, setSwap, swapsFor, swapMeal, task, tracking, valueOf } from './meals.js';
 import { cookReal, nextTrip, sessionDay, tripDay, tripReal } from './shift.js';
 import { back, dayTop, dec, locale, tr, trStep, upper } from './lang.js';
 
@@ -236,7 +236,7 @@ export function viewMenu(arg) {
 }
 actions.meal = (d) => {
   const x = meal(+d.d, +d.i, d.date), at = `data-d="${d.d}" data-i="${d.i}" ${d.date ? `data-date="${d.date}"` : ''}`, v = valueOf(x);
-  sheet(`${hero(x.pic)}<h2>${esc(tr(x.short))}</h2><p class="nu">${x.skip ? tr('Skipped') : num2(v, true)}${x.from && !x.skip ? ` · ${tr(COOK[x.from].fresh ? 'cook today' : 'from the box')}` : ''}</p>${ings(foods(x.ing, checkMeal(+d.d, +d.i, d.date)))}${stepList(x.steps)}
+  sheet(`${hero(x.pic)}<h2>${esc(tr(x.short))}</h2><p class="nu">${x.skip ? tr('Skipped') : num2(v, true)}${x.from && !x.skip ? ` · ${tr(COOK[x.from].fresh ? 'cook today' : 'from the box')}` : ''}</p>${d.date && !x.skip && !isAhead(d.date) ? `<div class="btns eatb"><button type="button" class="btn ${state.meals[d.date]?.[d.i] ? 'ghost' : 'go'}" data-a="eat" ${at}>${state.meals[d.date]?.[d.i] ? tr('Not eaten') : `${icon('check')} ${tr('Ate it')}`}</button></div>` : ''}${ings(foods(x.ing, checkMeal(+d.d, +d.i, d.date)))}${stepList(x.steps)}
     ${x.from && COOK[x.from].fresh && !x.skip && (!d.date || L.sessionDate(COOK[x.from].day, today(), state.start, true) === d.date) ? `<div class="btns"><a class="btn" href="#/cook/${x.from}" data-a="close-sheet">${icon('flame')} ${tr('Cook')}</a></div>` : ''}
     <div class="btns"><button type="button" class="btn ghost" data-a="swap" ${at}>${icon('loop')} ${tr('Swap')}</button>${d.date ? (x.changed ? '' : `<button type="button" class="btn ghost" data-a="swap-set" data-id="skip" ${at}>${tr('Skip meal')}</button>`) : x.changed ? '' : `<button type="button" class="btn ghost" data-a="meal-edit" ${at}>${icon('edit')} ${tr('Edit')}</button>`}${x.changed ? `<button type="button" class="btn ghost" data-a="swap-set" data-id="" ${at}>${tr('Back to plan')}</button>` : ''}</div>`);
 };
@@ -269,7 +269,7 @@ const ownMeal = (d, name) => sheet(`<h2>${tr('What did you eat?')}</h2>${field('
   const x = { name: back(f.name.trim()), ing, ...(kcal === null ? {} : { kcal }), ...(protein === null ? {} : { protein }) };
   if (d.i !== undefined) { setSwap(d.date, +d.i, { own: x }); setEaten(d.date, +d.i, true); } else addExtra(d.date, { id: uid(), ...x });
 });
-actions['extra-del'] = (d) => { delExtra(d.date, d.id); commit(); };
+actions['extra-del'] = (d) => { delExtra(d.date, d.id); actions['close-sheet'](); commit(); };
 actions['meal-edit'] = (d, el, byText) => {
   const k = `${d.d}-${d.i}`, x = meal(+d.d, +d.i);
   if (!byText) return editLines({ title: esc(tr(x.short)), lines: [...x.ing], save: (ing) => { state.mealEdits[k] = { name: x.name, ing, steps: x.steps }; }, text: () => actions['meal-edit'](d, null, true), extra: state.mealEdits[k] ? `<button type="button" class="btn text danger" data-a="meal-reset" data-k="${k}">${tr('Restore original')}</button>` : '' });
