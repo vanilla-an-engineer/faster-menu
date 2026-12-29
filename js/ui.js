@@ -146,7 +146,9 @@ export const lines = (s) => String(s).split('\n').map((x) => x.trim()).filter(Bo
 
 let tt;
 export function toast(msg) {
-  const el = $('#toast'); el.textContent = tr(msg); el.classList.add('show');
+  const el = $('#toast'); el.textContent = tr(msg);
+  if (el.showPopover) { el.popover = 'manual'; if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } // so it also shows above an open sheet
+  el.classList.add('show');
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2800);
 }
 

@@ -3,13 +3,14 @@ import * as L from './logic.js';
 import { adopt, blankHome, fmt, food } from './stock.js';
 import { eatenOn, goal } from './meals.js';
 import { picFor } from './pics.js';
+import { hm } from './sleep.js';
 import { getProgram } from './views-gym.js';
 import { dec, locale, tr } from './lang.js';
 import { versionRow } from './update.js';
 import { actions, changes, commit, confirmSheet, esc, fmtDay, langMenu, fmtShort, head, icon, kg, logo, num, pic, ring, seg, today, toast } from './ui.js';
 const day = (d) => fmtDay(d, { day: 'numeric', month: 'short' });
 
-const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist']], cur);
+export const tabs = (cur) => seg([['#/week', 'Week', 'This week'], ['#/progress', 'Weight', 'Weight and waist'], ['#/sleep', 'Sleep', 'Sleep']], cur);
 /* ---------- the week in numbers ---------- */
 export function viewWeek(arg) {
   const t = today(), mon = L.mondayOf(/^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : t), days = [0, 1, 2, 3, 4, 5, 6].map((n) => L.addDays(mon, n)), past = days.filter((d) => d <= t), g = goal();
@@ -23,7 +24,7 @@ export function viewWeek(arg) {
     ${cell(ring('menu', meals, 35), `${meals}/35`, 'meals')}${cell(ring('gym', gym, plan || 1), plan ? `${gym}/${plan}` : gym, 'workouts')}
     ${cell(ring('flame', kcal || 0, g.kcal), kcal === null ? null : nf(kcal), 'kcal a day', tr('Goal {a}', { a: nf(g.kcal) }))}${cell(ring('body', prot || 0, g.protein), prot === null ? null : tr('{n} g', { n: Math.round(prot) }), 'protein a day', tr('Goal {a}', { a: tr('{n} g', { n: g.protein }) }))}
     ${cell(icon('scale'), now ? `${dec(now.avg.toFixed(1))} ${tr('kg')}` : null, 'average weight', diff === null ? '' : tr('{a} kg on last week', { a: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${dec(Math.abs(diff).toFixed(1))}` }))}${cell(icon('steps'), habit('steps') === null ? null : nf(habit('steps')), 'steps a day')}
-    ${cell(icon('bed'), habit('sleep') === null ? null : `${dec(habit('sleep').toFixed(1))} ${tr('h')}`, 'sleep a night')}${cell(icon('swim'), `${sport} ${tr('min')}`, 'swim and other sport')}</section>
+    ${cell(icon('bed'), habit('sleep') === null ? null : `${hm(habit('sleep'))} ${tr('h')}`, 'sleep a night')}${cell(icon('swim'), `${sport} ${tr('min')}`, 'swim and other sport')}</section>
     <section class="list"><h2>${tr('Thrown away')}</h2>${Object.entries(bin).map(([k, n]) => `<div class="row">${pic(food(k).pic || picFor(food(k).name))}<span class="t">${esc(tr(food(k).name))}</span><span class="q">${fmt(k, n)}</span></div>`).join('') || `<p class="note under">${tr('Nothing.')}</p>`}</section>
     <p class="note">${tr('Averages use only days you logged. Calories are estimates.')}</p>` : `<p class="note">${tr('Nothing here yet.')}</p>`);
 }
@@ -66,7 +67,7 @@ export function viewSettings() {
       <div class="row"><label class="hit filebtn">${row('load', 'Load backup')}<input type="file" accept=".json,application/json" data-c="restore" aria-label="${tr('Load a backup')}"></label></div>
       <p class="note under">${tr('Your data is only on this phone.')}</p></section>
     <section class="list"><h2>${tr('Advanced')}</h2><div class="row"><label class="hit">${row('edit', 'Own food and exercises', 'Type in things the app does not know')}<input type="checkbox" role="switch" class="switch" data-c="own" ${state.own ? 'checked' : ''}></label></div></section>
-    <section class="list"><h2>${tr('App')}</h2>${versionRow()}</section>
+    <section class="list"><h2>${tr('App')}</h2>${versionRow()}<a class="row link" href="#/sync">${row('loop', 'Fill in from iPhone', 'Sleep, steps, weight')}</a></section>
     <section class="list"><h2>${tr('Plan')}</h2><div class="row"><label class="hit" for="startdate">${row('today', 'First Monday')}</label></div><div class="inline"><input id="startdate" type="date" value="${state.start || L.nextMonday(L.addDays(today(), 1))}"><button class="btn small" data-a="set-start">${tr('Save')}</button></div>
       <div class="row"><button class="hit" data-a="reset-food">${row('loop', 'Restore original menu', 'Removes your edits to meals, lists, cooking')}</button></div>
       <div class="row"><button class="hit" data-a="empty-home">${row('home', 'Empty home stock', 'Sets every food at home to zero')}</button></div></section>
