@@ -1,9 +1,9 @@
-// The Today page: one big card with what comes now, and the whole day as three rings in each other: meals, things to do, body. A tap on a ring or its line shows what is in it, the button at the top shows the week.
+// The Today page: one big card with what comes now, and the whole day as three rings in each other: meals, things to do, body. A tap on a ring or its line shows what is in it, the button at the top shows the week, both in a panel from below, so the page never moves.
 import { state } from './store.js';
 import * as L from './logic.js';
 import * as S from './stock.js';
 import { COOK, DAYS, MEAL_SLOTS, THAW, THAW_FOR } from './data-food.js';
-import { $, actions, bigCard, closeSheet, commit, esc, fmtDay, fmtShort, hero, ib, icon, langMenu, logo, numberSheet, pic, sheet, tick, toast, wide, wideCls, today } from './ui.js';
+import { $, actions, bigCard, breakWords, closeSheet, commit, esc, fmtDay, fmtShort, hero, ib, icon, langMenu, logo, numberSheet, pic, sheet, tick, toast, wide, wideCls, today } from './ui.js';
 import { picFor } from './pics.js';
 import { checkMeal, ctx, eatenOn, goal, isAhead, meal, setEaten, tracking, valueOf } from './meals.js';
 import { cookCount, foods, num2, shopItems } from './views-food.js';
@@ -93,7 +93,7 @@ document.addEventListener('pointermove', (e) => { if (from && Math.hypot(e.clien
 for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { clearTimeout(hold); from = null; }, { passive: true });
 actions.water = (d) => {
   if (held) { held = false; return; } const h = (state.habits[d.date] ||= {}), first = !Object.values(state.habits).some((x) => x.water);
-  h.water = Math.min(8000, (h.water || 0) + 250); const open = $('#sheet').open; closeSheet(); commit(); if (first || open) toast(first ? '+1 glass. Hold to correct.' : tr('Water: {a}', { a: `${dec(h.water / 1000)} ${tr('l')}` }));
+  h.water = Math.min(8000, (h.water || 0) + 250); const panel = !!$('#sheet [data-group]'), open = $('#sheet').open && !panel; if (!panel) closeSheet(); commit(); if (first || open) toast(first ? '+1 glass. Hold to correct.' : tr('Water: {a}', { a: `${dec(h.water / 1000)} ${tr('l')}` }));
 };
 const lastWeight = (date) => state.weigh[Object.keys(state.weigh).filter((d) => d < date).sort().at(-1)] ?? '';
 
@@ -103,7 +103,7 @@ function tile(x) {
   const cls = ['tl', x.pic === undefined ? 'sym' : '', x.done ? 'done' : '', x.now ? 'now' : '', x.quiet ? 'quiet' : '', x.warn ? 'warn' : ''].filter(Boolean).join(' ');
   const inner = `<span class="tp">${x.pic === undefined ? icon(x.ic) : pic(x.pic)}${x.part ? `<svg class="pt" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="${dash(Math.min(100, 100 * x.part))}"/></svg>` : ''}${x.done && x.pic !== undefined ? `<i>${icon('check')}</i>` : ''}</span><b>${esc(tr(x.t))}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}`;
   const label = `aria-label="${esc([x.name || tr(x.t), x.s, x.done ? tr('done') : ''].filter(Boolean).join(', '))}"`;
-  return x.href ? `<a class="${cls}" href="${x.href}" ${label}>${inner}</a>` : `<button class="${cls}" data-a="${x.a}" ${x.data || ''} ${x.check ? `role="checkbox" aria-checked="${!!x.done}"` : ''} ${label}>${inner}</button>`;
+  return x.href ? `<a class="${cls}" href="${x.href}" ${label}>${inner}</a>` : `<button type="button" class="${cls}" data-a="${x.a}" ${x.data || ''} ${x.check ? `role="checkbox" aria-checked="${!!x.done}"` : ''} ${label}>${inner}</button>`;
 }
 /** From and until when each meal of the day is usual, as an hour. */
 const FROM = [4, 10, 12, 15, 18], UNTIL = [11, 12, 15, 18, 28];
@@ -137,11 +137,11 @@ actions['thaw-list'] = (d) => { const [x] = thaw(d.date, d.late ? d.date : undef
 function firstLine(now) {
   const l = S.useFirst(ctx()).filter((x) => x.spare > 0 || x.next?.date !== now).filter((x) => x.left <= 2).slice(0, 3); if (!l.length) return '';
   const inner = `${icon('clock')}<span><b>${tr('Use first')}</b> ${esc(names(l.map((x) => S.food(x.k).name)))}</span>`;
-  return l.length > 1 ? `<a class="hintl" href="#/shop/home">${inner}</a>` : `<button class="hintl" data-a="food" data-k="${esc(l[0].k)}">${inner}</button>`;
+  return l.length > 1 ? `<a class="hintl" href="#/shop/home">${inner}</a>` : `<button type="button" class="hintl" data-a="food" data-k="${esc(l[0].k)}">${inner}</button>`;
 }
 
 /* ---------- what comes now, as one big card ---------- */
-const face = (k) => `<div class="cimg flat">${icon(k)}</div>`, minis = (l) => (l.length ? `<div class="cimg row5">${l.slice(0, 5).map((k) => pic(k)).join('')}</div>` : face('shop'));
+const face = (k) => `<div class="cimg flat">${icon(k)}</div>`, minis = (l) => (l.length ? `<div class="cimg row5">${l.slice(0, 10).map((k) => pic(k)).join('')}</div>` : face('shop'));
 function nowCard(x, foot) {
   const v = x.slot === undefined ? null : valueOf(x.x);
   const mv = x.move && moveOf(...x.move), move = mv ? `<button class="btn ghost" data-a="move" ${mv}>${tr('Move')}</button>` : '', when = x.late || x.from, label = when ? tr('From {d}', { d: fmtDay(when, { weekday: 'long' }) }) : '';
@@ -182,7 +182,7 @@ const GROUPS = [['eat', 'Eat'], ['do', 'To do'], ['body', 'Body']];
 function dayRings(date, g, say) {
   const l = GROUPS.filter(([k]) => k !== 'eat' || g.eat.m), part = (k) => (g[k].m ? share(g[k]) : 100), at = (k) => `data-a="today-group" data-k="${k}"`, all = l.every(([k]) => g[k].n >= g[k].m);
   return `<section class="rings"><div class="pic3"><svg viewBox="0 0 128 128" aria-hidden="true">${l.map(([k], i) => `<g class="g-${k}" ${at(k)}><circle cx="64" cy="64" r="${57 - i * 16}"/>${part(k) ? `<circle class="v" cx="64" cy="64" r="${57 - i * 16}" pathLength="100" stroke-dasharray="${dash(part(k))}"/>` : ''}</g>`).join('')}</svg>${all ? icon('check') : ''}</div>
-    <div class="legend3">${l.map(([k, t]) => { const x = g[k]; return `<button ${at(k)} class="g-${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-expanded="${group === k}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><i></i><strong>${tr(t)}</strong>${x.n >= x.m ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}</span>${say[k].map((y) => `<em>${y}</em>`).join('')}</button>`; }).join('')}</div></section>`;
+    <div class="legend3">${l.map(([k, t]) => { const x = g[k]; return `<button ${at(k)} class="g-${k}" data-ring="${date}:${k}" data-n="${x.n}" data-m="${x.m}" aria-label="${tr(t)}, ${tr('{n} of {m} done', x)}"><span><i></i><strong>${tr(t)}</strong>${x.n >= x.m ? icon('check') : `<b>${x.n}<small>/${x.m}</small></b>`}</span>${say[k].map((y) => `<em>${y}</em>`).join('')}</button>`; }).join('')}</div></section>`;
 }
 /* the short lines next to the rings */
 const pair = (t, v) => `<b>${esc(tr(t))}</b> ${esc(v)}`;
@@ -198,6 +198,7 @@ let tap = null; const seen = {};
 document.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
 /** After a redraw: when a ring has moved on, a spark flies from the finger to it and it grows on from where it was. */
 export function afterToday(root) {
+  renewPanel();
   for (const btn of root.querySelectorAll('[data-ring]')) {
     const id = btn.dataset.ring, el = root.querySelector('.pic3'), arc = el.querySelector(`.g-${btn.dataset.k} .v`), n = +btn.dataset.n, m = +btn.dataset.m, p = share({ n, m }), was = seen[id]; seen[id] = { n, p };
     if (!was || n <= was.n || matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
@@ -212,10 +213,13 @@ export function afterToday(root) {
 const meter = (n, max, unit) => `<span><span><b>${Math.round(n).toLocaleString(locale())}</b> / ${max.toLocaleString(locale())} ${tr(unit)}</span><span class="bar"><i style="width:${Math.min(100, (100 * n) / max)}%"></i></span></span>`;
 
 /* ---------- the page ---------- */
-let weekOpen = false, group = '';
-export const leaveToday = () => { weekOpen = false; group = ''; };
-actions['week-open'] = () => { weekOpen = !weekOpen; group = ''; commit(); }; // one thing open at a time, so the page still fits
-actions['today-group'] = (d) => { group = group === d.k ? '' : d.k; weekOpen = false; commit(); if (group) $('.glance')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
+/* Details open in a panel from below, over the page: nothing on the page itself moves. */
+let inside = {}, weekPanel = ''; // what the panels show, renewed with every redraw
+const groupPanel = (k) => { const x = inside[k]; return `<h2>${tr(GROUPS.find((y) => y[0] === k)[1])} <small>${x.n}/${x.m}</small></h2>${x.html()}`; };
+actions['week-open'] = () => sheet(weekPanel);
+actions['today-group'] = (d) => { if (inside[d.k]) sheet(`<div data-group="${d.k}">${groupPanel(d.k)}</div>`); };
+/** After a redraw the open panel shows the new state too, such as one more glass of water. */
+function renewPanel() { const el = $('#sheet [data-group]'); if (el && inside[el.dataset.group]) { el.innerHTML = groupPanel(el.dataset.group); breakWords(el); } }
 /** Lower comes first. The first one becomes the big card. */
 function rankOf(x, h) {
   if (x.rank !== undefined) return x.rank;
@@ -243,8 +247,9 @@ export function viewToday(arg) {
   // two days back for what is late, and up to two weeks on for what was done early
   const of = plan(L.addDays(mon, -2), 11, now), points = DAYS.map((_, i) => { const x = L.addDays(mon, i); return x > now ? null : score(x, of(x)); });
   const weekName = w === 0 ? tr('Starts {d}', { d: fmtShort(state.start) }) : w > 8 ? tr('8 weeks done') : tr('Week {n} of {m}', { n: w, m: 8 });
-  let h = live ? `<header class="top"><button class="dayhead" data-a="week-open" aria-expanded="${weekOpen}"><span><h1>${tr('Today')}</h1><p>${fmtDay(date)}</p></span><span class="pill">${icon('today')}${w > 0 && w < 9 ? (weekOpen ? weekName : tr('Week {n}', { n: w })) : ''}${icon(weekOpen ? 'up' : 'down')}</span></button></header>` : `<header class="top"><div class="ttl"><h1>${upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${fmtDay(date, { day: 'numeric', month: 'long' })} · ${weekName}</p></div><a class="pill back" href="#/today">${tr('Today')}</a></header>`;
-  if (!live || weekOpen) h += `<div class="weeknav">${mon > L.mondayOf([now, L.addDays(state.start, -1)].sort()[0]) ? `<a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>` : '<span class="ib"></span>'}${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), s: points[i], on: x === date, now: x === now }; }))}${mon < L.mondayOf([now, L.addDays(state.start, 55)].sort()[1]) ? `<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a>` : '<span class="ib"></span>'}</div>`;
+  let h = live ? `<header class="top"><button class="dayhead" data-a="week-open" aria-haspopup="dialog"><span><h1>${tr('Today')}</h1><p>${fmtDay(date)}</p></span><span class="pill">${icon('today')}${w > 0 && w < 9 ? tr('Week {n}', { n: w }) : ''}${icon('down')}</span></button></header>` : `<header class="top"><div class="ttl"><h1>${upper(fmtDay(date, { weekday: 'long' }))}</h1><p>${fmtDay(date, { day: 'numeric', month: 'long' })} · ${weekName}</p></div><a class="pill back" href="#/today">${tr('Today')}</a></header>`;
+  const strip = `<div class="weeknav">${mon > L.mondayOf([now, L.addDays(state.start, -1)].sort()[0]) ? `<a class="ib" href="#/today/${L.addDays(date, -7)}" aria-label="${tr('Week before')}">${icon('back')}</a>` : '<span class="ib"></span>'}${dayStrip(DAYS.map((n, i) => { const x = L.addDays(mon, i); return { date: x, href: x === now ? '#/today' : `#/today/${x}`, name: `${tr(n)} ${fmtDay(x, { day: 'numeric', month: 'long' })}`, top: dayTop(n, i, 1), bottom: +x.slice(8), s: points[i], on: x === date, now: x === now }; }))}${mon < L.mondayOf([now, L.addDays(state.start, 55)].sort()[1]) ? `<a class="ib" href="#/today/${L.addDays(date, 7)}" aria-label="${tr('Week after')}">${icon('next')}</a>` : '<span class="ib"></span>'}</div>`;
+  if (live) weekPanel = `<h2>${weekName}</h2>${strip.replaceAll('<a ', '<a data-a="close-sheet" ')}`; else h += strip;
 
   const tasks = tasksOf(date, of), meals = w > 0 ? MEAL_SLOTS.map((_, i) => mealItem(i, date)) : [], extra = w > 0 && !ahead ? state.extra[date] || [] : [], hour = dayHour();
   const bed = live && bedRow(now), review = live && reviewRow(now), paste = live && pasteDue(now), early = live && hour < 12 && !state.habits[date]?.sleep;
@@ -253,20 +258,21 @@ export function viewToday(arg) {
     const due = meals.find((x) => !x.over && hour >= FROM[x.slot] && hour < UNTIL[x.slot])?.x.from; // cooked fresh for the meal that is due: cooking comes before eating
     open = [...tasks.filter((x) => !x.done).map((x) => (x.ic === 'flame' && x.k === due ? { ...x, rank: 2.9 } : x)), ...meals.filter((x) => !x.over), ...[bed, review].filter(Boolean)].map((x) => ({ of: x, ...x, r: rankOf(x, hour) })).filter((x) => x.r < 50).sort((a, b) => a.r - b.r); if (!early && !bed?.n) top = open.shift() || null;
     const foot = nextLine(open[0], tasks, date);
-    h += notice(now, w) + (early ? dawnCard(date, paste, foot) : bed?.n ? `<section class="card alldone"><span class="p i">${icon('moon')}</span><h2>${tr('Good night')}</h2></section>` : top ? nowCard(top, foot) : `<section class="card alldone"><span class="p i">${icon('check')}</span><h2>${tr('All done')}</h2></section>`);
+    h += (early ? dawnCard(date, paste, foot) : bed?.n ? `<section class="card alldone"><span class="p i">${icon('moon')}</span><h2>${tr('Good night')}</h2></section>` : top ? nowCard(top, foot) : `<section class="card alldone"><span class="p i">${icon('check')}</span><h2>${tr('All done')}</h2></section>`);
   }
   const sum = (l) => l.reduce((a, v) => ({ kcal: a.kcal + v.kcal, protein: a.protein + v.protein }), { kcal: 0, protein: 0 }), g = goal(), e = ahead ? sum(meals.filter((x) => !x.x.skip).map((x) => valueOf(x.x))) : eatenOn(date), meters = meter(e.kcal, g.kcal, 'kcal') + meter(e.protein, g.protein, 'g protein');
-  const show = (k) => !live || group === k;
-  if (live) {
-    h += dayRings(date, groupsOf(date, tasks), { eat: eatLines(e, g), do: doLines(tasks), body: bodyLines(date) });
-  }
-  if (meals.length && show('eat')) h += `<section class="glance">${ahead ? `<div class="nut plan">${meters}</div>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>`}<div class="tls">${[...meals.map((x) => ({ ...x, now: top?.slot === x.slot })), ...extra.map((x) => extraItem(x, date))].map(tile).join('')}</div>${live ? firstLine(now) : ''}</section>`;
-  if (show('do')) {
-    const jobs = [...tasks.map((x, i) => ({ ...choreItem(x, i, date), now: !!top && top.t === x.t && top.ic === x.ic && !x.done })), ...(paste && !early ? [{ ic: 'save', t: 'From iPhone', a: 'paste' }] : []), ...(review ? [{ ic: 'chart', t: review.t, href: review.href, now: top?.t === review.t }] : []), ...(bed ? [{ ic: 'moon', t: bed.t, s: bed.meta, a: 'bed', data: bed.data, done: !!bed.n, now: top?.a === 'bed' }] : [])];
-    const next = L.addDays(now, 1), plans = live ? [...new Set(of(next).filter((x) => !x.done).map((x) => tr(x.t)))] : [];
-    if (jobs.length || plans.length) h += `<section class="glance">${jobs.length ? `<div class="tls">${jobs.map(tile).join('')}</div>` : ''}${plans.length ? `<a class="tmr" href="#/today/${next}"><b>${tr('Tomorrow')}</b><span>${esc(plans.join(', '))}</span>${icon('next')}</a>` : ''}</section>`;
-  }
-  if (!ahead && show('body')) h += `<section class="glance"><div class="tls round">${tracked(date).map((x) => tile(numberItem(x, date))).join('')}</div></section>`;
+  const groups = groupsOf(date, tasks), parts = {
+    eat: () => (meals.length ? `<section class="glance">${ahead ? `<div class="nut plan">${meters}</div>` : `<a class="nut" href="#/week" aria-label="${tr('This week')}">${meters}</a>`}<div class="tls">${[...meals.map((x) => ({ ...x, now: top?.slot === x.slot })), ...extra.map((x) => extraItem(x, date))].map(tile).join('')}</div>${live ? firstLine(now) : ''}</section>` : ''),
+    do: () => {
+      const jobs = [...tasks.map((x, i) => ({ ...choreItem(x, i, date), now: !!top && top.t === x.t && top.ic === x.ic && !x.done })), ...(paste && !early ? [{ ic: 'save', t: 'From iPhone', a: 'paste' }] : []), ...(review ? [{ ic: 'chart', t: review.t, href: review.href, now: top?.t === review.t }] : []), ...(bed ? [{ ic: 'moon', t: bed.t, s: bed.meta, a: 'bed', data: bed.data, done: !!bed.n, now: top?.a === 'bed' }] : [])];
+      const next = L.addDays(now, 1), plans = live ? [...new Set(of(next).filter((x) => !x.done).map((x) => tr(x.t)))] : [];
+      return jobs.length || plans.length ? `<section class="glance">${jobs.length ? `<div class="tls">${jobs.map(tile).join('')}</div>` : live ? `<p class="nu">${tr('All done')}</p>` : ''}${plans.length ? `<a class="tmr" href="#/today/${next}"><b>${tr('Tomorrow')}</b><span>${esc(plans.join(', '))}</span>${icon('next')}</a>` : ''}</section>` : live ? `<p class="nu">${tr('All done')}</p>` : '';
+    },
+    body: () => (ahead ? '' : `<section class="glance"><div class="tls round">${tracked(date).map((x) => tile(numberItem(x, date))).join('')}</div></section>`),
+  };
+  if (!live) return h + parts.eat() + parts.do() + parts.body(); // another day has room for everything
+  inside = Object.fromEntries(Object.entries(parts).map(([k, html]) => [k, { ...groups[k], html }]));
+  h += dayRings(date, groups, { eat: eatLines(e, g), do: doLines(tasks), body: bodyLines(date) }) + notice(now, w);
   return h;
 }
 /** What there is to do on a day: shopping, cooking, training, and what to thaw. */

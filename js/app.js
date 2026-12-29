@@ -3,7 +3,7 @@ import { lang, setLang, tr } from './lang.js';
 import { replaceLang, state } from './store.js';
 import { adopt } from './stock.js';
 import { tidyFuture } from './meals.js';
-import { afterToday, leaveToday, viewToday } from './views-today.js';
+import { afterToday, viewToday } from './views-today.js';
 import { viewShop, viewMenu, viewCook, leaveEdit } from './views-food.js';
 import { viewGym, afterGym, leaveGym } from './views-gym.js';
 import { startUpdates } from './update.js';
@@ -34,7 +34,7 @@ function render() {
     if (last) scrolls[visit] = leftAt;
     const known = history.state?.visit;
     if (known) { visit = known; top = scrolls[known] || 0; } else { visit = uid(); history.replaceState({ visit }, ''); }
-    leaveEdit(); leaveGym(); if (v !== 'today' || args[0]) leaveToday();
+    leaveEdit(); leaveGym();
   }
   // keep the cursor in the same field when the page is redrawn
   const f = document.activeElement, sel = f?.dataset?.c && last === here ? `[data-c="${f.dataset.c}"]` + ['i', 's', 'k', 'date'].filter((k) => f.dataset[k] !== undefined).map((k) => `[data-${k}="${f.dataset[k]}"]`).join('') : '';
@@ -59,10 +59,11 @@ function render() {
   last = here; leftAt = scrollY; edge(); afterToday(app);
   keepAwake((v === 'cook' && args[0]) || (v === 'gym' && args[0] === 'run' && !state.gym.active?.paused));
 }
-/** A page that fits on the screen does not scroll or bounce. A little too long: the picture of the big card gives way first. */
+/** A page that fits on the screen does not scroll or bounce. A little too long: the picture of the big card gives way first. On Today the card has one height for everything, only a small phone makes it lower. */
 function fit() {
-  const root = document.documentElement, img = app.querySelector('.card > .cimg:not(.row5)'), f = document.activeElement, typing = app.contains(f) && f.matches('input:not([type="checkbox"]), textarea, select');
-  if (img) { img.style.height = img.style.display = ''; const v = app.dataset.view, over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) { const h = Math.floor(img.getBoundingClientRect().height) - over; if (h >= 72) img.style.height = `${h}px`; else img.style.display = v === 'today' && h >= 0 ? 'none' : ''; if (h < 72 && img.style.display !== 'none') img.style.height = '72px'; } }
+  const root = document.documentElement, card = app.dataset.view === 'today' && app.querySelector('.card'), img = !card && app.querySelector('.card > .cimg:not(.row5)'), f = document.activeElement, typing = app.contains(f) && f.matches('input:not([type="checkbox"]), textarea, select');
+  if (card) { card.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) card.style.height = `${Math.max(272, card.offsetHeight - over)}px`; }
+  if (img) { img.style.height = ''; const over = Math.ceil(app.getBoundingClientRect().height) - innerHeight; if (over > 0) { const h = Math.floor(img.getBoundingClientRect().height) - over; img.style.height = `${Math.max(72, h)}px`; } }
   root.classList.toggle('fits', !typing && !document.body.classList.contains('run') && app.getBoundingClientRect().height <= innerHeight + 0.5);
 }
 new ResizeObserver(fit).observe(app);
