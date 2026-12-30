@@ -21,8 +21,11 @@ test('every food of the database is complete', () => {
   assert.equal(new Set(S.FOOD_KEYS.map((k) => S.food(k).name)).size, S.FOOD_KEYS.length);
 });
 test('calories fit protein, carbs and fat', () => { // 4, 4 and 9 kcal per gram; fibre and alcohol explain the exceptions
-  const other = /^(crispbread|brownlentils|splitpeas|chia|psyllium|beer|redwine|whitewine|lentils|cocoa)$/;
+  const other = /^(rye|chia|flax|psyllium|cocoa|cranberries|broadbeans|chickpeas|chickpeaflour|soybeans|soymince|lentils|(brown|green)lentils|(kidney|pinto|butter|mung)beans|beer|redwine|whitewine|cider|sparklingwine|vodka|whisky|rum|gin)$/;
   for (const k of S.FOOD_KEYS) { const f = S.food(k); if (f.cooked || f.unit === 'has' || other.test(k)) continue; const m = macros(k, f.unit === 'g' || f.unit === 'ml' ? 100 : 100 / f.each), e = 4 * m.protein + 4 * m.carbs + 9 * m.fat; assert.ok(Math.abs(m.kcal - e) <= Math.max(13, m.kcal * 0.1), `${k}: ${m.kcal.toFixed()} and ${e.toFixed()}`); }
+});
+test('100 g of a food never hold more than 100 g', () => {
+  for (const k of S.FOOD_KEYS) { const f = S.food(k); if (f.cooked || f.unit === 'has') continue; const m = macros(k, f.unit === 'g' || f.unit === 'ml' ? 100 : 100 / f.each); assert.ok(m.protein + m.carbs + m.fat <= 101 && m.kcal <= 900, k); }
 });
 test('a line for a food reads back as the same food and amount, in every language', () => {
   each(() => { for (const k of S.FOOD_KEYS) if (!S.food(k).cooked) for (const n of S.food(k).unit === 'has' ? [1] : [1, 0.5, 3, 150]) {

@@ -1,30 +1,24 @@
-// Calories and protein, estimated from standard food tables for raw or dry food. No DOM, so it can be tested.
+// Calories and protein, estimated from official food tables for raw or dry food. No DOM, so it can be tested.
 import { DB } from './data-db.js';
 import { food, lineUse } from './stock.js';
 
 export const GOAL = { kcal: 1950, more: 2200, protein: 165 };
-// kcal and protein in one unit of each food as js/stock.js counts it (1 g, 1 ml, 1 piece, 1 slice ...)
-const per100 = (k, p) => [k / 100, p / 100];
+// kcal, protein, carbs (without fibre) and fat per 100 g or ml of the foods of the plan. Checked in December 2026 against the official
+// Swiss (naehrwertdaten.ch) and Canadian (Canadian Nutrient File) food tables; packed products against labels (Open Food Facts).
 const N = {
-  potato: per100(77, 2), carrot: [33, 0.7], onion: [44, 1.2], garlic: [7, 0.3], cucumber: [45, 2], tomato: [20, 1], salad: [25, 2], broccoli: [136, 11], peppers: [42, 1.5], banana: [107, 1.3], pear: [97, 0.6], orange: [85, 1.7],
-  breast: per100(114, 22.5), thigh: per100(121, 19.7), beefmince: per100(130, 21), turkeymince: per100(130, 21), beef: per100(125, 22), porkten: per100(115, 21), turkey: per100(105, 20), ham: per100(110, 19),
-  egg: [75, 6.5], soymilk: per100(33, 3.3), skyr: per100(63, 11), cottage: per100(90, 12), yoghurt: [92, 5.5], rye: [92, 3], wrap: [180, 5], pita: [160, 5.5], ricecake: [31, 0.6],
-  berries: per100(45, 0.9), mango: per100(62, 0.7), cherries: per100(55, 1), edamame: per100(120, 11.5), cantomato: [88, 4.5], beans: [265, 17], lentils: per100(350, 24), stock: per100(3, 0.2), coconut: per100(70, 0.7),
-  noodles: per100(350, 12), pickles: per100(12, 0.4), sauerkraut: per100(19, 0.9), cocoa: per100(300, 20), rice: per100(355, 7), pasta: per100(355, 12.5), oats: per100(372, 13), oil: [8.2, 0], soysauce: [0.6, 0.08],
-  protein: [115, 23], creatine: [0, 0],
-};
-// carbs and fat per 100 g or ml of the foods above
-const CF = {
-  potato: [17, 0.1], carrot: [8, 0.2], onion: [8, 0.1], garlic: [28, 0.5], cucumber: [2, 0.2], tomato: [3, 0.2], salad: [2, 0.2], broccoli: [4, 0.4], peppers: [5, 0.3], banana: [20, 0.3], pear: [13, 0.1], orange: [9, 0.1], breast: [0, 2.5], thigh: [0, 4.5], beefmince: [0, 5], turkeymince: [0, 5], beef: [0, 4], porkten: [0, 3.5], turkey: [1, 2], ham: [1, 3.3],
-  egg: [0.5, 9.5], soymilk: [0.3, 1.8], skyr: [4, 0.2], cottage: [3, 3.5], yoghurt: [5, 3.5], rye: [42, 1.3], wrap: [50, 7], pita: [55, 1.2], ricecake: [80, 3], berries: [8, 0.4], mango: [14, 0.4], cherries: [12, 0.3], edamame: [7, 5], cantomato: [4, 0.2], beans: [10, 0.3], lentils: [50, 1.5], stock: [0.3, 0.1], coconut: [1.5, 6.8],
-  noodles: [70, 2], pickles: [1.5, 0.1], sauerkraut: [1, 0.1], cocoa: [10, 11], rice: [79, 0.8], pasta: [72, 1.5], oats: [59, 7], oil: [0, 91.6], soysauce: [6, 0], protein: [8, 5], creatine: [0, 0],
+  potato: [76, 2, 15.6, 0.1], carrot: [42, 0.6, 7.6, 0.4], onion: [39, 1.1, 6.3, 0.6], garlic: [107, 6.4, 16.3, 0.5], cucumber: [12, 0.7, 1.8, 0], tomato: [21, 0.9, 3.3, 0.3], salad: [17, 1.3, 1.6, 0.3], broccoli: [39, 3.6, 3.2, 0.6],
+  peppers: [32, 0.9, 5.9, 0.1], banana: [90, 1.1, 19.7, 0.2], pear: [54, 0.5, 10.9, 0.3], orange: [45, 0.8, 8, 0.2],
+  breast: [107, 24.6, 0, 1], thigh: [121, 19.7, 0, 4.1], beefmince: [156, 21.2, 0, 7.5], turkeymince: [146, 18.9, 0, 7.2], beef: [111, 22.6, 0, 2.3], porkten: [121, 22.2, 0, 3.6], turkey: [100, 20.9, 0, 1.7], ham: [104, 20.2, 0.7, 2.3],
+  egg: [140, 12.6, 0.3, 9.8], soymilk: [33, 3.3, 0.3, 1.8], skyr: [63, 11, 4, 0.2], cottage: [92, 12, 3, 4], yoghurt: [66, 3.9, 4.5, 3.6], rye: [225, 7.7, 40, 1.1], wrap: [300, 8.3, 50, 7], pita: [275, 9.1, 53.5, 1.2], ricecake: [390, 7.7, 81.5, 2.8],
+  berries: [43, 0.9, 7, 0.5], mango: [68, 0.6, 14.3, 0.6], cherries: [62, 0.8, 13, 0.4], edamame: [143, 11.5, 5.1, 7.4], cantomato: [22, 1.1, 3.8, 0.1], beans: [66, 4.3, 10, 0.3], lentils: [325, 27, 41.8, 1.5], stock: [5, 0.3, 0.2, 0.3], // beans: a can of 400 g with 240 g of beans
+  coconut: [70, 0.7, 1.5, 6.8], noodles: [350, 12, 70, 2], pickles: [14, 0.7, 2.1, 0.1], sauerkraut: [19, 1.3, 1.7, 0.3], cocoa: [380, 22.4, 11.6, 20.6], rice: [352, 7.4, 78, 0.9], pasta: [353, 12.6, 70.5, 1.2], oats: [381, 13.5, 59.5, 7.5],
+  oil: [823, 0, 0, 91.4], soysauce: [60, 8, 6, 0], protein: [375, 76, 5.9, 4.4], creatine: [0, 0, 0, 0],
 };
 /** { kcal, protein, carbs, fat } in n units of a food as js/stock.js counts it, or null when it is not in a table. */
 export function macros(k, n = 1) {
-  const { unit, each } = food(k), g = (unit === 'g' || unit === 'ml' ? n : n * each) / 100, x = DB[k];
+  const { unit, each } = food(k), g = (unit === 'g' || unit === 'ml' ? n : n * each) / 100, x = DB[k]?.slice(8, 12) || N[k];
   if (unit === 'has') return { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  if (x) return { kcal: x[8] * g, protein: x[9] * g, carbs: x[10] * g, fat: x[11] * g };
-  return N[k] ? { kcal: N[k][0] * n, protein: N[k][1] * n, carbs: CF[k][0] * g, fat: CF[k][1] * g } : null;
+  return x ? { kcal: x[0] * g, protein: x[1] * g, carbs: x[2] * g, fat: x[3] * g } : null;
 }
 // what is inside the boxes, as raw food
 const RAW = {

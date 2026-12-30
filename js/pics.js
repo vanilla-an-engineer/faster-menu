@@ -1,5 +1,5 @@
 // Which picture belongs to which food. Files: pics/s (small) and pics/l (big), same names.
-// Photos come from TheMealDB and TheCocktailDB, rice cakes and edamame from Wikimedia Commons (public domain),
+// Photos come from TheMealDB and TheCocktailDB, some foods and dishes from Wikimedia Commons (public domain),
 // the sport and health products were drawn for this app.
 import { DB, PHOTOS } from './data-db.js';
 import { DISHES as MORE } from './data-dishes.js';
@@ -9,7 +9,7 @@ import { W } from './words.js';
 const PHOTO = new Set([...PHOTOS, 'bananashake', 'beefchilli', 'berryshake', 'burger', 'cherryshake', 'chickenpotatoes', 'chickenrice', 'chickenwrap', 'chilliwrap', 'cocoashake', 'currydish', 'edamame', 'kebab', 'mangoshake', 'omelette', 'orangeshake', 'pancakes', 'pastadish', 'patties', 'porkapple', 'ricebowl', 'ricecake', 'roastpotatoes', 'soup', 'stirfry', 'tomatoeggs', 'wedges']);
 export const isPhoto = (k) => PHOTO.has(k);
 // Glasses and stacks stand upright: in a low, wide frame they are shown whole instead of cut off.
-const TALL = new Set('bananashake mangoshake berryshake cocoashake cherryshake orangeshake k9 k10 k11 k12 k13 burger o2 pancakes b11 b12 b14'.split(' '));
+const TALL = new Set('bananashake mangoshake berryshake cocoashake cherryshake orangeshake k9 k10 k11 k12 k13 burger o2 pancakes b11 b12 b14 b20 b22 k14 l48 n23 o54 cappuccino latte'.split(' '));
 export const isTall = (k) => TALL.has(k);
 
 /** One picture for each meal in the menu: [day][meal]. */
